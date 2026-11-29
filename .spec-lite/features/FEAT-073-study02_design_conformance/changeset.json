@@ -1,0 +1,91 @@
+{
+  "vcs": "git",
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": ".gitignore",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/app-conformance.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/app-conformance/routes.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/app-conformance/routes.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/app-conformance/seed.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/app-run-results.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/drshya/visual.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/drshya/visual.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/fixtures/app-home.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-001"
+    },
+    {
+      "path": "e2e/fixtures/app-home.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-001"
+    }
+  ],
+  "excluded": [
+    ".spec-lite/features/FEAT-073-study02_design_conformance/changeset.json",
+    ".spec-lite/features/FEAT-073-study02_design_conformance/spec.md"
+  ],
+  "baseline": {
+    "sha": "0f92600eb8c8d6139c4081444b00015cd24b3110",
+    "capturedAt": "2026-11-26T05:24:01.579Z",
+    "dirtyAtBaseline": [".spec-lite/features/FEAT-073-study02_design_conformance/spec.md"],
+    "dirtyBlobHashes": {
+      ".spec-lite/features/FEAT-073-study02_design_conformance/spec.md": "d5e5860b50fd20ed99005522382426ef01c6b5a7"
+    },
+    "workflow": "ft/feat-073-study02-design-conformance@0f92600eb8c8d6139c4081444b00015cd24b3110"
+  },
+  "featureId": "FEAT-073"
+}
