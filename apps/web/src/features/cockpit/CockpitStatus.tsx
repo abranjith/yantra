@@ -61,8 +61,10 @@ export function statusTone(
     case 'aborted':
       return 'neutral';
     case 'partial':
-    case 'handoff':
       return 'caution';
+    case 'handoff':
+      // The person's turn: the needs-you signal, as everywhere else.
+      return 'attention';
   }
 }
 

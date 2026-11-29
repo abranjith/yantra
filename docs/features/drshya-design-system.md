@@ -281,7 +281,8 @@ The six `glyph.*` names are Drshya's own drawings:
 - `bindu`: a square inside a circle around a center point, for engine state;
 - `contract`: a ring of requirement segments around a held center, for the task contract;
 - `capture`: target brackets around a held frame;
-- `handoff`: the run passing control across a boundary to the person;
+- `handoff`: the run passing control across a boundary to the person. A handoff outcome is drawn
+  in the needs-you signal (Rani), never the partial signal (Amber): it is the person's turn;
 - `protected`: a shield over hatching, for a protected value;
 - `provenance`: the thread from goal to search to page to link.
 
@@ -354,11 +355,27 @@ returns one of three kinds:
 
 Link text uses `accent-ink` with an underline, so a link is never marked by color alone.
 
+#### The active-state rule
+
+Interface Study 02 marks where you are the same way everywhere, with an Ion stroke plus a weight
+change and never by color alone. Two utilities in `drshya.css` draw the stroke:
+
+| Utility             | Draws                          | Used by                                                                  |
+| ------------------- | ------------------------------ | ------------------------------------------------------------------------ |
+| `current-underline` | a 2 px Ion inset bottom stroke | the app's top-bar links and Settings, Library tabs, the `Tabs` primitive |
+| `current-bar`       | a 2 px Ion inset left stroke   | the Settings side menu, together with `bg-surface`                       |
+
+Active text is `ink` and semibold; inactive text is `ink-2`. There is no pill background. The app
+puts `aria-current="page"` on the link of the open page, and `aria-current="true"` on a section's
+link while a page inside that section is open (a run under the Ledger, a Library tab other than
+Workflows, a Settings page other than Installation).
+
 #### Tabs, Tooltip and Disclosure
 
-- **Tabs**: arrow keys move between tabs (React Aria). The selected tab has an Ion underline and
-  an extra-bold weight, so selection is not shown by color alone. The tab list uses `type-label`. A
-  panel is focusable only when it has no focusable content.
+- **Tabs**: arrow keys move between tabs (React Aria). The selected tab follows the active-state
+  rule below: a 2 px Ion underline (`current-underline`), semibold weight and `ink` text, so
+  selection is not shown by color alone. The tab list uses `type-label`. A panel is focusable only
+  when it has no focusable content.
 - **Tooltip**: a solid inverse surface (`surface` text on `ink`), never glass. It opens after a
   600 ms hover (`TOOLTIP_DELAY_MS`), at once on keyboard focus, closes 200 ms after the pointer
   leaves (`TOOLTIP_CLOSE_DELAY_MS`), and closes on Escape. A tooltip adds to a name and never

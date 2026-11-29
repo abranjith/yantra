@@ -41,8 +41,13 @@ export const STATUS_WORDS: Readonly<Record<BinduState, string>> = {
   fulfilled: 'Fulfilled',
 };
 
-const NAV_LINK =
-  'inline-flex items-center gap-1.5 rounded-control px-2.5 py-1.5 text-caption font-medium text-ink-2 hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-sunken aria-[current=page]:font-semibold aria-[current=page]:text-ink';
+/**
+ * The one active-state rule (Interface Study 02), shared by the four
+ * destinations and Settings: ink, semibold and a 2px Ion underline at the bar's
+ * bottom edge; inactive links are ink-2. No pill background.
+ */
+export const NAV_LINK =
+  'inline-flex h-full items-center gap-2 text-body font-medium text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:current-underline';
 
 /** The Yantra mark: the square in the circle around the Ion center point. */
 function Mark(): ReactNode {
@@ -79,26 +84,37 @@ function Status({ bindu }: { readonly bindu: ShellBindu }): ReactNode {
   );
 }
 
-/** `aria-current` for a section link: the page is anywhere in that section. */
-function current(here: SectionId | undefined, id: SectionId): { 'aria-current'?: 'page' } {
-  return here === id ? { 'aria-current': 'page' } : {};
+/**
+ * `aria-current` for a section link: `page` when the link's own page is open,
+ * `true` when a page inside its section is (a run under the Ledger, a Library
+ * tab, a Settings page other than its first).
+ */
+export function sectionCurrent(
+  pathname: string,
+  section: { readonly id: SectionId; readonly path: string },
+): { 'aria-current'?: 'page' | 'true' } {
+  if (locate(pathname)?.section.id !== section.id) return {};
+  const own = pathname === section.path || (section.id === 'mission' && pathname === '/');
+  return { 'aria-current': own ? 'page' : 'true' };
 }
 
 /** The navigation and controls, while the session is live (they need the router). */
 function LiveControls({ openItems }: { readonly openItems: number }): ReactNode {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const here = locate(pathname)?.section.id;
   return (
     <>
-      <nav aria-label="Main">
-        <ul className="flex flex-wrap items-center gap-0.5">
+      <nav aria-label="Main" className="self-stretch">
+        <ul className="flex h-full items-stretch gap-6">
           {MAIN_SECTIONS.map((section) => (
-            <li key={section.id}>
+            <li key={section.id} className="flex">
               <Link
                 to={section.path}
                 className={NAV_LINK}
                 activeProps={{}}
-                {...current(here, section.id)}
+                // Exact: the router would otherwise mark a section link "page" on
+                // every page inside it; `sectionCurrent` says `true` there.
+                activeOptions={{ exact: true, includeSearch: false }}
+                {...sectionCurrent(pathname, section)}
               >
                 {section.label}
                 {section.path === INBOX_PATH && openItems > 0 ? (
@@ -108,7 +124,7 @@ function LiveControls({ openItems }: { readonly openItems: number }): ReactNode 
                     {' '}
                     <span
                       data-inbox-badge
-                      className="inline-flex min-w-5 items-center justify-center rounded-full border border-signal-needs-you px-1.5 type-engine text-micro text-signal-needs-you-ink"
+                      className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-signal-needs-you px-1.25 text-micro font-bold text-bg"
                     >
                       {openItems}
                     </span>
@@ -128,16 +144,21 @@ function LiveControls({ openItems }: { readonly openItems: number }): ReactNode 
 
 function SettingsLink(): ReactNode {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // Stretched like the Main nav, so the link fills the bar's height and its
+  // underline sits on the bar's bottom edge.
   return (
-    <Link
-      to={SETTINGS_SECTION.path}
-      className={NAV_LINK}
-      activeProps={{}}
-      {...current(locate(pathname)?.section.id, 'settings')}
-    >
-      <Icon name="nav.settings" size={16} />
-      {SETTINGS_SECTION.label}
-    </Link>
+    <div className="flex self-stretch">
+      <Link
+        to={SETTINGS_SECTION.path}
+        className={NAV_LINK}
+        activeProps={{}}
+        activeOptions={{ exact: true, includeSearch: false }}
+        {...sectionCurrent(pathname, SETTINGS_SECTION)}
+      >
+        <Icon name="nav.settings" size={16} />
+        {SETTINGS_SECTION.label}
+      </Link>
+    </div>
   );
 }
 
@@ -150,7 +171,7 @@ export interface TopBarProps {
 }
 
 /**
- * The app's top bar (Interface Study 01): the wordmark, the four
+ * The app's top bar (Interface Study 02): the wordmark, the four
  * destinations, the command palette, the Bindu with its state in a word, and
  * Settings. The Bindu shows the shell's store (the cockpit drives it while a
  * run is on screen) unless the Inbox has open items; the Inbox link carries
@@ -160,9 +181,16 @@ export function TopBar({ live = true }: TopBarProps): ReactNode {
   const openItems = useOpenInboxCount();
   const bindu = topBarBindu(useShellBindu(), openItems);
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-rule bg-surface px-6 py-2.5">
+    <header className="flex min-h-14 flex-wrap items-center gap-x-7 gap-y-2.5 border-b border-rule bg-bg ps-6 pe-5">
       {live ? (
-        <Link to="/mission" className="flex items-center gap-2.5 rounded-control" activeProps={{}}>
+        // `/` opens Mission; the wordmark is a way home, never where you are.
+        <Link
+          to="/"
+          aria-label="Yantra, go to Mission"
+          className="flex items-center gap-2.5 rounded-control"
+          activeProps={{}}
+          activeOptions={{ exact: true }}
+        >
           <Wordmark />
         </Link>
       ) : (

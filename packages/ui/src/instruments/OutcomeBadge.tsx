@@ -40,10 +40,14 @@ export const DISPLAYED_STATE_LABELS: Readonly<Record<LedgerDisplayedState, strin
 
 type Tone = 'fulfilled' | 'caution' | 'failed' | 'neutral' | 'attention';
 
-const OUTCOME_TONE: Readonly<Record<TaskOutcome, Tone>> = {
+/**
+ * Each outcome's signal. A handoff is the person's turn, so it takes the
+ * needs-you signal (Rani), not the partial one (Interface Study 02).
+ */
+export const OUTCOME_TONE: Readonly<Record<TaskOutcome, Tone>> = {
   fulfilled: 'fulfilled',
   partial: 'caution',
-  handoff: 'caution',
+  handoff: 'attention',
   failed: 'failed',
   aborted: 'neutral',
 };

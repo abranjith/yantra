@@ -603,7 +603,7 @@ No database changes. Protocol (Zod) additions:
 ## 9. State Tracking
 
 - [x] TASK-001: Conformance harness: seeded home, route table, captures and baselines
-- [ ] TASK-002: Shell conformance: one active style, Inbox badge, Bindu word, handoff in Rani
+- [x] TASK-002: Shell conformance: one active style, Inbox badge, Bindu word, handoff in Rani
 - [ ] TASK-003: Mission ready state: goal-first bar, mode switch, live twin, recent runs
 - [ ] TASK-004: Options drawer: plain-language groups, value sources, flags in the twin
 - [ ] TASK-005: Cockpit conformance against the running artboard
@@ -626,4 +626,7 @@ Notes:
 - DEVIATION (TASK-001): `routes.ts` exports `conformanceRoutes(seed)` rather than a constant `CONFORMANCE_ROUTES`, because route paths carry run ids that are generated relative to the real clock.
 - Pre-existing fix (TASK-001): `app-run-results.spec.ts`'s CLI parity test expected the Ledger to print `completed fulfilled`; the earlier "ui refactor" commit switched the Ledger to the plain word (`Fulfilled`), which Study 02 also draws. The test now requires the CLI's outcome word, capitalized.
 - Found for TASK-008: `buildInbox` lists a consent that was later resolved (denied or timed out) twice, as an expired item and as a still-pending consent (the seeded Inbox shows 8 items for 6).
+- TASK-002 (2026-11-29): compared top bar (all captured routes), Settings side menu (`settings-preferences`) and Ledger handoff rows (Rani) against Study 02 in both themes. Active style is the Ion underline (`current-underline`) / left bar (`current-bar`) utilities in `drshya.css`. The router's own `aria-current="page"` is limited to exact matches so a section link says `true` on pages inside it; the wordmark links to `/`.
+- DEVIATION (TASK-002): the Inbox link's accessible name is "Inbox 5 items need you", not "Inbox, 5 items need you": a spoken comma computes differently in jsdom ("Inbox , 5") and Chrome, and the name still contains the count and the visible text.
+- Found for TASK-003/006: the Ledger shows the mode word ("research", "do") as an agentic run's goal and "—" for cost, though the seeded Briefs carry a title and a cost.
 - Harness facts: CLI children must have stdin closed (a command waits for stdin to close before exiting) and must run asynchronously (a synchronous child deadlocks the in-process host); the app's CSP refuses an injected `<style>`, so volatile text is blanked with a constructable stylesheet.

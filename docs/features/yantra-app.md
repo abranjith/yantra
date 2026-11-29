@@ -14,7 +14,7 @@ uses the same handler and arguments a terminal would. Each command starts at
 most once. A run keeps going and keeps its data if the window, the host or
 both go away.
 
-The window has a top bar with the Yantra wordmark and four destinations:
+The window has a top bar, laid out as Interface Study 02 draws it, with the Yantra wordmark and four destinations:
 **Mission** (the app's start page; see [Mission](app-mission.md)), the
 **Ledger**, the **Library** (Workflows, Templates and Schedules, as tabs) and the
 **Inbox**. After them come **Search or type a command** (the command palette, also
@@ -25,10 +25,15 @@ groups: **Setup** (Installation, Models, Credentials, Browser, Sites, Data),
 banner sits under the bar. The app is arranged by how it is used rather than
 by the command tree; every command is still reachable from a page or the
 palette. While any Inbox item is open, on whatever
-page you are, the **Inbox** link carries a badge with the open count (its
+page you are, the **Inbox** link carries a Rani badge with the open count (its
 accessible name reads, for example, "Inbox 2 items need you"), and the status
-mark turns Rani, named "Yantra status: 2 items need you". With nothing open,
-the badge is gone and the mark shows its usual state. Its run screens are the **Ledger**
+mark and its word ("Needs you") turn Rani; the mark is named "Yantra status: 2
+items need you". With nothing open, the badge is gone and the mark shows its
+usual state. The link of the open page is marked with an Ion underline and a
+heavier weight; on a page inside a section (a run under the Ledger, a Library
+tab, a Settings page) the section's link keeps that mark. Library pages share
+one heading, **Library**, above their tabs. A run that ended in a handoff is
+drawn in Rani, like everything else that needs you. Its run screens are the **Ledger**
 (every run), the **Run result** of one run, its **Audit**, and bounded
 **file viewers**. These screens only read: they show any run Yantra recorded,
 whether it came from the terminal, the scheduler daemon or the app. The queue,

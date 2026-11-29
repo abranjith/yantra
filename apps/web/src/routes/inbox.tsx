@@ -16,8 +16,9 @@ function InboxPage(): ReactNode {
   return (
     <section className="flex max-w-4xl flex-col gap-6">
       <PageHeader
-        eyebrow="Inbox"
-        title="Needs your attention"
+        eyebrow={null}
+        title="Inbox"
+        description="Decisions only you can make. Nothing here goes ahead until you answer."
         aside={
           <p className="type-engine text-caption text-ink-3" aria-live="polite">
             {state.count} item{state.count === 1 ? '' : 's'}

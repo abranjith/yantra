@@ -99,7 +99,8 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
       path: `/runs?selected=${seed.researchRunId}`,
       pattern: '/runs',
       artboard: 'Ledger',
-      ready: '[role="grid"] [role="rowheader"]',
+      // A loaded History row, not the "Loading runs…" placeholder.
+      ready: '[role="grid"] [data-part="goal"]',
     },
     {
       id: 'library-workflows',

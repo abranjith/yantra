@@ -14,8 +14,9 @@ import { cn, focusRing, tv } from '../lib/cn.js';
 
 export const tabStyles = tv({
   extend: focusRing,
-  // Selection is an Ion underline AND a weight change: never color alone.
-  base: '-mb-px cursor-default rounded-t-chip border-b-2 border-transparent px-1 pb-2 font-medium text-ink-2 hover:text-ink selected:border-accent selected:font-extrabold selected:text-ink disabled:text-ink-3',
+  // The one active-state rule (Study 02): an Ion underline AND a weight
+  // change, never color alone; the same as the top bar and Library tabs.
+  base: 'cursor-default rounded-t-chip px-1 pb-2 font-medium text-ink-2 hover:text-ink selected:font-semibold selected:text-ink selected:current-underline disabled:text-ink-3',
 });
 
 export interface TabsProps extends Omit<AriaTabsProps, 'className' | 'style'> {

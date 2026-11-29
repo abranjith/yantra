@@ -505,7 +505,7 @@ export function LedgerView({
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Runs"
+        eyebrow={null}
         title="Ledger"
         description="Every run on this machine, newest first. Open one to read its result, its evidence and its audit."
         actions={

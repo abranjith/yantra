@@ -6,17 +6,24 @@ import { locate, type NavGroup, type NavSection } from '../navigation.js';
 /** The page column (Interface Study 01): 1272px wide at most, centred. */
 const COLUMN = 'mx-auto w-full max-w-318 px-6 pt-9 pb-18';
 
-const TAB =
-  '-mb-px inline-flex items-center gap-2 border-b-2 border-transparent px-0.5 py-2.5 text-caption font-medium text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink';
+/** A Library tab: the top bar's active rule, an Ion underline plus semibold ink. */
+export const TAB =
+  'inline-flex h-10 items-center gap-2 text-body font-medium text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:current-underline';
 
-const MENU_LINK =
-  'flex items-center rounded-control px-2.5 py-1.5 text-caption text-ink-2 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:ring-1 aria-[current=page]:ring-rule';
+/** A Settings menu item: active is a 2px Ion left bar on the surface tone, semibold. */
+export const MENU_LINK =
+  'flex items-center gap-2 rounded-control px-3 py-1.5 text-body text-ink-2 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:current-bar';
+
+/** What each tabbed section is for, under its heading. */
+const SECTION_DESCRIPTIONS: Readonly<Partial<Record<NavSection['id'], string>>> = {
+  library: 'What you have saved to run again: workflows, templates and schedules.',
+};
 
 function currentPage(pathname: string, path: string): { 'aria-current'?: 'page' } {
   return pathname === path ? { 'aria-current': 'page' } : {};
 }
 
-/** Library: the section's name over a row of tabs. */
+/** Library: the section's heading and sentence over a row of tabs. */
 function Tabs({
   section,
   pathname,
@@ -25,8 +32,13 @@ function Tabs({
   readonly pathname: string;
 }): ReactNode {
   return (
-    <div className="flex flex-col gap-4">
-      <p className="type-label text-ink-3">{section.label}</p>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1">
+        <h1 className="type-headline text-ink">{section.label}</h1>
+        {SECTION_DESCRIPTIONS[section.id] === undefined ? null : (
+          <p className="text-ink-2">{SECTION_DESCRIPTIONS[section.id]}</p>
+        )}
+      </div>
       <nav aria-label={section.label} className="flex flex-wrap gap-7 border-b border-rule">
         {section.groups.flatMap((group) =>
           group.links.map((link) => (
@@ -56,7 +68,7 @@ function MenuGroup({
   const labelId = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <p id={labelId} className="type-label px-2.5 text-ink-3">
+      <p id={labelId} className="type-label px-3 text-ink-3">
         {group.label}
       </p>
       <ul aria-labelledby={labelId} className="flex flex-col gap-0.5">

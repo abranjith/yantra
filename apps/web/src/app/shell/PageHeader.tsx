@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { locate } from '../navigation.js';
 
 export interface PageHeaderProps {
-  /** The page's name: the one `h1`. */
+  /** The page's name: the one `h1` (an `h2` under Library's own heading). */
   readonly title: ReactNode;
   /** What the page is for, in a sentence. */
   readonly description?: ReactNode;
@@ -19,6 +19,14 @@ export interface PageHeaderProps {
   readonly actions?: ReactNode;
   /** Beside the title, for live counts and status (`aria-live` is the caller's). */
   readonly aside?: ReactNode;
+}
+
+/**
+ * Whether the page under `path` sits beneath a section heading of its own
+ * (Library's tabs): its title is then the page's `h2`, not a second `h1`.
+ */
+export function underSectionHeading(path: string | undefined): boolean {
+  return path !== undefined && locate(path)?.section.layout === 'tabs';
 }
 
 /** The default eyebrow for `path`: "Settings · Setup", or none. */
@@ -43,11 +51,14 @@ export function PageHeader({
   aside,
 }: PageHeaderProps): ReactNode {
   const label = eyebrow === undefined ? eyebrowFor(path) : eyebrow;
+  const Heading = underSectionHeading(path) ? 'h2' : 'h1';
   return (
     <header className="flex flex-col gap-2.5">
       {label === null ? null : <p className="type-label text-ink-3">{label}</p>}
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="type-headline text-ink">{title}</h1>
+        <Heading className={Heading === 'h1' ? 'type-headline text-ink' : 'type-section text-ink'}>
+          {title}
+        </Heading>
         {aside}
       </div>
       {description === undefined ? null : (

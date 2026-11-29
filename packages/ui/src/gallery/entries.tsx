@@ -376,6 +376,8 @@ const OUTCOME_CELL = {
     label: 'Fulfilled',
   },
   partial: { icon: 'outcome.partial', className: 'text-signal-partial-ink', label: 'Partial' },
+  // A handoff is the person's turn: the needs-you signal (Rani), the hand glyph.
+  handoff: { icon: 'glyph.handoff', className: 'text-signal-needs-you-ink', label: 'Handoff' },
   failed: { icon: 'outcome.failed', className: 'text-signal-failed-ink', label: 'Failed' },
   aborted: { icon: 'outcome.aborted', className: 'text-ink-2', label: 'Aborted' },
 } as const satisfies Record<

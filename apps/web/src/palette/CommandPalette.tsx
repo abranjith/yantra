@@ -163,14 +163,15 @@ export function CommandPalette(): ReactNode {
       <Button
         variant="secondary"
         icon="action.search"
-        className="min-w-64 justify-start bg-sunken font-normal text-ink-3 hover:text-ink"
+        // Study 02: a 320px field on the surface tone, with the shortcut key cap.
+        className="w-80 max-w-full justify-start bg-surface font-normal text-ink-3 hover:text-ink"
         size="sm"
         onPress={show}
       >
         <span className="flex-1 text-left">Search or type a command</span>
         <kbd
           aria-hidden="true"
-          className="rounded-chip border border-b-2 border-rule-strong bg-surface px-1.5 type-engine text-micro text-ink-2"
+          className="rounded-chip border border-b-2 border-rule-strong bg-bg px-1.5 type-engine text-micro text-ink-2"
         >
           {shortcutLabel()}
         </kbd>
