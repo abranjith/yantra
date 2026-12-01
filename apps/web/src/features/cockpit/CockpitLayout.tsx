@@ -55,7 +55,13 @@ function Panel({
       <h2 id={`cockpit-${id}`} className="type-label px-1 text-ink-2">
         {title}
       </h2>
-      <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto rounded-control bg-surface p-3">
+      {/* Focusable so a keyboard user can scroll a panel that overflows (WCAG 2.1.1). */}
+      <div
+        tabIndex={0}
+        role="group"
+        aria-labelledby={`cockpit-${id}`}
+        className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto rounded-control bg-surface p-3 focus-visible:outline-2 focus-visible:outline-accent"
+      >
         {children}
       </div>
     </section>

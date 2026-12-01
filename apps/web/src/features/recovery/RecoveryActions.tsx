@@ -147,12 +147,16 @@ function useSubmit() {
   };
 }
 
-function ResumeAction({
+/** Resume, with the consent acknowledgement when the stop needs one; null when not resumable. */
+export function ResumeAction({
   assessment,
   cwd,
+  variant = 'primary',
 }: {
   readonly assessment: RunRecoveryAssessment;
   readonly cwd: string;
+  /** `quiet` on a card beside Open result (Interface Study 02). */
+  readonly variant?: 'primary' | 'quiet';
 }): ReactNode {
   const submit = useSubmit();
   const [acknowledged, setAcknowledged] = useState(false);
@@ -167,7 +171,7 @@ function ResumeAction({
   if (!consent) {
     return (
       <div className="flex flex-col gap-1">
-        <Button variant="primary" size="sm" onPress={() => void start()}>
+        <Button variant={variant} size="sm" icon="action.play" onPress={() => void start()}>
           Resume
         </Button>
         {error === null ? null : (
@@ -180,7 +184,7 @@ function ResumeAction({
   }
   return (
     <DialogTrigger>
-      <Button variant="primary" size="sm">
+      <Button variant={variant} size="sm" icon="action.play">
         Resume…
       </Button>
       <Dialog title="Resume past the stop?" role="alertdialog">

@@ -62,6 +62,25 @@ describe('@no-llm Drshya field anatomy', () => {
     expect(screen.getByText('required')).toBeDefined();
   });
 
+  it('keeps a hidden label in the accessible name only', () => {
+    render(<TextField label="Goal" labelHidden />);
+
+    const label = screen.getByText('Goal');
+    expect(label.className).toContain('sr-only');
+    expect(screen.getByRole('textbox', { name: 'Goal' })).toBeDefined();
+  });
+
+  it('draws a bare multiline field with the rows asked for', () => {
+    render(<TextField label="Goal" labelHidden multiline rows={3} appearance="bare" />);
+
+    const area = screen.getByRole('textbox', { name: 'Goal' });
+    expect(area.tagName).toBe('TEXTAREA');
+    expect(area.getAttribute('rows')).toBe('3');
+    expect(area.className).toContain('border-0');
+    expect(area.className).toContain('text-lead');
+    expect(area.className).not.toContain('border-field-edge');
+  });
+
   it('renders a multiline field as a textarea', () => {
     render(<TextField label="Notes" multiline />);
 

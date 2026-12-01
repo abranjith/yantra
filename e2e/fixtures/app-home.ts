@@ -31,6 +31,7 @@ import { openHostLog, spawnDetachedWorker, startHostRuntime, type RunningHost } 
 import {
   FileTemplateStore,
   FileWorkflowStore,
+  SqliteHistoryStore,
   SqliteScheduleStore,
   currentProcessIdentity,
   dataDir,
@@ -157,6 +158,12 @@ export interface SeedRunSpec {
   readonly interventions?: readonly Readonly<Record<string, unknown>>[];
   /** Any other run-relative files, verbatim (as {@link RunDirSpec.files}). */
   readonly files?: RunDirSpec['files'];
+  /**
+   * Records the finished run in the history index, as a run does when it
+   * ends (`recordFromRunDir`): the Ledger and `yantra list` then read its goal
+   * and cost from there. A run that has not ended is never recorded.
+   */
+  readonly recordHistory?: boolean;
 }
 
 /** Writes one run directory under `home` and returns its path. */
@@ -180,11 +187,24 @@ export async function seedRun(home: string, spec: SeedRunSpec): Promise<string> 
       spec.interventions.map((raw) => ({ entry: 'raised', intervention: Intervention.parse(raw) })),
     );
   }
-  return buildRunDir(runsDir(home), {
+  const dir = await buildRunDir(runsDir(home), {
     runId: spec.runId,
     ...(spec.manifest === undefined ? {} : { manifest: spec.manifest }),
     files,
   });
+  if (spec.recordHistory === true) {
+    const { db } = await openIndexDb();
+    try {
+      const recorded = await new SqliteHistoryStore({
+        db,
+        runsDir: runsDir(home),
+      }).recordFromRunDir(spec.runId);
+      if (!recorded.isOk) throw new Error(recorded.error.message);
+    } finally {
+      db.close();
+    }
+  }
+  return dir;
 }
 
 /** Appends raw lines to a seeded run's file (for example a `resolved` intervention entry). */

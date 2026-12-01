@@ -27,7 +27,7 @@ import {
 } from '../primitives/Menu.js';
 import { NumberField } from '../primitives/NumberField.js';
 import { Popover, PopoverDialog, PopoverTrigger } from '../primitives/Popover.js';
-import { Radio, RadioGroup } from '../primitives/RadioGroup.js';
+import { Radio, RadioGroup, SegmentedControl } from '../primitives/RadioGroup.js';
 import { SecretField } from '../primitives/SecretField.js';
 import { Select, type ListOption } from '../primitives/Select.js';
 import { Switch } from '../primitives/Switch.js';
@@ -501,15 +501,43 @@ function NumberFieldSheet(): ReactNode {
   );
 }
 
+const MODE_SEGMENTS = [
+  { id: 'ask', label: 'Ask' },
+  { id: 'research', label: 'Research' },
+  { id: 'do', label: 'Do' },
+  { id: 'run', label: 'Run' },
+] as const;
+
 function RadioGroupSheet(): ReactNode {
+  const [mode, setMode] = useState<string>('research');
+  const [hops, setHops] = useState<string>('3');
   return (
-    <RadioGroup label="Credential source" description="Pick one option explicitly.">
-      <Radio value="environment variable">environment variable</Radio>
-      <Radio value="keychain">keychain</Radio>
-      <Radio value="skip" isDisabled description="Disabled when unavailable">
-        skip
-      </Radio>
-    </RadioGroup>
+    <div className="flex flex-col gap-6">
+      <RadioGroup label="Credential source" description="Pick one option explicitly.">
+        <Radio value="environment variable">environment variable</Radio>
+        <Radio value="keychain">keychain</Radio>
+        <Radio value="skip" isDisabled description="Disabled when unavailable">
+          skip
+        </Radio>
+      </RadioGroup>
+      <SegmentedControl
+        aria-label="How Yantra should work"
+        voice="label"
+        options={MODE_SEGMENTS}
+        value={mode}
+        onChange={setMode}
+      />
+      <SegmentedControl
+        aria-label="Research hops"
+        options={[
+          { id: '1', label: '1' },
+          { id: '2', label: '2' },
+          { id: '3', label: '3' },
+        ]}
+        value={hops}
+        onChange={setHops}
+      />
+    </div>
   );
 }
 

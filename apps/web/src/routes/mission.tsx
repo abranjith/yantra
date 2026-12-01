@@ -1,6 +1,7 @@
 /**
  * Mission (`/mission`, FEAT-067): the app's start page and the one place to
- * start work. The composer submits once (TASK-011) and lands in the cockpit:
+ * start work. Its ready state follows Interface Study 02 `Main` (FEAT-073):
+ * the question heading, the goal bar, then "Pick up where you left off". The composer submits once (TASK-011) and lands in the cockpit:
  * `/mission/invocations/<id>` follows the invocation until its run exists.
  */
 
@@ -17,6 +18,7 @@ import {
   type ComposerSubmission,
 } from '../features/composer/Composer.js';
 import { SubmitRefusedError, submitInvocation } from '../features/composer/submit.js';
+import { RecentRuns } from '../features/mission/RecentRuns.js';
 import { useRunRecovery } from '../features/recovery/RecoveryActions.js';
 import { useRpc } from '../host/app-rpc.js';
 import { isOnboardingDismissed } from '../surfaces/onboarding/session-dismissal.js';
@@ -120,18 +122,27 @@ export function MissionPage({ search = {} }: { readonly search?: MissionSearch }
     );
   }
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      {onboardingStatus.data?.config_exists === false ? <SetupBanner /> : null}
-      <Composer
-        key={search.from ?? `${search.mode ?? 'new'}:${search.goal ?? ''}`}
-        onSubmit={onSubmit}
-        submitError={error}
-        {...(prefill.path === undefined
-          ? {}
-          : prefill.values === undefined
-            ? { initialPath: prefill.path }
-            : { initialPath: prefill.path, initialValues: { [prefill.path]: prefill.values } })}
-      />
+    <div className="flex flex-col items-center gap-22 px-2 pt-18 pb-16">
+      <div className="flex w-full max-w-190 flex-col gap-3.5">
+        {onboardingStatus.data?.config_exists === false ? <SetupBanner /> : null}
+        <h1 id="mission-question" className="mb-1.5 type-headline text-ink">
+          What should Yantra find or do?
+        </h1>
+        <Composer
+          key={search.from ?? `${search.mode ?? 'new'}:${search.goal ?? ''}`}
+          labelledBy="mission-question"
+          onSubmit={onSubmit}
+          submitError={error}
+          {...(prefill.path === undefined
+            ? {}
+            : prefill.values === undefined
+              ? { initialPath: prefill.path }
+              : { initialPath: prefill.path, initialValues: { [prefill.path]: prefill.values } })}
+        />
+      </div>
+      <div className="w-full max-w-270">
+        <RecentRuns />
+      </div>
     </div>
   );
 }

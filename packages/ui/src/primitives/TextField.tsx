@@ -22,8 +22,22 @@ export interface TextFieldProps
   /** `engine` sets the value in the mono voice, for IDs and URLs. */
   readonly voice?: 'body' | 'engine';
   readonly placeholder?: string;
+  /** Rows of a multiline field. */
+  readonly rows?: number;
+  /** Keeps the label for assistive technology only (the context already names the field). */
+  readonly labelHidden?: boolean;
+  /**
+   * `field` (default): a bordered control. `bare`: borderless, lead-sized
+   * text for a field that sits inside a larger surface which draws the edge
+   * and the focus ring (the Mission goal bar).
+   */
+  readonly appearance?: 'field' | 'bare';
   readonly className?: string;
 }
+
+/** A bare field: the surrounding surface draws the edge and the focus ring. */
+const BARE_INPUT =
+  'w-full resize-none border-0 bg-transparent px-5 pt-4.5 pb-1.5 text-lead text-ink outline-none placeholder:text-ink-3 disabled:text-ink-3';
 
 /** A single- or multi-line text field with the shared field anatomy. */
 export function TextField({
@@ -33,16 +47,34 @@ export function TextField({
   multiline = false,
   voice = 'body',
   placeholder,
+  rows,
+  labelHidden = false,
+  appearance = 'field',
   className,
   ...props
 }: TextFieldProps): ReactNode {
-  const input = fieldInputStyles({ voice, className: multiline ? 'min-h-24 py-2' : 'h-10' });
+  const input =
+    appearance === 'bare'
+      ? cn(BARE_INPUT, voice === 'engine' ? 'type-engine' : 'font-sans')
+      : fieldInputStyles({ voice, className: multiline ? 'min-h-24 py-2' : 'h-10' });
   const placeholderProp = placeholder === undefined ? {} : { placeholder };
   return (
-    <AriaTextField {...props} className={cn('flex flex-col gap-1.5', className)}>
-      <FieldLabel isRequired={props.isRequired === true}>{label}</FieldLabel>
+    <AriaTextField
+      {...props}
+      className={cn('flex flex-col', appearance === 'bare' ? 'gap-0' : 'gap-1.5', className)}
+    >
+      <FieldLabel
+        isRequired={props.isRequired === true}
+        {...(labelHidden ? { className: 'sr-only' } : {})}
+      >
+        {label}
+      </FieldLabel>
       {multiline ? (
-        <TextArea {...placeholderProp} className={input} />
+        <TextArea
+          {...placeholderProp}
+          {...(rows === undefined ? {} : { rows })}
+          className={input}
+        />
       ) : (
         <Input {...placeholderProp} className={input} />
       )}

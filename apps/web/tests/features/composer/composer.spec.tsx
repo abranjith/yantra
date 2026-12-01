@@ -80,8 +80,8 @@ describe('@no-llm composer', () => {
     await openOptions();
     expect(shownFlags()).not.toContain('--no-browse');
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Research' }));
-    await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
+    // The options stay open across a mode change and show the new mode's fields.
+    await userEvent.click(screen.getByRole('radio', { name: 'Research' }));
 
     await waitFor(() => {
       expect(shownFlags()).toContain('--no-browse');
@@ -131,7 +131,7 @@ describe('@no-llm composer', () => {
       onSubmit,
     });
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Resume' })).toBeDefined();
+      expect(screen.getByRole('radio', { name: 'Resume' })).toBeDefined();
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -163,14 +163,20 @@ describe('@no-llm composer', () => {
     const onSubmit = vi.fn((_: ComposerSubmission) => Promise.resolve());
     renderComposer(composerHost(), { onSubmit });
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Ask' })).toBeDefined();
+      expect(screen.getByRole('radio', { name: 'Ask' })).toBeDefined();
     });
 
-    await userEvent.tab();
-    await userEvent.tab();
-    await userEvent.keyboard('what is new');
     let guard = 0;
-    while ((document.activeElement as HTMLElement | null)?.textContent !== 'Start' && guard < 30) {
+    while ((document.activeElement as HTMLElement | null)?.tagName !== 'TEXTAREA' && guard < 30) {
+      await userEvent.tab();
+      guard += 1;
+    }
+    await userEvent.keyboard('what is new');
+    guard = 0;
+    while (
+      !(document.activeElement as HTMLElement | null)?.textContent?.startsWith('Start') &&
+      guard < 30
+    ) {
       await userEvent.tab();
       guard += 1;
     }
@@ -279,7 +285,9 @@ describe('@no-llm Mission route', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/mission');
     });
-    expect(screen.getByRole('heading', { name: 'Mission' })).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'What should Yantra find or do?' }),
+    ).toBeDefined();
     expect(
       within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
         name: 'Mission',

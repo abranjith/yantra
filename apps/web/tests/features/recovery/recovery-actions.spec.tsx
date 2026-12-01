@@ -243,7 +243,7 @@ describe('@no-llm recovery actions', () => {
     await renderAt('/mission?from=run-1&settings=prior', rpc);
 
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Do', selected: true })).toBeDefined();
+      expect(screen.getByRole('radio', { name: 'Do', checked: true })).toBeDefined();
     });
     expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Goal/u }).value).toBe(
       'fill the form',

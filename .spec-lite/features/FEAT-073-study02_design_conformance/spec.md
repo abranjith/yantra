@@ -604,7 +604,7 @@ No database changes. Protocol (Zod) additions:
 
 - [x] TASK-001: Conformance harness: seeded home, route table, captures and baselines
 - [x] TASK-002: Shell conformance: one active style, Inbox badge, Bindu word, handoff in Rani
-- [ ] TASK-003: Mission ready state: goal-first bar, mode switch, live twin, recent runs
+- [x] TASK-003: Mission ready state: goal-first bar, mode switch, live twin, recent runs
 - [ ] TASK-004: Options drawer: plain-language groups, value sources, flags in the twin
 - [ ] TASK-005: Cockpit conformance against the running artboard
 - [ ] TASK-006: Ledger: day groups, outcome chips, preview pane
@@ -629,4 +629,9 @@ Notes:
 - TASK-002 (2026-11-29): compared top bar (all captured routes), Settings side menu (`settings-preferences`) and Ledger handoff rows (Rani) against Study 02 in both themes. Active style is the Ion underline (`current-underline`) / left bar (`current-bar`) utilities in `drshya.css`. The router's own `aria-current="page"` is limited to exact matches so a section link says `true` on pages inside it; the wordmark links to `/`.
 - DEVIATION (TASK-002): the Inbox link's accessible name is "Inbox 5 items need you", not "Inbox, 5 items need you": a spoken comma computes differently in jsdom ("Inbox , 5") and Chrome, and the name still contains the count and the visible text.
 - Found for TASK-003/006: the Ledger shows the mode word ("research", "do") as an agentic run's goal and "—" for cost, though the seeded Briefs carry a title and a cost.
+- TASK-003 (2026-12-01): compared `mission` against artboard `Main` in both themes: question heading, one goal bar (goal, uppercase mode radios, Options, Start with key cap), mode sentence, the always-visible twin (`yantra ask "…"`, Copy off), and three recent-run cards. New Drshya pieces: `SegmentedControl` (radio-group family), `TextField` `labelHidden`/`rows`/`appearance="bare"`, `CliTwin` `variant="bar"`/`renderCommand`/`isCopyDisabled`, icon `action.play`.
+- DEVIATION (TASK-003): the selected mode segment uses the surface tone with an Ion ring and Ion text instead of the Ion tint Study 02 draws: small Ion text on the tint is below 4.5:1 in the light theme (axe caught it).
+- DEVIATION (TASK-003): recent-run cards show no score: `read.list` carries none ("when present"). The italic summary is left out per §2.
+- The conformance seed now records each finished run in the history index (`seedRun({ recordHistory: true })`, `recordFromRunDir`), as a run does when it ends; the Ledger and recent runs then show real goals and costs. `app-run-results.spec.ts` does not opt in (no behavior change).
+- Pre-existing fixes (TASK-003): `app-mission.spec.ts` raced the onboarding redirect on a home without `config.yaml` (now seeds one) and failed teardown on a Windows file hold; the cockpit panels' scroll region was not keyboard-reachable (axe `scrollable-region-focusable`), now focusable and named by its panel heading.
 - Harness facts: CLI children must have stdin closed (a command waits for stdin to close before exiting) and must run asynchronously (a synchronous child deadlocks the in-process host); the app's CSP refuses an injected `<style>`, so volatile text is blanked with a constructable stylesheet.

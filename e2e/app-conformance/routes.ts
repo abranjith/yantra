@@ -74,14 +74,15 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
       path: '/mission',
       pattern: '/mission',
       artboard: 'Main',
-      ready: '[data-part="composer"]',
+      // The recent-run cards load from their own read, after the composer.
+      ready: '[aria-labelledby="recent-runs"] article',
     },
     {
       id: 'mission-composing',
       path: '/mission?mode=research',
       pattern: '/mission',
       artboard: 'Mission-composing',
-      ready: '[data-part="composer"]',
+      ready: '[aria-labelledby="recent-runs"] article',
       setup: async (page) => {
         await clickButtonStartingWith(page, 'Options');
       },

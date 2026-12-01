@@ -18,11 +18,19 @@ a shell.
 
 - Mission is the app's start page: opening the app (or `/`) lands on
   `/mission`, and **Mission** is the first link in the top bar.
-- A tab list picks the mode: **Ask**, **Research**, **Do** and **Run**. Each tab
-  keeps what you typed in it.
-- The main input is named for the mode: **Question** (Ask), **Topic**
-  (Research), **Goal** (Do), **Workflow** (Run).
-- **Options (n)** opens the options that command actually honors. They come
+- The page asks **What should Yantra find or do?** above one goal bar, as
+  Interface Study 02 draws it. The bar holds the goal, the mode switch, an
+  **Options** button and **Start**.
+- The mode switch (a radio group, so arrow keys move it and a screen reader
+  announces the choice) picks **Ask**, **Research**, **Do** or **Run**. Each
+  mode keeps what you typed in it, and shows an example goal while empty.
+- Under the bar, one sentence says what the mode does, for example "Ask · A
+  quick answer from a few web sources, returned as a Brief with citations."
+- The goal field is named for the mode for screen readers: **Question** (Ask),
+  **Topic** (Research), **Goal** (Do). In **Run** the bar holds the workflow
+  picker and its parameters instead.
+- **Options** opens the options that command actually honors; once you set
+  some, it reads **Options · 2 changed**. They come
   from the command registry, so the app offers no option the CLI lacks, and
   output-only options (`--json`, `--open`, `--no-color`) are left out.
 - Under each option is its _effective value_ and where it comes from: `set
@@ -31,9 +39,24 @@ the schedule`, `from the workflow` or `default`. Yantra's own settings
   resolver supplies these, so they match what the CLI would use.
 - Values are checked before Start, using the CLI's rules. Durations, for
   example, use the same format as the CLI.
-- **The same command in a terminal** previews the exact command as you type.
+- **The same command in a terminal** is always shown under the bar. Before you
+  type a goal it reads, for example, `yantra ask "…"` with the `"…"` dimmed and
+  Copy off; then it previews the exact command as you type.
+- **Start**, or **Ctrl+Enter** (**⌘+Enter** on a Mac) anywhere in the bar,
+  starts the run. A second press while the first is being sent is ignored.
 - If a dangerous option is in use, Start first asks **Start with these
   options?** and lists them.
+
+### Picks up where you left off
+
+Below the composer, **Pick up where you left off** shows your three newest runs
+as cards: the outcome (a handoff in Rani), the mode, the goal (a workflow name
+in mono), and when it ran, how long it took and what it cost ("no model" for a
+workflow run). Each card has **Open result** and either **Resume**, when the
+run can resume, or **Run again**, which opens the composer filled in from that
+run. **All runs in the Ledger →** opens the Ledger. With no runs yet, or when
+the list cannot be read, the section is left out and the composer still
+works.
 
 **Do** checks that a model is configured before it can start. If none is, it
 shows `Do needs a model.` with the reason and the command that fixes it.
@@ -204,8 +227,8 @@ skipped under reduced motion or Solid surfaces.
 1. Run `yantra ui` and stay on **Mission**.
 2. Choose **Research**, type a topic, and (optionally) open **Options** to set,
    say, `--max-sources`.
-3. Press **Start** (everything works by keyboard: arrow keys move between
-   tabs, Tab reaches Start).
+3. Press **Start** or Ctrl+Enter (everything works by keyboard: arrow keys move
+   between modes, Tab reaches Options and Start).
 4. Watch the cockpit; press **Stop** to end early, or wait for it to turn into
    the run result.
 5. To repeat it from a terminal, copy the command from the **Command** panel.

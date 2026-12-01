@@ -589,6 +589,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
   const researchStart = todayAt(now, 14, 2);
   const researchRunId = runIdAt(researchStart, 'research', '3f9a1c07');
   await seedRun(home, {
+    recordHistory: true,
     runId: researchRunId,
     manifest: agenticManifest(researchRunId, 'research', {
       startedAt: iso(researchStart),
@@ -607,6 +608,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
   const askStart = todayAt(now, 11, 40);
   const askRunId = runIdAt(askStart, 'ask', 'b2d40e19');
   await seedRun(home, {
+    recordHistory: true,
     runId: askRunId,
     manifest: agenticManifest(askRunId, 'ask', {
       startedAt: iso(askStart),
@@ -626,6 +628,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
   const doStart = todayAt(now, 9, 15);
   const doRunId = runIdAt(doStart, 'do', '7c11aa02');
   await seedRun(home, {
+    recordHistory: true,
     runId: doRunId,
     manifest: agenticManifest(doRunId, 'do', {
       startedAt: iso(doStart),
@@ -662,6 +665,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
 
   const workflowStart = daysBefore(now, 1, 18, 22);
   await seedRun(home, {
+    recordHistory: true,
     runId: runIdAt(workflowStart, 'price-watch-orbit', '0e5b7d31'),
     manifest: workflowManifest(runIdAt(workflowStart, 'price-watch-orbit', '0e5b7d31'), {
       workflowName: 'price-watch-orbit',
@@ -677,6 +681,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
   const handoffStart = daysBefore(now, 1, 16, 3);
   const handoffRunId = runIdAt(handoffStart, 'do', '91f0c2e8');
   await seedRun(home, {
+    recordHistory: true,
     runId: handoffRunId,
     manifest: agenticManifest(handoffRunId, 'do', {
       startedAt: iso(handoffStart),
@@ -712,6 +717,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
   const failedStart = daysBefore(now, 1, 10, 47);
   const failedRunId = runIdAt(failedStart, 'research', '5a2e6f90');
   await seedRun(home, {
+    recordHistory: true,
     runId: failedRunId,
     manifest: agenticManifest(failedRunId, 'research', {
       startedAt: iso(failedStart),
@@ -731,6 +737,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
   const inputStart = daysBefore(now, 1, 19, 40);
   const inputRunId = runIdAt(inputStart, 'ask', 'e3a81f55');
   await seedRun(home, {
+    recordHistory: true,
     runId: inputRunId,
     manifest: agenticManifest(inputRunId, 'ask', {
       startedAt: iso(inputStart),
@@ -763,6 +770,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
 
   const abortedStart = daysBefore(now, 2, 9, 0);
   await seedRun(home, {
+    recordHistory: true,
     runId: runIdAt(abortedStart, 'monthly-bills', '62ab90d4'),
     manifest: workflowManifest(runIdAt(abortedStart, 'monthly-bills', '62ab90d4'), {
       workflowName: 'monthly-bills',
@@ -790,6 +798,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
     timeoutMs: null,
   });
   await seedRun(home, {
+    recordHistory: true,
     runId: parkedRunId,
     manifest: workflowManifest(parkedRunId, {
       workflowName: 'monthly-bills',
@@ -829,6 +838,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
     timeoutMs: 10 * MINUTE,
   });
   await seedRun(home, {
+    recordHistory: true,
     runId: liveRunId,
     manifest: agenticManifest(liveRunId, 'do', {
       startedAt: iso(liveStart),
@@ -876,6 +886,7 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
       timeoutMs: 15 * MINUTE,
     });
     await seedRun(home, {
+      recordHistory: true,
       runId,
       manifest: agenticManifest(runId, 'do', {
         startedAt: iso(start),

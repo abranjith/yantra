@@ -120,3 +120,68 @@ describe('CliTwin', () => {
     await expectNoAxeViolations(container);
   });
 });
+
+describe('CliTwin bar (Interface Study 02)', () => {
+  it('is one labelled row with the command and Copy, and no shell choice', () => {
+    render(
+      <CliTwin
+        formatted={FORMATTED}
+        defaultShell="posix"
+        variant="bar"
+        label="The same command in a terminal"
+      />,
+    );
+
+    const group = screen.getByRole('group', { name: 'The same command in a terminal' });
+    expect(group.getAttribute('data-variant')).toBe('bar');
+    expect(command()).toBe(FORMATTED.posix.text);
+    expect(screen.queryByRole('button', { name: /Shell/u })).toBeNull();
+    expect(within(group).getByRole('button', { name: 'Copy' })).toBeDefined();
+  });
+
+  it('draws the command its own way but copies the formatted text', async () => {
+    render(
+      <CliTwin
+        formatted={FORMATTED}
+        defaultShell="posix"
+        variant="bar"
+        renderCommand={(text) => (
+          <>
+            {text.replace(' --no-llm', '')} <mark data-flag>--no-llm</mark>
+          </>
+        )}
+      />,
+    );
+
+    expect(document.querySelector('[data-flag]')?.textContent).toBe('--no-llm');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(writeText).toHaveBeenCalledWith(FORMATTED.posix.text);
+  });
+
+  it('turns Copy off for an incomplete command, in both variants', () => {
+    const { rerender } = render(
+      <CliTwin formatted={FORMATTED} defaultShell="posix" variant="bar" isCopyDisabled />,
+    );
+    expect(screen.getByRole('button', { name: 'Copy' }).hasAttribute('disabled')).toBe(true);
+
+    rerender(<CliTwin formatted={FORMATTED} defaultShell="posix" isCopyDisabled />);
+    expect(screen.getByRole('button', { name: 'Copy' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('says why in the bar when the shell cannot carry the command', () => {
+    render(<CliTwin formatted={FORMATTED} defaultShell="cmd" variant="bar" />);
+
+    expect(document.querySelector('[data-part="unavailable"]')?.textContent).toContain(
+      'line break',
+    );
+    expect(screen.getByRole('button', { name: 'Copy' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(
+      <CliTwin formatted={FORMATTED} defaultShell="posix" variant="bar" label="In a terminal" />,
+    );
+
+    await expectNoAxeViolations(container);
+  });
+});

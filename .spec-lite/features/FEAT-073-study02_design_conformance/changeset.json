@@ -32,10 +32,52 @@
       "task": "TASK-002"
     },
     {
+      "path": "apps/web/src/features/cockpit/cli-twin.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/src/features/cockpit/CockpitLayout.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
       "path": "apps/web/src/features/cockpit/CockpitStatus.tsx",
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "apps/web/src/features/composer/Composer.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/src/features/composer/GoalBar.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/src/features/composer/ModeSwitch.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/src/features/mission/RecentRuns.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/src/features/recovery/RecoveryActions.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
     },
     {
       "path": "apps/web/src/palette/CommandPalette.tsx",
@@ -56,6 +98,12 @@
       "task": "TASK-002"
     },
     {
+      "path": "apps/web/src/routes/mission.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
       "path": "apps/web/tests/app/shell.spec.tsx",
       "status": "M",
       "role": "implement",
@@ -68,10 +116,46 @@
       "task": "TASK-002"
     },
     {
+      "path": "apps/web/tests/features/composer/composer-modes.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/tests/features/composer/composer.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/tests/features/composer/goal-bar.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/tests/features/mission/recent-runs.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/tests/features/recovery/recovery-actions.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
       "path": "CONTRIBUTING.md",
       "status": "M",
       "role": "implement",
       "task": "TASK-001"
+    },
+    {
+      "path": "docs/features/app-mission.md",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
     },
     {
       "path": "docs/features/drshya-design-system.md",
@@ -108,6 +192,12 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-001"
+    },
+    {
+      "path": "e2e/app-mission.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
     },
     {
       "path": "e2e/app-run-results.spec.ts",
@@ -152,10 +242,40 @@
       "task": "TASK-002"
     },
     {
+      "path": "packages/ui/src/icons/registry.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "packages/ui/src/instruments/CliTwin.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
       "path": "packages/ui/src/instruments/OutcomeBadge.tsx",
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "packages/ui/src/primitives/families.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "packages/ui/src/primitives/index.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "packages/ui/src/primitives/RadioGroup.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
     },
     {
       "path": "packages/ui/src/primitives/Tabs.tsx",
@@ -164,16 +284,40 @@
       "task": "TASK-002"
     },
     {
+      "path": "packages/ui/src/primitives/TextField.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
       "path": "packages/ui/src/styles/drshya.css",
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
     },
     {
+      "path": "packages/ui/tests/instruments/cli-twin.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
       "path": "packages/ui/tests/instruments/outcome-badge.spec.tsx",
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "packages/ui/tests/primitives/fields.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "packages/ui/tests/primitives/segmented-control.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-003"
     },
     {
       "path": "packages/ui/tests/primitives/tabs-tooltip-disclosure.spec.tsx",

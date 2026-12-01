@@ -62,7 +62,19 @@ export interface InvocationTwinProps {
   readonly label?: string;
   readonly badge?: string;
   readonly defaultShell?: TwinShell;
+  /** `bar`: the compact one-row twin Interface Study 02 draws. */
+  readonly variant?: 'panel' | 'bar';
+  /**
+   * The operand is not typed yet: the twin shows the command followed by a
+   * dimmed `"…"`, and Copy is off (`invocation` holds no operand).
+   */
+  readonly placeholderOperand?: boolean;
+  /** Draws the formatted command (flag highlighting, TASK-004). */
+  readonly renderCommand?: (text: string) => ReactNode;
 }
+
+/** The text shown in place of an operand not typed yet. */
+export const PLACEHOLDER_OPERAND = '"…"';
 
 /** The CLI twin of `invocation`, confirming a copy with a polite toast. */
 export function InvocationTwin({
@@ -70,14 +82,30 @@ export function InvocationTwin({
   label,
   badge,
   defaultShell = hostShell(),
+  variant,
+  placeholderOperand = false,
+  renderCommand,
 }: InvocationTwinProps): ReactNode {
   const toasts = useToasts();
+  const draw = placeholderOperand
+    ? (text: string): ReactNode => (
+        <>
+          {renderCommand === undefined ? text : renderCommand(text)}{' '}
+          <span data-part="placeholder-operand" className="text-ink-3">
+            {PLACEHOLDER_OPERAND}
+          </span>
+        </>
+      )
+    : renderCommand;
   return (
     <CliTwin
       formatted={formatTwin(invocation)}
       defaultShell={defaultShell}
       {...(label === undefined ? {} : { label })}
       {...(badge === undefined ? {} : { badge })}
+      {...(variant === undefined ? {} : { variant })}
+      {...(draw === undefined ? {} : { renderCommand: draw })}
+      isCopyDisabled={placeholderOperand}
       onCopied={() => toasts?.add({ title: 'Copied', tone: 'info' })}
       onCopyFailed={() =>
         toasts?.add({
