@@ -304,13 +304,21 @@ describe('@no-llm run results in the Yantra app', () => {
       );
       await page.waitForFunction(
         (id) => {
-          const rows = [...document.querySelectorAll('[role="grid"] [role="row"]')].slice(1);
+          // Skip the header row and the day headings (FEAT-073).
+          const rows = [
+            ...document.querySelectorAll('[role="grid"] [role="row"]:not([data-group-row])'),
+          ].slice(1);
           return rows.length === 1 && rows[0]?.textContent?.includes(id) === true;
         },
         { timeout: 10_000 },
         RUN.actions.runId,
       );
+      // A click selects the row; the preview pane opens the result (FEAT-073).
       await page.click('[role="rowheader"]');
+      await page.waitForSelector('[data-part="ledger-preview"] a[href^="/runs/"]', {
+        timeout: 15_000,
+      });
+      await page.click('[data-part="ledger-preview"] a[href="/runs/' + RUN.actions.runId + '"]');
       await page.waitForSelector('[data-document="brief"]', { timeout: 15_000 });
 
       expect(page.url()).toBe(`${origin}/runs/${RUN.actions.runId}`);
@@ -635,6 +643,18 @@ describe('@no-llm accessibility', () => {
       const focusInside = (selector: string) =>
         page.evaluate((target) => document.activeElement?.closest(target) !== null, selector);
       for (let i = 0; i < 60 && !(await focusInside('[role="grid"] [role="row"]')); i++)
+        await page.keyboard.press('Tab');
+      // Enter selects the row (FEAT-073); the preview pane's Open result opens it.
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[data-part="ledger-preview"] a[href^="/runs/"]', {
+        timeout: 15_000,
+      });
+      for (
+        let i = 0;
+        i < 60 &&
+        !(await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Open result'));
+        i++
+      )
         await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
       await page.waitForSelector('[data-document="brief"]', { timeout: 20_000 });

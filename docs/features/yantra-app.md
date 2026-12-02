@@ -178,8 +178,10 @@ and logs that once.
 ### Lists every run in the Ledger
 
 The **Ledger** (`/runs`, **Ledger** in the top bar) lists every run Yantra has
-recorded. It reads runs through the same function as `yantra list`, after the
-same reconciliation, so a run's words match what `yantra list` prints.
+recorded, laid out as Interface Study 02 draws it: "Every run, newest first.
+Select one to see what it found." It reads runs through the same function as
+`yantra list`, after the same reconciliation, so a run's words match what
+`yantra list` prints.
 
 - **In progress** lists runs that have not ended. It is never paged. Each run
   shows its mode, its goal (a link to the run), what it is doing in words
@@ -191,12 +193,28 @@ same reconciliation, so a run's words match what `yantra list` prints.
   that opens the Inbox; any other has **Open**. The region reads "No runs in
   progress." when it is empty.
 - **History** is a table of runs that ended, newest first, with the columns
-  Outcome, Goal, Mode, Started, Duration, Cost and Actions. The goal sits over
-  the run ID; a workflow run's goal is the workflow's name. Started reads the
-  way you would say it ("Today, 9:42 PM", "Yesterday, 4:30 PM", "Nov 20,
-  11:22 AM"), with the full time on hover. **Open**, or selecting the row,
-  opens the Run result; the **⋯** menu offers **Run again…**. The table grows
-  with its rows up to ten, then scrolls, loading 50 runs at a time.
+  Outcome, Goal, Mode, Started, Took and Cost, grouped under day headings:
+  **Today**, **Yesterday**, **Earlier this week** (the rest of the same week,
+  Monday first), then each date ("Nov 20"). A group that continues onto the
+  next page of 50 keeps one heading. The goal sits over the run ID; a workflow
+  run's goal is the workflow's name, in mono. Started reads the way you would
+  say it ("Today, 9:42 PM"), with the full time on hover. The table grows with
+  its rows up to ten, then scrolls.
+- **Selecting a run** (click, or Enter or Space on the focused row) marks the
+  row with an Ion bar and shows what it found in the pane beside the table
+  (under it on a narrow window); it does not leave the Ledger. The selection is
+  kept in the URL as `?selected=<run id>`, so a reload or a shared link shows
+  the same run. Nothing is selected at first, and the pane says "Select a run
+  to see what it found." A double click, or **Open result** in the pane, opens
+  the Run result.
+- **The preview pane** shows the run's outcome and mode, its goal, up to six of
+  its conditions or requirements with their status words (Verified,
+  Unverified, Not met, Met), then "+N more", its files (Brief, report.md, the
+  number of captures), **Open result**, **Audit** and **Run again**, or
+  **Resume** when the run can resume, and the command `yantra show <run id>`.
+  A run without a document shows why it ended and whether it saved outputs. If
+  the run cannot be read, the pane says "Couldn't read this run." with
+  **Retry**.
 - **The Outcome column** says the outcome in one word: Fulfilled, Partial,
   Handoff, Failed or Aborted. A run that recorded no outcome shows its status
   word instead (for example Succeeded). Interrupted appears as a separate
@@ -206,15 +224,21 @@ same reconciliation, so a run's words match what `yantra list` prints.
 
 **Filters.** You can narrow History by:
 
-| Filter  | Choices                                                                                            |
-| ------- | -------------------------------------------------------------------------------------------------- |
-| Outcome | Any of the chips Fulfilled, Partial, Handoff, Failed, Aborted and Not recorded (older runs)        |
-| Mode    | **Any mode**, or one of Ask, Research, Do, Run                                                     |
-| From/To | Calendar days, inclusive, in your time zone                                                        |
-| Search  | Text found in the run's goal or workflow name, or in its run ID (any case, at most 200 characters) |
+| Filter  | Choices                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------ |
+| Outcome | Toggle chips Fulfilled, Partial, Handoff, Failed, Aborted and Not recorded (older runs), all on at first     |
+| Mode    | **Any mode**, or one of Ask, Research, Do, Run                                                               |
+| When    | **Any time**, **Today**, **This week** or **This month** ("These dates" for a link that sets other days)     |
+| Search  | "Search goals and workflows": text in the run's goal or workflow name, or its run ID (any case, ≤ 200 chars) |
 
-The filters are kept in the page's URL as `outcome` (comma-separated), `mode`,
-`since`, `until` and `q`. They are written a quarter of a second after you
+Each outcome chip has a dot whose shape differs (circle, half circle, diamond,
+square, ring, dash) as well as its color, and says whether it is on. Turning
+one off hides those runs; the last chip on cannot be turned off. Beside the
+filters, a count reads, for example, "11 runs this week" ("50+ runs" when more
+are still to load).
+
+The filters are kept in the page's URL as `outcome` (the outcomes included,
+comma-separated; absent when all are on), `mode`, `since`, `until` and `q`. They are written a quarter of a second after you
 stop changing them. Reloading the window, or going back and forward, keeps
 them. An unrecognized value is dropped rather than shown as an error. With
 filters set and no match, History reads "No runs match these filters."

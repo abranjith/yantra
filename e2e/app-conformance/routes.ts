@@ -115,8 +115,11 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
       path: `/runs?selected=${seed.researchRunId}`,
       pattern: '/runs',
       artboard: 'Ledger',
-      // A loaded History row, not the "Loading runs…" placeholder.
-      ready: '[role="grid"] [data-part="goal"]',
+      // The selected History row, then its loaded preview, as drawn.
+      ready: '[role="grid"] [aria-selected="true"] [data-part="goal"]',
+      setup: async (page) => {
+        await page.waitForSelector('[data-part="ledger-preview"] h2', { timeout: 10_000 });
+      },
     },
     {
       id: 'library-workflows',

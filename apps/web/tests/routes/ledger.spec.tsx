@@ -71,7 +71,7 @@ function rowHeaders(): string[] {
 }
 
 describe('the Ledger', () => {
-  it('lists runs with their outcome in a word, the goal over its run ID, and an Open link', async () => {
+  it('lists runs with their outcome in a word, the goal over its run ID, and its cost', async () => {
     const rpc = new FakeRpc().answer(
       'read.list',
       page([run(2), run(1, { taskOutcome: 'failed', status: 'failed' })]),
@@ -87,22 +87,34 @@ describe('the Ledger', () => {
     expect(within(table).getByText('Failed')).toBeTruthy();
     expect(within(table).getByText(run(2).runId)).toBeTruthy();
     expect(within(table).getAllByText('$0.12')).toHaveLength(2);
-    expect(
-      within(table)
-        .getAllByRole('link', { name: 'Open' })
-        .map((link) => link.getAttribute('href')),
-    ).toEqual([`/runs/${run(2).runId}`, `/runs/${run(1).runId}`]);
+    // The result opens from the preview pane, not from a per-row button.
+    expect(within(table).queryAllByRole('link', { name: 'Open' })).toHaveLength(0);
     expect(rpc.paramsOf('read.list')[0]).toEqual({ target: 'runs', limit: 50 });
+    expect(screen.getByText('Select a run to see what it found.')).toBeTruthy();
   });
 
-  it('opens a run when its row is activated', async () => {
-    const rpc = new FakeRpc().answer('read.list', page([run(2)]));
+  it('selects a run on click without leaving the Ledger, and opens it on double click', async () => {
+    const rpc = new FakeRpc()
+      .answer('read.list', page([run(2)]))
+      .answer('read.run_result', () => {
+        throw new Error('not needed here');
+      })
+      .answer('read.run_recovery', () => {
+        throw new Error('not needed here');
+      });
     const { router } = await renderAt('/runs', rpc);
     await waitFor(() => {
       expect(rowHeaders()).toEqual(['Goal 2']);
     });
 
     await userEvent.click(screen.getByText('Goal 2'));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ selected: run(2).runId });
+    });
+    expect(router.state.location.pathname).toBe('/runs');
+
+    await userEvent.dblClick(screen.getByText('Goal 2'));
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/runs/${run(2).runId}`);
@@ -149,8 +161,14 @@ describe('the Ledger', () => {
       mode: ['ask'],
       text: 'bank',
     });
-    expect(screen.getByRole('checkbox', { name: 'Failed' })).toHaveProperty('checked', true);
-    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveProperty('value', 'bank');
+    const chips = screen.getByRole('group', { name: 'Outcome' });
+    expect(within(chips).getByRole('button', { name: 'Failed' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(
+      within(chips).getByRole('button', { name: 'Fulfilled' }).getAttribute('aria-pressed'),
+    ).toBe('false');
+    expect(screen.getByRole('searchbox', { name: 'Search goals' })).toHaveProperty('value', 'bank');
     expect(screen.getByText('No runs match these filters.')).toBeTruthy();
   });
 
@@ -158,15 +176,19 @@ describe('the Ledger', () => {
     const rpc = new FakeRpc().answer('read.list', page([run(1)]));
     const { router } = await renderAt('/runs', rpc);
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Failed' }));
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'bank');
+    // Every outcome is on at first; turning Failed off keeps the rest.
+    await userEvent.click(screen.getByRole('button', { name: 'Failed' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search goals' }), 'bank');
 
     await waitFor(() => {
-      expect(router.state.location.search).toEqual({ outcome: 'failed', q: 'bank' });
+      expect(router.state.location.search).toEqual({
+        outcome: 'fulfilled,partial,handoff,aborted,unknown',
+        q: 'bank',
+      });
     });
     await waitFor(() => {
       expect(rpc.paramsOf('read.list').at(-1)).toMatchObject({
-        outcome: ['failed'],
+        outcome: ['fulfilled', 'partial', 'handoff', 'aborted', 'unknown'],
         text: 'bank',
       });
     });
@@ -184,7 +206,7 @@ describe('the Ledger', () => {
     await waitFor(() => {
       expect(rowHeaders()).toEqual(['Goal 2', 'Goal 1']);
     });
-    const search = screen.getByRole('searchbox', { name: 'Search' });
+    const search = screen.getByRole('searchbox', { name: 'Search goals' });
     search.focus();
     expect(rpc.subscriptions).toContain('runs.subscribe');
 

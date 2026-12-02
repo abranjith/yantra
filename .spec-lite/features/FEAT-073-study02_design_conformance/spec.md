@@ -607,7 +607,7 @@ No database changes. Protocol (Zod) additions:
 - [x] TASK-003: Mission ready state: goal-first bar, mode switch, live twin, recent runs
 - [x] TASK-004: Options drawer: plain-language groups, value sources, flags in the twin
 - [x] TASK-005: Cockpit conformance against the running artboard
-- [ ] TASK-006: Ledger: day groups, outcome chips, preview pane
+- [x] TASK-006: Ledger: day groups, outcome chips, preview pane
 - [ ] TASK-007: Run result: two columns with a sticky evidence pane
 - [ ] TASK-008: Inbox: Study 02 layouts and the consequence-based approve control
 - [ ] TASK-009: Workflow descriptions in `list --json` and Library Workflows cards
@@ -640,4 +640,8 @@ Notes:
 - TASK-005 (2026-12-01): compared `mission-run` (the seeded e-bike research run replayed, with a `progress` event of six requirements) against artboard `Mission-running` in both themes: status strip (Bindu, mode, goal, elapsed, inline gauges with model calls Amber at 10/12, Stop), Understood (agent summary, ring, "4 of 6 met · 2 in progress", requirements), Engine (time · `#nn` · icon · tool and detail, current call tinted), centred one-row command bar. `e2e/app-live-view-window.spec.ts` ("centre is the live canvas") and `app-mission.spec.ts` pass.
 - DEVIATION (TASK-005): the command bar keeps a compact shell choice (FEAT-067 lets you copy for bash, PowerShell or cmd); Study 02 draws none. Resume and Run again moved from the Command panel to the status line under the strip, so the command bar stays one row and clear of the Engine rail. The rails stop 6.75rem above the frame's bottom to leave the bar room.
 - DEVIATION (TASK-005): requirement rows show no mono citations: `progress` events carry none. The strip's Bindu is decorative (the app top bar's Bindu carries the named state), so the state is announced once.
+- TASK-006 (2026-12-01): compared `ledger` (first run selected) against artboard `Ledger` in both themes: title and sentence with the search field, outcome chips with distinct dot shapes, Mode and When selects with "11 runs", Today/Yesterday day groups, the selected row's Ion bar and tint, and the preview pane (outcome, mode, goal, six conditions, file chips, Open result/Audit/Run again, `yantra show <id>` twin). `app-run-results.spec.ts` now opens results from the preview (a click or Enter selects).
+- DEVIATION (TASK-006): the preview has no agent-voice "understood" line: `read.run_result` carries no contract summary ("when present"). Day headings render as full-width grid cells (`aria-colspan`), not `role="rowheader"` (React Aria sets the role from the column), and are not focusable. The In progress region stays above History, as the spec requires, though Study 02 does not draw it.
+- Found and fixed (TASK-006): the virtualized Drshya `Table` row is a 1px box with independently placed cells, so row backgrounds never painted (the old `hover:bg-sunken` never showed either). Hover and selection are now painted on the cells through a `group/row`.
+- Flaky under full-suite load (pre-existing, passes alone): `apps/web/tests/surfaces/health/host-and-orphans.spec.tsx` "renders possible orphans…". The shared `showTheme` e2e helper now re-sets the theme until it holds, after one intermittent light-theme axe failure on `/runs`.
 - Harness facts: CLI children must have stdin closed (a command waits for stdin to close before exiting) and must run asynchronously (a synchronous child deadlocks the in-process host); the app's CSP refuses an injected `<style>`, so volatile text is blanked with a constructable stylesheet.

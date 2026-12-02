@@ -110,6 +110,24 @@
       "task": "TASK-004"
     },
     {
+      "path": "apps/web/src/features/ledger/group-by-day.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/src/features/ledger/LedgerPreview.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/src/features/ledger/OutcomeChips.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
       "path": "apps/web/src/features/mission/RecentRuns.tsx",
       "status": "A",
       "role": "implement",
@@ -206,6 +224,24 @@
       "task": "TASK-004"
     },
     {
+      "path": "apps/web/tests/features/ledger/group-by-day.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/tests/features/ledger/ledger-preview.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/tests/features/ledger/outcome-chips.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
       "path": "apps/web/tests/features/mission/recent-runs.spec.tsx",
       "status": "A",
       "role": "implement",
@@ -216,6 +252,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/tests/routes/ledger.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-006"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -374,6 +416,12 @@
       "task": "TASK-005"
     },
     {
+      "path": "packages/ui/src/primitives/Table.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
       "path": "packages/ui/src/primitives/Tabs.tsx",
       "status": "M",
       "role": "implement",
@@ -420,6 +468,12 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-003"
+    },
+    {
+      "path": "packages/ui/tests/primitives/table.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-006"
     },
     {
       "path": "packages/ui/tests/primitives/tabs-tooltip-disclosure.spec.tsx",

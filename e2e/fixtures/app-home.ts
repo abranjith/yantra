@@ -475,15 +475,22 @@ export async function axeReport(page: Page): Promise<{ violations: unknown[]; no
   return { violations, nodes };
 }
 
-/** Sets the document theme with motion off, so axe never reads a color mid-transition. */
+/**
+ * Sets the document theme with motion off, so axe never reads a color
+ * mid-transition. The app applies its own theme preference too, so the theme
+ * is set again until it holds for two frames running.
+ */
 export async function showTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await page.evaluate((value) => {
-    document.documentElement.setAttribute('data-theme', value);
-  }, theme);
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const held = await page.evaluate(async (value) => {
+      document.documentElement.setAttribute('data-theme', value);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return document.documentElement.getAttribute('data-theme') === value;
+    }, theme);
+    if (held) return;
+  }
+  throw new Error(`The document did not keep data-theme="${theme}".`);
 }
 
 // ---------------------------------------------------------------------------
