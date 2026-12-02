@@ -29,19 +29,37 @@ a shell.
 - The goal field is named for the mode for screen readers: **Question** (Ask),
   **Topic** (Research), **Goal** (Do). In **Run** the bar holds the workflow
   picker and its parameters instead.
-- **Options** opens the options that command actually honors; once you set
-  some, it reads **Options · 2 changed**. They come
-  from the command registry, so the app offers no option the CLI lacks, and
-  output-only options (`--json`, `--open`, `--no-color`) are left out.
-- Under each option is its _effective value_ and where it comes from: `set
-here`, `from <ENV_VAR>`, `from preference <key>`, `from config <key>`, `from
-the schedule`, `from the workflow` or `default`. Yantra's own settings
-  resolver supplies these, so they match what the CLI would use.
+- **Options** opens the **<Mode> options** panel beside the goal (under it on
+  a narrow window). It is not a dialog: the goal stays editable. Opening it
+  moves focus to its heading; **Esc** or **Close** returns focus to Options.
+  Once you set some options, the button reads **Options · 2 changed**.
+- The panel offers only the options that command actually honors. They come
+  from the command registry, so the app offers no option the CLI lacks.
+  Output-only options (`--json`, `--format`, `--detail`, `--no-color`,
+  `--open`, `--debug`) and known dead controls are left out.
+- Options are grouped in plain words: **Scope** ("Research hops", "Most sources
+  to gather"), **Result** ("Length", "Shape the Brief with a template"),
+  **Sources** ("Search with", "Read pages in the browser"), **Limits** ("Most
+  model calls", "Time limit without a model"), and a collapsed **Model, browser
+  and output** group whose summary line shows its current values. A choice of
+  four values or fewer is a segmented control.
+- Each option says where its value comes from: **Default**, **Your
+  preference**, **From <ENV_VAR>** (for example `From YANTRA_AGENT_MODEL`),
+  **From your settings**, or **Set here** with an Ion dot. Yantra's own
+  settings resolver supplies these, so they match what the CLI would use.
+  Choosing the value that already applies sets nothing.
+- The panel header reads "For this run only. 2 changed"; **Reset** clears
+  everything set here. To change a value for every run, the panel links to
+  **Settings › Preferences**.
+- Hovering or focusing an option shows its flag as the command would carry
+  it, for example `--depth 3`.
 - Values are checked before Start, using the CLI's rules. Durations, for
   example, use the same format as the CLI.
 - **The same command in a terminal** is always shown under the bar. Before you
   type a goal it reads, for example, `yantra ask "…"` with the `"…"` dimmed and
-  Copy off; then it previews the exact command as you type.
+  Copy off; then it previews the exact command as you type. Options set in the
+  panel follow the goal, highlighted in Ion, in the order the command takes
+  them.
 - **Start**, or **Ctrl+Enter** (**⌘+Enter** on a Mac) anywhere in the bar,
   starts the run. A second press while the first is being sent is ignored.
 - If a dangerous option is in use, Start first asks **Start with these

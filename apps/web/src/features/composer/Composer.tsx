@@ -18,6 +18,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EffectiveOptions, MissionContext } from '@yantra/protocol';
 import { Button, Dialog, TextField } from '@yantra/ui';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useRpc } from '../../host/app-rpc.js';
 import { InvocationTwin } from '../cockpit/cli-twin.js';
@@ -33,9 +34,9 @@ import {
   type OptionValue,
 } from './composer-model.js';
 import { DoBlocked, useProviderReadiness } from './do-readiness.js';
-import { FieldRenderer } from './field-renderers.js';
 import { GoalBar, MODE_PLACEHOLDERS } from './GoalBar.js';
 import type { ModeOption } from './ModeSwitch.js';
+import { OptionsDrawer, changedFlags, highlightFlags } from './OptionsDrawer.js';
 import { WorkflowParamsFields, WorkflowPicker } from './run-mode.js';
 
 /** The modes the switch offers, in order; `resume` arrives only through Run again. */
@@ -83,6 +84,16 @@ export interface ComposerProps {
   readonly blockedReason?: (path: ComposerPath) => ReactNode | null;
   /** The id of the page heading that names the composer. */
   readonly labelledBy?: string;
+  /**
+   * Where the Options drawer docks (beside the page's goal column); without
+   * one it opens under the composer.
+   */
+  readonly drawerSlot?: HTMLElement | null;
+}
+
+/** Renders the drawer into its docking slot, or in place. */
+function placeDrawer(drawer: ReactNode, slot: HTMLElement | null): ReactNode {
+  return slot === null ? drawer : createPortal(drawer, slot);
 }
 
 /** The host defaults for composing (home directory, platform). */
@@ -301,31 +312,30 @@ function ComposerBody({
           variant="bar"
           label="The same command in a terminal"
           placeholderOperand={placeholder}
+          renderCommand={(text) => highlightFlags(text, changedFlags(model))}
         />
       )}
-      {optionsOpen ? (
-        <section
-          id="composer-options"
-          aria-label={`${props.modes.find((mode) => mode.path === path)?.label ?? path} options`}
-          className="grid gap-4 md:grid-cols-2"
-          data-part="fields"
-        >
-          {model.fields.map((field) => {
-            const error = errorFor(field.flag);
-            return (
-              <FieldRenderer
-                key={field.flag}
-                field={field}
-                templates={templates}
-                onChange={(value) => {
-                  setOption(field.optionName, value);
-                }}
-                {...(error === undefined ? {} : { error })}
-              />
-            );
-          })}
-        </section>
-      ) : null}
+      {optionsOpen
+        ? placeDrawer(
+            <OptionsDrawer
+              path={path}
+              modeLabel={props.modes.find((mode) => mode.path === path)?.label ?? path}
+              model={model}
+              templates={templates}
+              errorFor={errorFor}
+              onChange={(field, value) => {
+                setOption(field.optionName, value);
+              }}
+              onReset={() => {
+                setValues({ ...values, options: {} });
+              }}
+              onClose={() => {
+                setOptionsOpen(false);
+              }}
+            />,
+            props.drawerSlot ?? null,
+          )
+        : null}
       {blocked === null ? null : <div data-part="blocked">{blocked}</div>}
       {props.submitError === undefined || props.submitError === null ? null : (
         <p role="alert" className="text-signal-failed-ink">

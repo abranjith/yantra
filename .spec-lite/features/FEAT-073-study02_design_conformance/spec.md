@@ -605,7 +605,7 @@ No database changes. Protocol (Zod) additions:
 - [x] TASK-001: Conformance harness: seeded home, route table, captures and baselines
 - [x] TASK-002: Shell conformance: one active style, Inbox badge, Bindu word, handoff in Rani
 - [x] TASK-003: Mission ready state: goal-first bar, mode switch, live twin, recent runs
-- [ ] TASK-004: Options drawer: plain-language groups, value sources, flags in the twin
+- [x] TASK-004: Options drawer: plain-language groups, value sources, flags in the twin
 - [ ] TASK-005: Cockpit conformance against the running artboard
 - [ ] TASK-006: Ledger: day groups, outcome chips, preview pane
 - [ ] TASK-007: Run result: two columns with a sticky evidence pane
@@ -634,4 +634,7 @@ Notes:
 - DEVIATION (TASK-003): recent-run cards show no score: `read.list` carries none ("when present"). The italic summary is left out per §2.
 - The conformance seed now records each finished run in the history index (`seedRun({ recordHistory: true })`, `recordFromRunDir`), as a run does when it ends; the Ledger and recent runs then show real goals and costs. `app-run-results.spec.ts` does not opt in (no behavior change).
 - Pre-existing fixes (TASK-003): `app-mission.spec.ts` raced the onboarding redirect on a home without `config.yaml` (now seeds one) and failed teardown on a Windows file hold; the cockpit panels' scroll region was not keyboard-reachable (axe `scrollable-region-focusable`), now focusable and named by its panel heading.
+- TASK-004 (2026-12-01): compared `mission-composing` (research, goal filled, drawer open, `--depth 3` set) against artboard `Mission-composing` in both themes: docked "Research options" panel, "For this run only. 1 changed", Reset and Close, Scope/Result/Sources/Limits in Study words with source tags, the flag tooltip, the collapsed "Model, browser and output" with its summary, the Preferences footer, and `--depth 3` highlighted in the twin.
+- DEVIATION (TASK-004): no "Open the Brief when it is ready" switch: `--open` is a reviewed app exemption (`APP_OPTION_EXEMPTIONS`: the cockpit opens the result itself), so the code wins. `--format`, `--detail` and `--debug` are also left out as output-only.
+- DEVIATION (TASK-004): no numeric segmented controls: registry numbers declare no upper bound, so only enums of 4 values or fewer are segmented. A choice equal to the value that already applies sets nothing.
 - Harness facts: CLI children must have stdin closed (a command waits for stdin to close before exiting) and must run asynchronously (a synchronous child deadlocks the in-process host); the app's CSP refuses an injected `<style>`, so volatile text is blanked with a constructable stylesheet.

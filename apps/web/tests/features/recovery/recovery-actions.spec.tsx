@@ -249,7 +249,9 @@ describe('@no-llm recovery actions', () => {
       'fill the form',
     );
     await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /^Model/u }).value).toBe(
+    // The model sits in the collapsed "Model, browser and output" group.
+    await userEvent.click(screen.getByRole('button', { name: /Model, browser and output/u }));
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /^Model$/u }).value).toBe(
       'claude-old',
     );
   });

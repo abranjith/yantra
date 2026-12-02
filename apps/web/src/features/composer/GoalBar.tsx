@@ -18,6 +18,7 @@ import { browserPlatform } from '../cockpit/cli-twin.js';
 
 import type { ComposerPath } from './composer-model.js';
 import { ModeSwitch, type ModeOption } from './ModeSwitch.js';
+import { OPTIONS_BUTTON_ID, OPTIONS_DRAWER_ID } from './OptionsDrawer.js';
 
 /** What each mode does, in one plain sentence (Interface Study 02). */
 export const MODE_HINTS: Readonly<Record<ComposerPath, string>> = {
@@ -102,10 +103,11 @@ export function GoalBar({
           <ModeSwitch modes={modes} value={path} onChange={onPathChange} />
           <div className="flex-1" />
           <Button
+            id={OPTIONS_BUTTON_ID}
             variant="secondary"
             size="sm"
             aria-expanded={optionsOpen}
-            aria-controls="composer-options"
+            aria-controls={OPTIONS_DRAWER_ID}
             onPress={onOptions}
           >
             <Icon name="nav.settings" size={16} />

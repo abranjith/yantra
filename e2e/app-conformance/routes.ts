@@ -48,6 +48,10 @@ export interface ConformanceRoute {
 /** A generated table that has drawn at least one data row (virtualized rows are not siblings). */
 const TABLE_ROWS = '[role="grid"] [role="gridcell"], [role="grid"] [role="rowheader"]';
 
+/** The research goal Study 02 draws in the composing state. */
+export const COMPOSING_GOAL =
+  'Compare commuter e-bikes under $2,500 with hydraulic brakes and a removable battery. Five models, with range and weight.';
+
 /** Clicks the first button whose visible text starts with `prefix`. */
 async function clickButtonStartingWith(page: Page, prefix: string): Promise<void> {
   await page.waitForFunction(
@@ -79,12 +83,23 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
     },
     {
       id: 'mission-composing',
-      path: '/mission?mode=research',
+      path: `/mission?mode=research&goal=${encodeURIComponent(COMPOSING_GOAL)}`,
       pattern: '/mission',
       artboard: 'Mission-composing',
       ready: '[aria-labelledby="recent-runs"] article',
       setup: async (page) => {
+        // The drawer open with one option set here (`--depth 3`), as drawn.
         await clickButtonStartingWith(page, 'Options');
+        await page.waitForSelector('[data-part="options-drawer"] [data-field="--depth"]');
+        await page.evaluate(() => {
+          const three = [
+            ...document.querySelectorAll<HTMLLabelElement>(
+              '[data-part="options-drawer"] [data-field="--depth"] label',
+            ),
+          ].find((label) => label.textContent?.trim() === '3');
+          three?.click();
+        });
+        await page.waitForSelector('[data-part="changed-flag"]');
       },
     },
     {

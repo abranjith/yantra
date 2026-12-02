@@ -83,6 +83,7 @@ export function MissionPage({ search = {} }: { readonly search?: MissionSearch }
   const prefill = usePrefill(search);
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const [drawerSlot, setDrawerSlot] = useState<HTMLDivElement | null>(null);
 
   const onboardingStatus = useQuery({
     queryKey: ['onboarding', 'status'],
@@ -122,27 +123,37 @@ export function MissionPage({ search = {} }: { readonly search?: MissionSearch }
     );
   }
   return (
-    <div className="flex flex-col items-center gap-22 px-2 pt-18 pb-16">
-      <div className="flex w-full max-w-190 flex-col gap-3.5">
-        {onboardingStatus.data?.config_exists === false ? <SetupBanner /> : null}
-        <h1 id="mission-question" className="mb-1.5 type-headline text-ink">
-          What should Yantra find or do?
-        </h1>
-        <Composer
-          key={search.from ?? `${search.mode ?? 'new'}:${search.goal ?? ''}`}
-          labelledBy="mission-question"
-          onSubmit={onSubmit}
-          submitError={error}
-          {...(prefill.path === undefined
-            ? {}
-            : prefill.values === undefined
-              ? { initialPath: prefill.path }
-              : { initialPath: prefill.path, initialValues: { [prefill.path]: prefill.values } })}
-        />
+    // The Options drawer docks beside the page (Study 02 `Mission-composing`)
+    // and wraps under it on a narrow window; the slot is empty, and takes no
+    // space, while it is closed.
+    <div className="flex flex-wrap items-stretch">
+      <div className="flex min-w-0 flex-[999_1_35rem] flex-col items-center gap-22 px-2 pt-18 pb-16">
+        <div className="flex w-full max-w-190 flex-col gap-3.5">
+          {onboardingStatus.data?.config_exists === false ? <SetupBanner /> : null}
+          <h1 id="mission-question" className="mb-1.5 type-headline text-ink">
+            What should Yantra find or do?
+          </h1>
+          <Composer
+            key={search.from ?? `${search.mode ?? 'new'}:${search.goal ?? ''}`}
+            labelledBy="mission-question"
+            drawerSlot={drawerSlot}
+            onSubmit={onSubmit}
+            submitError={error}
+            {...(prefill.path === undefined
+              ? {}
+              : prefill.values === undefined
+                ? { initialPath: prefill.path }
+                : { initialPath: prefill.path, initialValues: { [prefill.path]: prefill.values } })}
+          />
+        </div>
+        <div className="w-full max-w-270">
+          <RecentRuns />
+        </div>
       </div>
-      <div className="w-full max-w-270">
-        <RecentRuns />
-      </div>
+      <div
+        ref={setDrawerSlot}
+        className="flex min-w-0 flex-[1_1_25rem] flex-col empty:hidden lg:max-w-110"
+      />
     </div>
   );
 }

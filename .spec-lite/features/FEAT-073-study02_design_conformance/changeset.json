@@ -56,20 +56,38 @@
       "task": "TASK-003"
     },
     {
+      "path": "apps/web/src/features/composer/field-renderers.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-004"
+    },
+    {
       "path": "apps/web/src/features/composer/GoalBar.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-003"
     },
     {
       "path": "apps/web/src/features/composer/ModeSwitch.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-003"
     },
     {
-      "path": "apps/web/src/features/mission/RecentRuns.tsx",
+      "path": "apps/web/src/features/composer/option-groups.ts",
       "status": "U",
+      "role": "implement",
+      "task": "TASK-004"
+    },
+    {
+      "path": "apps/web/src/features/composer/OptionsDrawer.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-004"
+    },
+    {
+      "path": "apps/web/src/features/mission/RecentRuns.tsx",
+      "status": "A",
       "role": "implement",
       "task": "TASK-003"
     },
@@ -129,13 +147,25 @@
     },
     {
       "path": "apps/web/tests/features/composer/goal-bar.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-003"
     },
     {
-      "path": "apps/web/tests/features/mission/recent-runs.spec.tsx",
+      "path": "apps/web/tests/features/composer/option-groups-completeness.spec.ts",
       "status": "U",
+      "role": "implement",
+      "task": "TASK-004"
+    },
+    {
+      "path": "apps/web/tests/features/composer/options-drawer.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-004"
+    },
+    {
+      "path": "apps/web/tests/features/mission/recent-runs.spec.tsx",
+      "status": "A",
       "role": "implement",
       "task": "TASK-003"
     },
@@ -315,7 +345,7 @@
     },
     {
       "path": "packages/ui/tests/primitives/segmented-control.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-003"
     },

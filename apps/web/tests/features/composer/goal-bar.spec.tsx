@@ -224,9 +224,7 @@ describe('@no-llm the goal bar', () => {
     expect(screen.getByRole('button', { name: 'Options' }).getAttribute('aria-expanded')).toBe(
       'true',
     );
-    const length = await screen.findByRole('button', { name: /Length/u });
-    await userEvent.click(length);
-    await userEvent.click(await screen.findByRole('option', { name: 'short' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'short' }));
 
     expect(await screen.findByRole('button', { name: 'Options · 1 changed' })).toBeDefined();
   });

@@ -143,29 +143,33 @@ async function openOptions(target: Page): Promise<void> {
     if (trigger === undefined) throw new Error('no Options trigger');
     if (trigger.getAttribute('aria-expanded') !== 'true') trigger.click();
   });
-  await target.waitForSelector('[data-part="fields"]', { visible: true });
+  await target.waitForSelector('[data-part="options-drawer"]', { visible: true });
 }
 
 /** registry applicable (deterministic: LLM_PROVIDER=none) ∩ app-surfaced − dead − secret input. */
 function expectedFlags(path: string): string[] {
   const entry = findLeaf([path])!;
-  return expandOptions(entry, COMMAND_REGISTRY.option_groups)
-    .filter((spec) => spec.input.kind !== 'secret-input')
-    .filter((spec) => !APP_OPTION_EXEMPTIONS.some((item) => item.long === spec.long))
-    .filter(
-      (spec) => !KNOWN_DEAD_OPTIONS.some((d) => d.command === entry.id && d.option === spec.long),
-    )
-    .filter((spec) => !(path === 'run' && spec.long === '--params'))
-    .filter((spec) =>
-      (spec.applicability ?? []).every((condition) =>
-        conditionHolds(condition, {
-          options: { format: 'terminal', llm: false },
-          arguments: {},
-          mode: 'deterministic',
-        }),
-      ),
-    )
-    .map((spec) => spec.long);
+  return (
+    expandOptions(entry, COMMAND_REGISTRY.option_groups)
+      .filter((spec) => spec.input.kind !== 'secret-input')
+      .filter((spec) => !APP_OPTION_EXEMPTIONS.some((item) => item.long === spec.long))
+      .filter(
+        (spec) => !KNOWN_DEAD_OPTIONS.some((d) => d.command === entry.id && d.option === spec.long),
+      )
+      .filter((spec) => !(path === 'run' && spec.long === '--params'))
+      // The drawer leaves out output-only flags too (FEAT-073 option-groups.ts).
+      .filter((spec) => !['--format', '--detail', '--debug'].includes(spec.long))
+      .filter((spec) =>
+        (spec.applicability ?? []).every((condition) =>
+          conditionHolds(condition, {
+            options: { format: 'terminal', llm: false },
+            arguments: {},
+            mode: 'deterministic',
+          }),
+        ),
+      )
+      .map((spec) => spec.long)
+  );
 }
 
 /** The run's committed events, in order. */
@@ -284,15 +288,24 @@ describe('@no-llm Mission, end to end', () => {
         await clickText(page, '[role="radiogroup"] label', label);
         await page.waitForSelector(`[data-composer="${path}"]`);
         await openOptions(page);
-        await page.waitForFunction(
-          (count) => document.querySelectorAll('[data-composer] [data-field]').length === count,
-          { timeout: 10_000 },
-          expectedFlags(path).length,
-        );
-        const shown = await page.$$eval('[data-composer] [data-field]', (nodes) =>
+        await page
+          .waitForFunction(
+            (count) =>
+              document.querySelectorAll('[data-part="options-drawer"] [data-part="option-row"]')
+                .length === count,
+            { timeout: 10_000 },
+            expectedFlags(path).length,
+          )
+          // On a timeout, the set comparison below says which flags differ.
+          .catch(() => undefined);
+        const shown = await page.$$eval('[data-part="option-row"]', (nodes) =>
           nodes.map((node) => (node as HTMLElement).dataset.field ?? ''),
         );
-        expect({ path, shown }).toEqual({ path, shown: expectedFlags(path) });
+        // The drawer orders options by group, so compare the sets.
+        expect({ path, shown: [...shown].sort() }).toEqual({
+          path,
+          shown: [...expectedFlags(path)].sort(),
+        });
       }
 
       // 1. Compose and start a research run.
