@@ -38,6 +38,12 @@
       "task": "TASK-003"
     },
     {
+      "path": "apps/web/src/features/cockpit/Cockpit.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
       "path": "apps/web/src/features/cockpit/CockpitLayout.tsx",
       "status": "M",
       "role": "implement",
@@ -48,6 +54,24 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "apps/web/src/features/cockpit/CockpitTopBar.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
+      "path": "apps/web/src/features/cockpit/CommandPanel.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
+      "path": "apps/web/src/features/cockpit/UnderstoodPanel.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
     },
     {
       "path": "apps/web/src/features/composer/Composer.tsx",
@@ -75,13 +99,13 @@
     },
     {
       "path": "apps/web/src/features/composer/option-groups.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-004"
     },
     {
       "path": "apps/web/src/features/composer/OptionsDrawer.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-004"
     },
@@ -134,6 +158,24 @@
       "task": "TASK-002"
     },
     {
+      "path": "apps/web/tests/features/cockpit/cockpit-layout.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
+      "path": "apps/web/tests/features/cockpit/top-bar.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
+      "path": "apps/web/tests/features/cockpit/understood-panel.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
       "path": "apps/web/tests/features/composer/composer-modes.spec.tsx",
       "status": "M",
       "role": "implement",
@@ -153,13 +195,13 @@
     },
     {
       "path": "apps/web/tests/features/composer/option-groups-completeness.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-004"
     },
     {
       "path": "apps/web/tests/features/composer/options-drawer.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-004"
     },
@@ -278,16 +320,34 @@
       "task": "TASK-003"
     },
     {
+      "path": "packages/ui/src/instruments/BudgetGauge.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
       "path": "packages/ui/src/instruments/CliTwin.tsx",
       "status": "M",
       "role": "implement",
       "task": "TASK-003"
     },
     {
+      "path": "packages/ui/src/instruments/index.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
       "path": "packages/ui/src/instruments/OutcomeBadge.tsx",
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "packages/ui/src/instruments/RunTimeline.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
     },
     {
       "path": "packages/ui/src/primitives/families.ts",
@@ -308,6 +368,12 @@
       "task": "TASK-003"
     },
     {
+      "path": "packages/ui/src/primitives/Select.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
+    },
+    {
       "path": "packages/ui/src/primitives/Tabs.tsx",
       "status": "M",
       "role": "implement",
@@ -324,6 +390,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "packages/ui/tests/instruments/budget-gauge.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-005"
     },
     {
       "path": "packages/ui/tests/instruments/cli-twin.spec.tsx",

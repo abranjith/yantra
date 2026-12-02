@@ -4,10 +4,14 @@
  * `ui_brainstorm.md`, review REV-003).
  *
  * - The frame has a fixed height. The backdrop (the live browser view) fills
- *   all of it; the panels sit at its edges: the top bar and the status banner
- *   across the top, **Understood** and **Engine** as side rails, **Command**
- *   along the bottom. The centre is left clear (`data-slot="viewport-window"`)
- *   so the page the run is acting on stays visible. Rails scroll on their own.
+ *   all of it; the panels float at its edges as Interface Study 02
+ *   `Mission-running` draws them (FEAT-073): the status strip 12px in across
+ *   the top, **Understood** at the left (300px, as tall as its content),
+ *   **Engine** at the right (380px, from the strip to the command bar), and
+ *   the **Command** bar centred at the bottom (at most 680px). The status
+ *   banner sits between the rails under the strip. The centre is left clear
+ *   (`data-slot="viewport-window"`) so the page the run is acting on stays
+ *   visible. Rails scroll on their own.
  * - Below the `lg` breakpoint there is no room for rails beside the page, so
  *   the browser view is an in-flow, fixed-height viewport under the top bar
  *   and the panels stack under it.
@@ -38,21 +42,29 @@ export interface CockpitLayoutProps {
 function Panel({
   id,
   title,
+  titleHidden = false,
   className,
+  plateClassName,
   children,
 }: {
   readonly id: string;
   readonly title: string;
+  /** Keeps the heading for assistive technology only (the command bar). */
+  readonly titleHidden?: boolean;
   readonly className?: string;
+  readonly plateClassName?: string;
   readonly children: ReactNode;
 }): ReactNode {
   return (
     <section
       aria-labelledby={`cockpit-${id}`}
       data-panel={id}
-      className={`glass flex min-h-0 min-w-0 flex-col gap-2 rounded-frame p-3 ${className ?? ''}`}
+      className={`glass flex min-h-0 min-w-0 flex-col rounded-frame p-2.5 ${titleHidden ? 'gap-0' : 'gap-2'} ${className ?? ''}`}
     >
-      <h2 id={`cockpit-${id}`} className="type-label px-1 text-ink-2">
+      <h2
+        id={`cockpit-${id}`}
+        className={titleHidden ? 'sr-only' : 'type-label px-1 pt-0.5 text-ink-2'}
+      >
         {title}
       </h2>
       {/* Focusable so a keyboard user can scroll a panel that overflows (WCAG 2.1.1). */}
@@ -60,13 +72,28 @@ function Panel({
         tabIndex={0}
         role="group"
         aria-labelledby={`cockpit-${id}`}
-        className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto rounded-control bg-surface p-3 focus-visible:outline-2 focus-visible:outline-accent"
+        className={`flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto rounded-control bg-surface p-3 focus-visible:outline-2 focus-visible:outline-accent ${plateClassName ?? ''}`}
       >
         {children}
       </div>
     </section>
   );
 }
+
+/**
+ * Where the panels sit from `lg` up (Interface Study 02 `Mission-running`),
+ * as offsets from the frame's edges: the status strip 12px in, the rails
+ * between the strip and the command bar, Understood 300px wide and Engine
+ * 380px, the command bar centred and at most 680px wide.
+ */
+export const COCKPIT_GEOMETRY = {
+  inset: '0.75rem',
+  railsTop: '4.625rem',
+  railsBottom: '6.75rem',
+  understoodWidth: '300px',
+  engineWidth: '380px',
+  commandMaxWidth: '680px',
+} as const;
 
 /** See the module comment. */
 export function CockpitLayout({
@@ -83,9 +110,9 @@ export function CockpitLayout({
     <div
       data-part="cockpit"
       {...(surfaces === undefined ? {} : { 'data-surfaces': surfaces })}
-      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-frame bg-sunken p-4 lg:h-[calc(100dvh-8rem)] lg:min-h-[36rem]"
+      className="relative isolate flex flex-col gap-4 overflow-hidden rounded-frame bg-sunken p-4 lg:block lg:h-[calc(100dvh-8rem)] lg:min-h-[36rem] lg:p-0"
     >
-      {/* Full-bleed behind the panels from lg up; below it, an in-flow viewport under the top bar. */}
+      {/* Full-bleed behind the panels from lg up; below it, an in-flow viewport under the strip. */}
       <div
         aria-hidden="true"
         data-slot="backdrop"
@@ -93,15 +120,31 @@ export function CockpitLayout({
       >
         {backdrop}
       </div>
-      <div data-panel="top-bar" className="glass order-1 shrink-0 rounded-frame p-3">
-        <div className="rounded-control bg-surface p-2">{topBar}</div>
+      {/* The status strip, across the top. */}
+      <div
+        data-panel="top-bar"
+        className="glass order-1 shrink-0 rounded-frame px-3.5 py-2 lg:absolute lg:inset-x-3 lg:top-3"
+      >
+        {topBar}
       </div>
-      {status === undefined ? null : <div className="order-1 shrink-0">{status}</div>}
+      {status === undefined ? null : (
+        <div
+          data-part="cockpit-status"
+          className="order-1 shrink-0 lg:absolute lg:top-[4.625rem] lg:right-[calc(380px+1.5rem)] lg:left-[calc(300px+1.5rem)] lg:z-10"
+        >
+          {status}
+        </div>
+      )}
       <div
         data-part="cockpit-middle"
-        className="pointer-events-none order-3 grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)_minmax(16rem,24rem)]"
+        className="pointer-events-none order-3 grid gap-4 lg:absolute lg:inset-x-3 lg:top-[4.625rem] lg:bottom-[6.75rem] lg:grid-cols-[300px_minmax(0,1fr)_380px] lg:gap-3"
       >
-        <Panel id="understood" title="Understood" className="pointer-events-auto lg:max-h-full">
+        {/* Understood: as tall as its content, up to the space it has, then it scrolls. */}
+        <Panel
+          id="understood"
+          title="Understood"
+          className="pointer-events-auto lg:max-h-full lg:self-start"
+        >
           {understood}
         </Panel>
         {/* The page the run is acting on shows through here; nothing covers it. */}
@@ -110,11 +153,23 @@ export function CockpitLayout({
           data-slot="viewport-window"
           className="pointer-events-none hidden lg:block"
         />
-        <Panel id="engine" title="Engine" className="pointer-events-auto lg:max-h-full">
+        {/* Engine: from the strip down to the command bar. */}
+        <Panel
+          id="engine"
+          title="Engine"
+          className="pointer-events-auto lg:h-full lg:max-h-full"
+          plateClassName="lg:flex-1"
+        >
           {engine}
         </Panel>
       </div>
-      <Panel id="command" title="Command" className="order-4 shrink-0 lg:max-h-48">
+      <Panel
+        id="command"
+        title="Command"
+        titleHidden
+        className="order-4 shrink-0 lg:absolute lg:bottom-3 lg:left-1/2 lg:max-h-48 lg:w-[min(680px,calc(100%-1.5rem))] lg:-translate-x-1/2"
+        plateClassName="p-1.5"
+      >
         {command}
       </Panel>
       {announcer}

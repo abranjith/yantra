@@ -55,6 +55,8 @@ export interface CliTwinProps {
   readonly renderCommand?: (text: string) => ReactNode;
   /** Copy off, for a command that is not complete yet (a placeholder operand). */
   readonly isCopyDisabled?: boolean;
+  /** In the bar: a compact shell choice before the command (the cockpit). */
+  readonly showShellChoice?: boolean;
   readonly className?: string;
 }
 
@@ -69,6 +71,7 @@ export function CliTwin({
   variant = 'panel',
   renderCommand,
   isCopyDisabled = false,
+  showShellChoice = false,
   className,
 }: CliTwinProps): ReactNode {
   const [shell, setShell] = useState<TwinShell>(defaultShell);
@@ -112,6 +115,24 @@ export function CliTwin({
           <polyline points="4 17 10 11 4 5" />
           <line x1="12" x2="20" y1="19" y2="19" />
         </svg>
+        {showShellChoice ? (
+          <Select
+            label="Shell"
+            labelHidden
+            size="sm"
+            className="w-32 shrink-0"
+            options={SHELLS.map((id) => ({ id, label: TWIN_SHELL_LABELS[id] }))}
+            selectedKey={shell}
+            onSelectionChange={(key: Key | null) => {
+              if (key === 'posix' || key === 'powershell' || key === 'cmd') setShell(key);
+            }}
+          />
+        ) : null}
+        {badge === undefined ? null : (
+          <span className="shrink-0 rounded-chip border border-rule px-1.5 py-0.5 text-micro text-ink-2">
+            {badge}
+          </span>
+        )}
         {text === null ? (
           <p
             className="min-w-0 flex-1 text-caption text-signal-partial-ink"

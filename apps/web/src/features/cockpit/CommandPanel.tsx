@@ -1,6 +1,7 @@
 /**
- * The Command panel (FEAT-067 TASK-007): the exact command behind this run,
- * copyable for the user's shell.
+ * The Command bar (FEAT-067 TASK-007; Interface Study 02 `Mission-running`,
+ * FEAT-073): the exact command behind this run in one compact row, copyable,
+ * beside the palette's key cap.
  *
  * - A run the app launched shows its invocation.
  * - Any other run shows the command rebuilt from its records, labelled
@@ -12,7 +13,14 @@
 import type { CommandInvocation } from '@yantra/protocol';
 import type { ReactNode } from 'react';
 
-import { InvocationTwin } from './cli-twin.js';
+import { browserPlatform, InvocationTwin } from './cli-twin.js';
+
+/** The palette shortcut as this computer spells it. */
+function paletteKeyLabel(): string {
+  return browserPlatform(typeof navigator === 'undefined' ? {} : navigator) === 'darwin'
+    ? '⌘K'
+    : 'Ctrl K';
+}
 
 export interface CommandPanelProps {
   /** What the app launched, when it did. */
@@ -33,16 +41,36 @@ export function CommandPanel({
   recovery,
 }: CommandPanelProps): ReactNode {
   return (
-    <div data-instrument="command" className="flex flex-col gap-4">
-      {invocation !== null ? (
-        <InvocationTwin invocation={invocation} />
-      ) : reconstructed !== null ? (
-        <InvocationTwin invocation={reconstructed.invocation} badge={reconstructed.badge} />
-      ) : (
-        <p className="text-ink-2">
-          This run was not started from the app. Its command appears here once its record is read.
-        </p>
-      )}
+    <div data-instrument="command" className="flex flex-col gap-2">
+      <div className="flex min-w-0 items-center gap-2">
+        {/* The palette opens the same commands by keyboard. */}
+        <kbd
+          aria-hidden="true"
+          className="shrink-0 rounded-chip border border-b-2 border-rule-strong bg-bg px-1.5 type-engine text-micro text-ink-2"
+        >
+          {paletteKeyLabel()}
+        </kbd>
+        {invocation !== null ? (
+          <InvocationTwin
+            invocation={invocation}
+            variant="bar"
+            showShellChoice
+            className="min-w-0 flex-1"
+          />
+        ) : reconstructed !== null ? (
+          <InvocationTwin
+            invocation={reconstructed.invocation}
+            badge={reconstructed.badge}
+            variant="bar"
+            showShellChoice
+            className="min-w-0 flex-1"
+          />
+        ) : (
+          <p className="text-ink-2">
+            This run was not started from the app. Its command appears here once its record is read.
+          </p>
+        )}
+      </div>
       {recovery}
     </div>
   );

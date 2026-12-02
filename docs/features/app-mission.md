@@ -106,14 +106,21 @@ reconnects and when you reload the page. Any run can be opened this way,
 including runs started in a terminal or by the scheduler.
 
 On a wide window (Tailwind's `lg` breakpoint and up), the cockpit is a
-fixed-height frame with the live page filling it from edge to edge. The top
-bar and the status line run across the top, **Understood** and **Engine** sit
-as rails on the left and right and scroll on their own, and **Command** runs
-along the bottom. The centre is left clear, so the page the run is acting on
-stays visible. On a narrower window, the live page is a fixed-height view
-under the top bar, and the panels stack below it.
+fixed-height frame with the live page filling it from edge to edge, and the
+panels float over it as Interface Study 02 draws them. The status strip runs
+across the top, 12 px in. **Understood** sits at the left (300 px wide, as tall
+as its content, then it scrolls). **Engine** sits at the right (380 px wide,
+from the strip down to the command bar). The **Command** bar is centred along
+the bottom, at most 680 px wide. The run's status line, with **View result**,
+**Resume** and **Run again** once it ends, sits between the rails under the
+strip. The centre is left clear, so the page the run is acting on stays
+visible. On a narrower window, the live page is a fixed-height view under the
+strip, and the panels stack below it.
 
-- **Top bar:** the mode, the goal, elapsed time, budget gauges and **Stop**.
+- **Status strip:** the Bindu, the mode in the expanded voice, the goal on one
+  line, elapsed time, compact budget gauges (a label, a short bar and the
+  value; a gauge turns Amber at 80% of its limit and red with an icon when it
+  runs out) and **Stop**.
   While the cockpit is open, the status mark (the Bindu) in the app's top bar
   follows the run. Each state has its own shape, so it reads without color:
   - **thinking** (and starting): a small core; it breathes slowly;
@@ -127,14 +134,17 @@ under the top bar, and the panels stack below it.
   With reduced motion, the shapes stay and the motion stops. Screen readers
   hear the state's name (for example `Engine: acting`).
 
-- **Understood:** the task contract Yantra derived (type, conditions, gaps), a
-  ring showing how much of it is met, and the requirements as they are met.
-- **Engine:** the run timeline. Events with no instrument of their own are
-  listed under **Other events**, 50 per page, so nothing recorded is hidden.
-- **Command:** the CLI twin. It is the exact command for your shell (PowerShell
-  on Windows), with tabs for POSIX shells, PowerShell and cmd, and a Copy
-  button. For a run the app did not start, the command is rebuilt from the
-  run's records and labeled as such.
+- **Understood:** what Yantra took the goal to mean, in the agent's italic
+  voice with its revision, then a ring and "4 of 6 met" with what is still in
+  progress, then each requirement with its state.
+- **Engine:** the run timeline, one row per step: the time, its number
+  (`#12`), a status icon, the tool and its detail, in mono. The call still
+  running is tinted Ion. Events with no instrument of their own are listed
+  under **Other events**, 50 per page, so nothing recorded is hidden.
+- **Command:** one row: the palette's key cap (Ctrl K), a shell choice (POSIX
+  shells, PowerShell, cmd; your own shell first, PowerShell on Windows), the
+  exact command, and Copy. For a run the app did not start, the command is
+  rebuilt from the run's records and labeled as such.
 
 ### Watches the task page live
 

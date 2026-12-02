@@ -71,6 +71,9 @@ export interface InvocationTwinProps {
   readonly placeholderOperand?: boolean;
   /** Draws the formatted command (flag highlighting, TASK-004). */
   readonly renderCommand?: (text: string) => ReactNode;
+  /** In the bar: let the user pick the shell to copy for (the cockpit). */
+  readonly showShellChoice?: boolean;
+  readonly className?: string;
 }
 
 /** The text shown in place of an operand not typed yet. */
@@ -85,6 +88,8 @@ export function InvocationTwin({
   variant,
   placeholderOperand = false,
   renderCommand,
+  showShellChoice,
+  className,
 }: InvocationTwinProps): ReactNode {
   const toasts = useToasts();
   const draw = placeholderOperand
@@ -106,6 +111,8 @@ export function InvocationTwin({
       {...(variant === undefined ? {} : { variant })}
       {...(draw === undefined ? {} : { renderCommand: draw })}
       isCopyDisabled={placeholderOperand}
+      {...(showShellChoice === undefined ? {} : { showShellChoice })}
+      {...(className === undefined ? {} : { className })}
       onCopied={() => toasts?.add({ title: 'Copied', tone: 'info' })}
       onCopyFailed={() =>
         toasts?.add({

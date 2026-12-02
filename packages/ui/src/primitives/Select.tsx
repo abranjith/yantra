@@ -36,6 +36,10 @@ export interface SelectProps
   readonly options: readonly ListOption[];
   /** Shown in `ink-2` while nothing is selected. */
   readonly placeholder?: string;
+  /** Keeps the label for assistive technology only (the context already names the choice). */
+  readonly labelHidden?: boolean;
+  /** `sm`: a compact trigger for a toolbar or a bar. */
+  readonly size?: 'md' | 'sm';
   readonly className?: string;
 }
 
@@ -50,6 +54,8 @@ export function Select({
   errorMessage,
   options,
   placeholder = 'Select…',
+  labelHidden = false,
+  size = 'md',
   className,
   ...props
 }: SelectProps): ReactNode {
@@ -63,10 +69,18 @@ export function Select({
       disabledKeys={disabledKeys}
       className={cn('flex flex-col gap-1.5', className)}
     >
-      <FieldLabel isRequired={props.isRequired === true}>{label}</FieldLabel>
+      <FieldLabel
+        isRequired={props.isRequired === true}
+        {...(labelHidden ? { className: 'sr-only' } : {})}
+      >
+        {label}
+      </FieldLabel>
       <AriaButton
         className={fieldInputStyles({
-          className: 'flex h-10 items-center justify-between gap-2 text-start',
+          className: cn(
+            'flex items-center justify-between gap-2 text-start',
+            size === 'sm' ? 'h-8 min-h-8 px-2 text-caption' : 'h-10',
+          ),
         })}
       >
         <SelectValue className="truncate placeholder-shown:text-ink-2" />

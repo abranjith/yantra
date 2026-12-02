@@ -606,7 +606,7 @@ No database changes. Protocol (Zod) additions:
 - [x] TASK-002: Shell conformance: one active style, Inbox badge, Bindu word, handoff in Rani
 - [x] TASK-003: Mission ready state: goal-first bar, mode switch, live twin, recent runs
 - [x] TASK-004: Options drawer: plain-language groups, value sources, flags in the twin
-- [ ] TASK-005: Cockpit conformance against the running artboard
+- [x] TASK-005: Cockpit conformance against the running artboard
 - [ ] TASK-006: Ledger: day groups, outcome chips, preview pane
 - [ ] TASK-007: Run result: two columns with a sticky evidence pane
 - [ ] TASK-008: Inbox: Study 02 layouts and the consequence-based approve control
@@ -637,4 +637,7 @@ Notes:
 - TASK-004 (2026-12-01): compared `mission-composing` (research, goal filled, drawer open, `--depth 3` set) against artboard `Mission-composing` in both themes: docked "Research options" panel, "For this run only. 1 changed", Reset and Close, Scope/Result/Sources/Limits in Study words with source tags, the flag tooltip, the collapsed "Model, browser and output" with its summary, the Preferences footer, and `--depth 3` highlighted in the twin.
 - DEVIATION (TASK-004): no "Open the Brief when it is ready" switch: `--open` is a reviewed app exemption (`APP_OPTION_EXEMPTIONS`: the cockpit opens the result itself), so the code wins. `--format`, `--detail` and `--debug` are also left out as output-only.
 - DEVIATION (TASK-004): no numeric segmented controls: registry numbers declare no upper bound, so only enums of 4 values or fewer are segmented. A choice equal to the value that already applies sets nothing.
+- TASK-005 (2026-12-01): compared `mission-run` (the seeded e-bike research run replayed, with a `progress` event of six requirements) against artboard `Mission-running` in both themes: status strip (Bindu, mode, goal, elapsed, inline gauges with model calls Amber at 10/12, Stop), Understood (agent summary, ring, "4 of 6 met · 2 in progress", requirements), Engine (time · `#nn` · icon · tool and detail, current call tinted), centred one-row command bar. `e2e/app-live-view-window.spec.ts` ("centre is the live canvas") and `app-mission.spec.ts` pass.
+- DEVIATION (TASK-005): the command bar keeps a compact shell choice (FEAT-067 lets you copy for bash, PowerShell or cmd); Study 02 draws none. Resume and Run again moved from the Command panel to the status line under the strip, so the command bar stays one row and clear of the Engine rail. The rails stop 6.75rem above the frame's bottom to leave the bar room.
+- DEVIATION (TASK-005): requirement rows show no mono citations: `progress` events carry none. The strip's Bindu is decorative (the app top bar's Bindu carries the named state), so the state is announced once.
 - Harness facts: CLI children must have stdin closed (a command waits for stdin to close before exiting) and must run asynchronously (a synchronous child deadlocks the in-process host); the app's CSP refuses an injected `<style>`, so volatile text is blanked with a constructable stylesheet.

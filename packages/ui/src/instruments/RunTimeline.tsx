@@ -116,7 +116,8 @@ function StatusMark({
   return (
     <span data-part="status" className={cn('inline-flex shrink-0 items-center gap-1', tone)}>
       <Icon name={icon} size={16} />
-      <span>{word}</span>
+      {/* The icon's shape carries the state on screen; the word is for assistive technology. */}
+      <span className="sr-only">{word}</span>
     </span>
   );
 }
@@ -135,6 +136,19 @@ function rowText(entry: RunTimelineEntry): string {
     case 'step':
       return entry.text;
   }
+}
+
+const CLOCK = new Intl.DateTimeFormat(undefined, {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+/** The time of day an entry happened, `14:02:34`; the raw text when it does not parse. */
+export function clockTime(at: string): string {
+  const time = Date.parse(at);
+  return Number.isNaN(time) ? at : CLOCK.format(new Date(time));
 }
 
 function Mark({ entry }: { readonly entry: RunTimelineEntry }): ReactNode {
@@ -257,13 +271,19 @@ export function RunTimeline({
                   {...(current ? { 'data-current': 'true' } : {})}
                   className={focusRing({
                     className: cn(
-                      'type-engine flex items-center border-b border-rule px-3 text-ink -outline-offset-2',
-                      current && 'bg-sunken',
+                      'type-engine flex items-center border-b border-rule px-3 text-caption text-ink -outline-offset-2',
+                      current && 'bg-accent/14',
                       entry.type === 'recovery' && 'border-l-2 border-l-signal-partial',
                     ),
                   })}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <time dateTime={entry.at} data-volatile className="shrink-0 text-ink-3">
+                      {clockTime(entry.at)}
+                    </time>
+                    <span data-part="seq" className="shrink-0 font-semibold text-ink-2">
+                      #{String(entry.seq).padStart(2, '0')}
+                    </span>
                     <Mark entry={entry} />
                     <span className="min-w-0 flex-1 truncate">{rowText(entry)}</span>
                     {current ? (

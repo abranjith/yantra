@@ -1,7 +1,9 @@
 /**
- * The cockpit's top bar (FEAT-067 TASK-003): mode, goal, elapsed time and
- * budgets, with the Stop control (TASK-008) at the end. It also drives the
- * app's top-bar Bindu while mounted.
+ * The cockpit's status strip (FEAT-067 TASK-003; Interface Study 02
+ * `Mission-running`, FEAT-073): the Bindu, the mode in the expanded voice,
+ * the goal on one line, elapsed time, compact budget gauges (Amber from 80%)
+ * and the Stop control (TASK-008). It also drives the app's top-bar Bindu
+ * while mounted.
  *
  * - Mode is the CLI command word, verbatim.
  * - The goal comes from `goal_echo` (already redacted by the run), in the
@@ -12,7 +14,7 @@
  *   when the run reports no budgets.
  */
 
-import { BudgetGauges, TruncatedText } from '@yantra/ui';
+import { Bindu, BudgetGauges, TruncatedText } from '@yantra/ui';
 import type { ReactNode } from 'react';
 
 import { useDriveBindu } from '../../app/shell/bindu-store.js';
@@ -41,9 +43,11 @@ export function Elapsed({
 }): ReactNode {
   const ms = useElapsed(startedAt, endedAt);
   return (
-    <span className="flex items-baseline gap-1" data-part="elapsed">
-      <span className="type-label text-ink-2">Elapsed</span>
-      <span className="type-engine text-ink">{ms === null ? '—' : formatElapsed(ms)}</span>
+    <span className="flex shrink-0 items-baseline gap-1" data-part="elapsed">
+      <span className="sr-only">Elapsed</span>
+      <span data-volatile className="type-engine text-ink">
+        {ms === null ? '—' : formatElapsed(ms)}
+      </span>
     </span>
   );
 }
@@ -55,33 +59,37 @@ export function CockpitTopBar({
   displayedKind,
   stop,
 }: CockpitTopBarProps): ReactNode {
-  useDriveBindu(cockpitBindu(state, displayedKind));
+  const bindu = cockpitBindu(state, displayedKind);
+  useDriveBindu(bindu);
   const mode = knownMode ?? state.mode;
   return (
-    <div data-instrument="top_bar" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="flex items-baseline gap-1">
-          <span className="type-label text-ink-2">Mode</span>
-          <span className="type-engine text-ink" data-part="mode">
-            {mode === 'other' ? '—' : mode}
-          </span>
-        </span>
-        <span className="vt-run-goal flex min-w-0 flex-1 items-baseline gap-1" data-part="goal">
-          <span className="type-label shrink-0 text-ink-2">Goal</span>
-          {state.goal === null ? (
-            <span className="text-ink-2">Waiting for the run to start…</span>
-          ) : (
-            <TruncatedText text={state.goal} className="type-body text-ink" />
-          )}
-        </span>
-        <Elapsed startedAt={state.startedAt} endedAt={state.outcome?.endedAt ?? null} />
-        {stop}
-      </div>
+    <div
+      data-instrument="top_bar"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:flex-nowrap"
+    >
+      {/* Decorative here: the app's top bar carries the same state, named. */}
+      <span aria-hidden="true" className="flex shrink-0">
+        <Bindu state={bindu.state} />
+      </span>
+      <span className="sr-only">Mode</span>
+      <span className="type-label shrink-0 text-ink-2" data-part="mode">
+        {mode === 'other' ? '—' : mode}
+      </span>
+      <span className="sr-only">Goal</span>
+      <span className="vt-run-goal flex min-w-0 flex-1 items-baseline gap-1" data-part="goal">
+        {state.goal === null ? (
+          <span className="text-ink-2">Waiting for the run to start…</span>
+        ) : (
+          <TruncatedText text={state.goal} className="type-body text-ink" />
+        )}
+      </span>
+      <Elapsed startedAt={state.startedAt} endedAt={state.outcome?.endedAt ?? null} />
       {state.budgets === null ? null : (
-        <div data-instrument="budgets">
-          <BudgetGauges dimensions={state.budgets.dimensions} />
+        <div data-instrument="budgets" className="shrink-0">
+          <BudgetGauges dimensions={state.budgets.dimensions} density="inline" />
         </div>
       )}
+      {stop}
     </div>
   );
 }

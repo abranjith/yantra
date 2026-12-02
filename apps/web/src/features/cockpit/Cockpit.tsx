@@ -198,6 +198,12 @@ export function Cockpit({ stream, mode, invocation = null }: CockpitProps): Reac
               setAcknowledgedStall(state.stalledAt);
             }}
           />
+          {/* Resume and Run again sit with the outcome, so the command bar stays one row. */}
+          {state.outcome === null ? null : (
+            <div data-part="recovery" className="mt-2 rounded-control bg-surface p-2">
+              <RecoveryActions runId={state.runId} />
+            </div>
+          )}
         </>
       }
       backdrop={
@@ -216,11 +222,7 @@ export function Cockpit({ stream, mode, invocation = null }: CockpitProps): Reac
         </>
       }
       command={
-        <CommandPanel
-          invocation={invocation?.invocation ?? null}
-          reconstructed={reconstructed}
-          recovery={state.outcome === null ? null : <RecoveryActions runId={state.runId} />}
-        />
+        <CommandPanel invocation={invocation?.invocation ?? null} reconstructed={reconstructed} />
       }
       announcer={
         <CockpitAnnouncer

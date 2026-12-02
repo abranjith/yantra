@@ -214,6 +214,21 @@ function researchBrief(runId: string, start: Date): Record<string, unknown> {
   };
 }
 
+function requirement(
+  id: string,
+  label: string,
+  state: 'pending' | 'advancing' | 'met',
+): {
+  id: string;
+  kind: 'deliverable';
+  label: string;
+  state: typeof state;
+  done: null;
+  total: null;
+} {
+  return { id, kind: 'deliverable', label, state, done: null, total: null };
+}
+
 function researchEvents(start: Date): RunEvent[] {
   const at = (seconds: number) => iso(start, seconds * 1000);
   const budgets = (seconds: number, hops: number, sources: number, calls: number): RunEvent => ({
@@ -270,6 +285,19 @@ function researchEvents(start: Date): RunEvent[] {
     ...tool(21, 'browser_navigate', 'shop.example/commuter-ebikes', 'ready', 1800),
     ...tool(27, 'browser_extract', 'listing grid', '10 records · 3 match', 1500),
     budgets(30, 2, 11, 10),
+    {
+      kind: 'progress',
+      items: [
+        requirement('filter:price', 'Price under $2,500', 'met'),
+        requirement('filter:brakes', 'Hydraulic disc brakes', 'met'),
+        requirement('filter:range', 'Range 40 mi or more', 'met'),
+        requirement('filter:weight', 'Weight under 25 kg', 'met'),
+        requirement('filter:battery', 'Removable battery', 'advancing'),
+        { ...requirement('deliverable', 'Five listings', 'advancing'), done: 3, total: 5 },
+      ],
+      summary: '4 of 6 met',
+      at: at(31),
+    },
     ...tool(34, 'browser_extract', 'shop.example/orbit-urban-lt', 'price, range, weight', 1100),
     { kind: 'synthesize_started', strategy: 'llm', sources_in: 6, at: at(240) },
     {

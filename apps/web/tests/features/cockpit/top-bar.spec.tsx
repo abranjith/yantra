@@ -175,6 +175,46 @@ describe('@no-llm cockpit top bar', () => {
     expect(screen.getByText('exhausted')).toBeDefined();
   });
 
+  it('turns a gauge Amber at 80% of its limit, in the compact strip form', () => {
+    render(
+      <Harness clock={new SteppedClock(START)} store={new BinduStore()}>
+        <CockpitTopBar
+          state={stateOf([
+            ev('budget_snapshot', {
+              dimensions: [
+                { name: 'model_calls', used: 10, limit: 12, unit: 'count' },
+                { name: 'hops', used: 1, limit: 3, unit: 'count' },
+              ],
+            }),
+          ])}
+        />
+      </Harness>,
+    );
+
+    const calls = document.querySelector('[data-budget="model_calls"]')!;
+    const hops = document.querySelector('[data-budget="hops"]')!;
+    expect(calls.getAttribute('data-density')).toBe('inline');
+    expect(calls.getAttribute('data-near-limit')).toBe('true');
+    expect(calls.querySelector('[role="meter"] > div')!.className).toContain('bg-signal-partial');
+    expect(hops.getAttribute('data-near-limit')).toBeNull();
+    expect(hops.querySelector('[role="meter"] > div')!.className).toContain('bg-accent');
+  });
+
+  it('marks elapsed time volatile and keeps a single named Bindu', () => {
+    render(
+      <Harness clock={new SteppedClock(START)} store={new BinduStore()}>
+        <CockpitTopBar state={stateOf([ev('goal_echo'), ev('tool_started')])} />
+      </Harness>,
+    );
+
+    expect(document.querySelector('[data-part="elapsed"] [data-volatile]')).not.toBeNull();
+    // The strip's Bindu is decorative: only the app top bar's names the state.
+    expect(screen.getAllByRole('img', { name: /Engine/u })).toHaveLength(1);
+    expect(
+      document.querySelector('[data-instrument="top_bar"] [aria-hidden="true"] [role="img"]'),
+    ).not.toBeNull();
+  });
+
   it('drives the shell Bindu while mounted and hands it back to idle', () => {
     const store = new BinduStore();
     const { rerender, unmount } = render(

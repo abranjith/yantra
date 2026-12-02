@@ -52,7 +52,7 @@ const SCRIPTED_DO = [
 describe('@no-llm Understood panel', () => {
   it('shows the contract summary in the agent voice with its revision', () => {
     const { rerender } = render(<UnderstoodPanel state={stateOf([ev('contract_declared')])} />);
-    expect(screen.getByText('Revision 1')).toBeDefined();
+    expect(screen.getByText('rev 1')).toBeDefined();
     expect(screen.getByText('Fill the contact form and take a screenshot').className).toContain(
       'type-agent',
     );
@@ -65,9 +65,9 @@ describe('@no-llm Understood panel', () => {
         ])}
       />,
     );
-    expect(screen.getByText('Revision 2')).toBeDefined();
+    expect(screen.getByText('rev 2')).toBeDefined();
     expect(screen.getByText('Fill the contact form only')).toBeDefined();
-    expect(screen.queryByText('Revision 1')).toBeNull();
+    expect(screen.queryByText('rev 1')).toBeNull();
   });
 
   it('lists capability gaps as notices beneath the contract', () => {
