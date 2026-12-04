@@ -256,22 +256,31 @@ reads at most 2,000 run directories. When it stops there, the Ledger says
 
 ### Shows each run's result
 
-Selecting a run opens its **Run result** (`/runs/<run-id>`), the app's form of
-`yantra open <run-id>`. The header shows:
+**Open result** in the Ledger opens a run's **Run result** (`/runs/<run-id>`),
+the app's form of `yantra open <run-id>`, laid out as Interface Study 02 draws
+it. The header shows:
 
-- the title: the Brief's or document's title, else the run's goal, else the
-  workflow name, else the run ID;
-- the outcome badge, as in the Ledger, or the live state of a run that has not
-  ended;
-- the mode, start and end times, and duration;
-- the run ID, and its terminal twin `yantra open <run-id>` labelled
-  **In a terminal**, with a copy button.
+- a breadcrumb, **Ledger › <run-id>**, back to the Ledger;
+- the outcome in one word ("Fulfilled"), or the live state of a run that has
+  not ended, the mode, and one line of when it started, how long it took and
+  what it cost;
+- the title as the page heading: the Brief's or document's title, else the
+  run's goal, else the workflow name, else the run ID;
+- the actions **Run again…** (with **Resume** when the run can resume, and
+  **Edit before running**), **Audit**, **Open as a page** (downloads
+  `brief.html`, shown only when the run wrote one) and **Show in folder**
+  (shows the command `yantra open <run-id> --artifact dir`; the app does not
+  open folders itself);
+- the terminal twin `yantra show <run-id>`, with a copy button.
 
 A run whose manifest says it is running but whose owner cannot be verified
 also shows "Status unknown — the owner of this run can’t be verified." A run
 that is still going refreshes when it changes.
 
-The page has three tabs: **Result**, **Audit** and **Files**.
+There are no tabs. The document sits on a card at reading width, with the
+**Evidence** column beside it (it stays in view as you scroll on a wide
+window, and sits under the document on a narrow one). **Files in this run**,
+collapsed under the document, lists the run's files.
 
 **What the page reads.** Everything comes from the run's directory, and each
 file is read on its own:
@@ -279,7 +288,7 @@ file is read on its own:
 | File                                            | Used for                                                                                              |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `manifest.json`                                 | Mode, title, times, status, outcome, how the run stopped and whether it was interrupted               |
-| `brief.json`, else `document.json`              | The Brief or templated document. With neither, the Result tab shows the no-document result            |
+| `brief.json`, else `document.json`              | The Brief or templated document. With neither, the page shows the no-document result                  |
 | `outputs.json`                                  | A workflow run's outputs                                                                              |
 | `run-health.json`                               | The run health counts                                                                                 |
 | `report.md`                                     | Loaded only when shown                                                                                |
@@ -344,9 +353,20 @@ through the host's signed URLs.
 
 Every source citation `[n]` and every action citation `A<n>` in a Brief is a
 button. Its tooltip previews the host and title, or the action kind and label.
-Pressing it opens the **Evidence** pane beside the document and moves focus to
-the pane's heading. The pane shows one item at a time. Escape or **Close**
-returns focus to the chip you pressed.
+The **Evidence** column says "Select any number in the Brief to see what
+supports it." and opens on the document's first citation (the first
+condition's, else the overview's, the findings', the sections', then the
+comparison's), without moving focus. Pressing a citation shows its evidence
+instead and moves focus to the pane's heading; on a narrow window the column
+scrolls into view. The pane shows one item at a time. Escape or **Close**
+returns focus to the chip you pressed. A document that cites nothing has no
+Evidence column.
+
+The conditions table is captioned **Your conditions**. Each row of
+**Sources** is a button too: pressing its number shows that source's
+evidence, and the row stays highlighted while it is shown. **Also consulted**
+is collapsed under one line, for example "Also consulted · 8 pages that were
+read but not cited".
 
 - **A source** (`Source 3`) shows its title, host, URL, final URL when it
   differs, fetch and publish times, and whether it was cited or only
@@ -361,7 +381,7 @@ returns focus to the chip you pressed.
   field, or a stored secret) shows a fixed mask, `••••••••`, with
   "Protected — <reason>" and the readback verdict. The mask is the same for
   every value, so it reveals neither the value nor its length.
-- **Cited by** lists every finding, section, comparison row and condition that
+- **Supports** lists every finding, section, comparison row and condition that
   cites the item. Each entry scrolls to that claim and focuses it.
 
 A `[n]` that names no source of the Brief stays plain text. An `A<n>` that the
@@ -371,7 +391,7 @@ document, only source citations are chips.
 
 ### Runs without a Brief
 
-A run that saved no Brief or document still gets a complete Result tab. This
+A run that saved no Brief or document still gets a complete Run result. This
 covers a workflow without synthesis, a run that failed before its Brief, and
 interrupted or older runs. Every region shows a value or says plainly that
 nothing was recorded:
@@ -394,17 +414,17 @@ nothing was recorded:
 6. **report.md**: the report, rendered safely. Over 512 KiB, only the first
    512 KiB is shown, cut at the end of a line, under "Showing the first part
    of report.md; the whole file is `<size>`." with **Show in folder**.
-7. **Files**: the run's file list, as on the Files tab.
+7. **Files**: the run's file list, as under **Files in this run**.
 
 ### Files and viewers
 
-The **Files** tab lists every file of the run the app may show, with its size
-and an action:
+**Files in this run** lists every file of the run the app may show, with its
+size and an action:
 
 - **View** opens the file in its viewer (`/runs/<run-id>/artifacts/<path>`).
 - **Download** saves an HTML file (`brief.html`, `document.html`). HTML is
   never opened in the app.
-- `brief.json` and `document.json` read "Shown on the Result tab".
+- `brief.json` and `document.json` read "Shown on this page".
 
 Files the app never serves are not listed at all (see
 [Privacy and security](#privacy-and-security)). The list walks the run
@@ -415,7 +435,7 @@ the first 2,000 files are listed."
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | JSONL    | `events.jsonl`, `run-events.jsonl`, `runtime.jsonl`, `tool-calls.jsonl`, `confirmations.jsonl`, `secrets.jsonl` (key names only), `interventions.jsonl`, `agent.jsonl`, `agent/*.jsonl` | Any length, in windows of 200 lines as you scroll                                                                                                                 |
 | JSON     | `outputs.json`, `manifest.json`, `usage.json`, `run-health.json`, `contract.json`, `trace.json`, `schedule.json`, `execution-receipt.json`                                              | A collapsible tree. Strings over 2 KiB are folded behind **Show all**; at most 500 entries per level. A file that is not valid JSON is shown as text, with a note |
-| Markdown | `report.md`, `brief.md`, `document.md`                                                                                                                                                  | Rendered safely, as on the Result tab                                                                                                                             |
+| Markdown | `report.md`, `brief.md`, `document.md`                                                                                                                                                  | Rendered safely, as on the Run result                                                                                                                             |
 | Text     | `captures/cap-*.txt`                                                                                                                                                                    | Plain, escaped text                                                                                                                                               |
 | Image    | `screenshots/*.png`, `captures/*.png`                                                                                                                                                   | Fitted to the page, or at **Natural size**                                                                                                                        |
 
@@ -444,7 +464,9 @@ app does not run it for you yet.
 
 ### Audits a run
 
-The **Audit** tab (also `/runs/<run-id>/audit`) tells the same story as
+**Audit** (`/runs/<run-id>/audit`), under the same header with the
+breadcrumb **Ledger › <run-id> › Audit** and **Result** to go back, tells the
+same story as
 `yantra audit <run-id>`, from the same builder, with tool calls and captures
 loaded 500 rows at a time. Secret lookups show key names only. See
 [Diagnostics and Audit](diagnostics-and-audit.md) for what it contains.
@@ -471,9 +493,9 @@ you see this instead:
 | What                                                | Limit                      | Over the limit                                                                                                      |
 | --------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `brief.json`, `document.json`                       | 512 KiB                    | The too-large state, with **Show in folder**                                                                        |
-| `outputs.json` on the Result tab                    | 256 KiB                    | The too-large state, with **Show in folder**                                                                        |
+| `outputs.json` on the Run result                    | 256 KiB                    | The too-large state, with **Show in folder**                                                                        |
 | The whole Run result                                | 768 KiB                    | The document, then the outputs, show the too-large state; as a last resort the file list stops at 200 files         |
-| `report.md` on the Result tab                       | 512 KiB                    | The first 512 KiB, cut at a line, with a banner and **Show in folder**                                              |
+| `report.md` on the Run result                       | 512 KiB                    | The first 512 KiB, cut at a line, with a banner and **Show in folder**                                              |
 | `report.md` in the viewer                           | 512 KiB                    | `report.md is too large to open here (<size>).` with **Show in folder**                                             |
 | `brief.md`, `document.md`, JSON files, capture text | 2 MiB                      | `<file> is too large to open here (<size>).` with **Show in folder**                                                |
 | Images                                              | 20 MiB                     | `<file> is too large to show here (<size>).` with **Show in folder**; in the capture gallery, a placeholder instead |

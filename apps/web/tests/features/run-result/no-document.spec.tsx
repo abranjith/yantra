@@ -93,7 +93,7 @@ async function open(
     return reportResult;
   });
   const rendered = await renderAt(`/runs/${RUN_ID}`, rpc);
-  await screen.findByRole('tablist', { name: 'Run views' });
+  await screen.findByRole('navigation', { name: 'Breadcrumb' });
   return { ...rendered, rpc, view };
 }
 

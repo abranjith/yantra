@@ -111,19 +111,19 @@
     },
     {
       "path": "apps/web/src/features/ledger/group-by-day.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-006"
     },
     {
       "path": "apps/web/src/features/ledger/LedgerPreview.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-006"
     },
     {
       "path": "apps/web/src/features/ledger/OutcomeChips.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-006"
     },
@@ -138,6 +138,36 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/src/features/run-result/artifact-links.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/src/features/run-result/BriefDocument.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/src/features/run-result/EvidenceProvider.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/src/features/run-result/EvidenceSide.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/src/features/run-result/TemplatedDocument.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
     },
     {
       "path": "apps/web/src/palette/CommandPalette.tsx",
@@ -164,6 +194,18 @@
       "task": "TASK-003"
     },
     {
+      "path": "apps/web/src/routes/runs.$runId.audit.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/src/routes/runs.$runId.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
       "path": "apps/web/tests/app/shell.spec.tsx",
       "status": "M",
       "role": "implement",
@@ -174,6 +216,12 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "apps/web/tests/features/audit/audit.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
     },
     {
       "path": "apps/web/tests/features/cockpit/cockpit-layout.spec.tsx",
@@ -225,19 +273,19 @@
     },
     {
       "path": "apps/web/tests/features/ledger/group-by-day.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-006"
     },
     {
       "path": "apps/web/tests/features/ledger/ledger-preview.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-006"
     },
     {
       "path": "apps/web/tests/features/ledger/outcome-chips.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-006"
     },
@@ -254,10 +302,34 @@
       "task": "TASK-003"
     },
     {
+      "path": "apps/web/tests/features/run-result/evidence.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/tests/features/run-result/no-document.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/tests/features/run-result/run-result-layout.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
       "path": "apps/web/tests/routes/ledger.spec.tsx",
       "status": "M",
       "role": "implement",
       "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/tests/routes/run-result.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -270,6 +342,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-003"
+    },
+    {
+      "path": "docs/features/diagnostics-and-audit.md",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
     },
     {
       "path": "docs/features/drshya-design-system.md",
@@ -374,6 +452,18 @@
       "task": "TASK-003"
     },
     {
+      "path": "packages/ui/src/instruments/ConditionTable.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
+      "path": "packages/ui/src/instruments/EvidencePane.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
       "path": "packages/ui/src/instruments/index.ts",
       "status": "M",
       "role": "implement",
@@ -452,10 +542,22 @@
       "task": "TASK-003"
     },
     {
+      "path": "packages/ui/tests/instruments/evidence.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
+    },
+    {
       "path": "packages/ui/tests/instruments/outcome-badge.spec.tsx",
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "packages/ui/tests/instruments/requirements-conditions.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-007"
     },
     {
       "path": "packages/ui/tests/primitives/fields.spec.tsx",

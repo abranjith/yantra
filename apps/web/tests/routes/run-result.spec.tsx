@@ -51,7 +51,7 @@ async function open(view: ReturnType<typeof runView>) {
   const rpc = rpcFor(view);
   const rendered = await renderAt(`/runs/${view.run_id}`, rpc);
   // Scoped to this page: a test may open a second one beside it.
-  await within(rendered.container).findByRole('tablist', { name: 'Run views' });
+  await within(rendered.container).findByRole('navigation', { name: 'Breadcrumb' });
   return { ...rendered, rpc };
 }
 
@@ -75,7 +75,7 @@ function expectComplete(container: HTMLElement, value: Brief): void {
   for (const item of value.sources) {
     expect(container.querySelectorAll(`[data-source="${String(item.n)}"]`)).toHaveLength(1);
   }
-  const consulted = container.querySelector('section[aria-labelledby="also-consulted"]');
+  const consulted = container.querySelector('[data-part="also-consulted"]');
   const consultedNumbers = [...(consulted?.querySelectorAll('[data-source]') ?? [])].map((node) =>
     Number(node.getAttribute('data-source')),
   );
@@ -115,7 +115,7 @@ describe('every Brief variant renders', () => {
     expect(screen.getByText('+2 more')).toBeTruthy();
 
     await open(briefView(briefVariants().constraints!));
-    expect(screen.getAllByRole('table', { name: 'Conditions' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('table', { name: 'Your conditions' }).length).toBeGreaterThan(0);
     expect(screen.getByText('violated')).toBeTruthy();
   });
 
@@ -279,13 +279,30 @@ describe('slot states', () => {
 });
 
 describe('the page', () => {
-  it('shows the outcome, mode, times and the CLI twin', async () => {
-    await open(briefView(brief()));
+  it('shows the breadcrumb, outcome, mode, times and the CLI twin', async () => {
+    const { container } = await open(briefView(brief()));
     expect(screen.getByRole('heading', { level: 1, name: 'E-bike comparison' })).toBeTruthy();
-    expect(screen.getByText('completed fulfilled')).toBeTruthy();
-    expect(screen.getByText('research')).toBeTruthy();
-    expect(screen.getByText('1 min')).toBeTruthy();
-    expect(screen.getByText(`yantra open ${RUN_ID}`)).toBeTruthy();
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'Ledger' }).getAttribute('href')).toBe('/runs');
+    expect(crumbs.querySelector('li[aria-current="page"]')?.textContent).toBe(RUN_ID);
+    expect(screen.getByText('Fulfilled')).toBeTruthy();
+    expect(container.querySelector('[data-part="mode"]')?.textContent).toBe('research');
+    const meta = container.querySelector('[data-part="meta"]');
+    expect(meta?.textContent).toMatch(/ · 1 min/u);
+    expect(meta?.hasAttribute('data-volatile')).toBe(true);
+    expect(container.textContent).toContain(`yantra show ${RUN_ID}`);
+    expect(screen.queryByRole('tablist')).toBeNull();
+  });
+
+  it('links to the Audit and opens brief.html as a page', async () => {
+    await open(briefView(brief()));
+    expect(screen.getByRole('link', { name: 'Audit' }).getAttribute('href')).toBe(
+      `/runs/${RUN_ID}/audit`,
+    );
+    expect(screen.getByRole('button', { name: 'Open as a page' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Show in folder' }));
+    const popover = await screen.findByRole('dialog', { name: 'Show in folder' });
+    expect(within(popover).getByText(`yantra open ${RUN_ID} --artifact dir`)).toBeTruthy();
   });
 
   it('shows a live run’s state and never calls an unverifiable owner running', async () => {
@@ -296,22 +313,22 @@ describe('the page', () => {
         task_outcome: null,
       }),
     );
-    expect(screen.getByText('status unknown')).toBeTruthy();
+    expect(screen.getByText('Status unknown')).toBeTruthy();
     expect(
       screen.getByText('Status unknown — the owner of this run can’t be verified.'),
     ).toBeTruthy();
   });
 
-  it('lists the public files on the Files tab with their action', async () => {
+  it('lists the public files under "Files in this run" with their action', async () => {
     await open(briefView(brief()));
-    await userEvent.click(screen.getByRole('tab', { name: 'Files' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Files in this run · 4/u }));
     const list = screen.getByRole('list', { name: 'Run files' });
     expect(
       within(list)
         .getAllByRole('listitem')
         .map((item) => item.getAttribute('data-file')),
     ).toEqual(['brief.json', 'brief.md', 'brief.html', 'report.md']);
-    expect(within(list).getByText('Shown on the Result tab')).toBeTruthy();
+    expect(within(list).getByText('Shown on this page')).toBeTruthy();
     expect(within(list).getByRole('button', { name: 'Download' })).toBeTruthy();
   });
 

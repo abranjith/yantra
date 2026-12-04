@@ -1,32 +1,49 @@
 /**
- * Run result (`/runs/<id>`, FEAT-066 TASK-005): the `open` command's in-app
+ * Run result (`/runs/<id>`, FEAT-066 TASK-005; laid out as Interface Study 02
+ * `Run-result` draws it, FEAT-073 TASK-007): the `open` command's in-app
  * adapter.
  *
- * - The header carries the outcome in the CLI's words, mode, times, duration
- *   and the CLI twin (`yantra open <id>`).
- * - Tabs: **Result** (the Brief or templated document, or the no-document
- *   result), **Audit**, and **Files** (the public inventory).
+ * - The header: a breadcrumb back to the Ledger, the outcome in plain words,
+ *   the mode and a mono line of when, how long and what it cost, the goal as
+ *   the page heading, the actions (Run again, Audit, Open as a page, Show in
+ *   folder) and the command `yantra show <id>`.
+ * - No tabs: the document sits on a paper card at reading width, with the
+ *   evidence column beside it (sticky on a wide window, under it on a narrow
+ *   one), and "Files in this run" under the document.
  * - Each artifact renders its own state: a missing, corrupt, older-format or
  *   oversized document shows why and how to recover, and the rest of the
  *   page still renders. Only an unknown run is a route-level error.
  * - A live run shows its state and refreshes on change hints.
+ * - The Audit (`/runs/<id>/audit`) is the same header over the audit.
  */
 
 import { createRoute, Link as RouterLink } from '@tanstack/react-router';
 import type { ArtifactInventoryItem, RunResultView } from '@yantra/protocol';
-import { Button, OutcomeBadge, Tab, TabList, TabPanel, Tabs } from '@yantra/ui';
-import { useMemo, useState, type ReactNode } from 'react';
+import {
+  Button,
+  Disclosure,
+  DisclosurePanel,
+  DisclosureTrigger,
+  Icon,
+  OutcomeBadge,
+  Popover,
+  PopoverDialog,
+  PopoverTrigger,
+  buttonStyles,
+} from '@yantra/ui';
+import { useMemo, type ReactNode } from 'react';
 
 import { rootRoute } from '../app/root-route.js';
 import { useRunResult, useRunsChangeInvalidation } from '../data/runs.js';
 import { AuditView } from '../features/audit/AuditView.js';
-import { formatBytes, formatDuration, formatTimestamp } from '../features/format.js';
+import { displayInvocation, InvocationTwin } from '../features/cockpit/cli-twin.js';
+import { formatBytes, formatCost, formatDuration, formatTimestamp } from '../features/format.js';
 import { RecoveryActions } from '../features/recovery/RecoveryActions.js';
 import { DownloadArtifact, ViewerLink } from '../features/run-result/artifact-links.js';
 import { BriefDocument } from '../features/run-result/BriefDocument.js';
-import { CliTwin } from '../features/run-result/CliTwin.js';
 import {
   EvidenceProvider,
+  firstCitation,
   indexBrief,
   indexSources,
 } from '../features/run-result/EvidenceProvider.js';
@@ -35,59 +52,171 @@ import { liveDisplayedState } from '../features/run-result/live-state.js';
 import { NoDocumentResult } from '../features/run-result/NoDocumentResult.js';
 import { SlotState } from '../features/run-result/SlotState.js';
 import { TemplatedDocument } from '../features/run-result/TemplatedDocument.js';
+import { ShowInFolder } from '../features/viewers/ShowInFolder.js';
 import { RpcCallError } from '../host/rpc-client.js';
 
-/** The tabs of the Run result page. */
-export type RunTab = 'result' | 'audit' | 'files';
+/** The two views of a run: its result, or its audit. */
+export type RunView = 'result' | 'audit';
 
-function RunHeader({ view }: { readonly view: RunResultView }): ReactNode {
+/** The run's cost, when its document recorded model usage. */
+function runCost(view: RunResultView): number | null {
+  const document = view.document;
+  if (document.kind === 'none' || document.slot.state !== 'ok') return null;
+  return document.slot.value.metadata.usage?.cost_usd ?? null;
+}
+
+/** The mono line under the outcome: when, how long, what it cost. */
+export function metaLine(view: RunResultView): string {
+  const parts = [formatTimestamp(view.started_at)];
+  if (view.duration_ms !== null) parts.push(formatDuration(view.duration_ms));
+  const cost = runCost(view);
+  if (cost !== null) parts.push(formatCost(cost));
+  return parts.join(' · ');
+}
+
+/** "Open as a page": the standalone brief.html, when the run wrote one. */
+function OpenAsPage({ view }: { readonly view: RunResultView }): ReactNode {
+  if (!view.artifacts.some((item) => item.path === 'brief.html')) return null;
   return (
-    <header className="flex flex-col gap-3">
-      {/* The finish (FEAT-067) morphs the cockpit's goal here and may focus this heading. */}
-      <h1
-        tabIndex={-1}
-        data-focus-target="run-heading"
-        className="vt-run-goal text-title font-semibold text-ink"
-      >
-        {view.title}
-      </h1>
-      <div className="flex flex-wrap items-center gap-4">
+    <DownloadArtifact runId={view.run_id} path="brief.html" variant="quiet">
+      <Icon name="action.openExternal" size={16} />
+      Open as a page
+    </DownloadArtifact>
+  );
+}
+
+/** "Show in folder": the command that opens the run's folder, in a popover. */
+function ShowInFolderAction({ runId }: { readonly runId: string }): ReactNode {
+  return (
+    <PopoverTrigger>
+      <Button size="sm" variant="quiet">
+        Show in folder
+      </Button>
+      <Popover placement="bottom start">
+        <PopoverDialog aria-label="Show in folder" className="flex max-w-md flex-col gap-2 p-3">
+          <p className="text-caption text-ink-2">
+            The app can’t open folders yet. In a terminal, this opens the run’s folder:
+          </p>
+          <ShowInFolder runId={runId} />
+        </PopoverDialog>
+      </Popover>
+    </PopoverTrigger>
+  );
+}
+
+function RunHeader({
+  view,
+  current,
+}: {
+  readonly view: RunResultView;
+  readonly current: RunView;
+}): ReactNode {
+  return (
+    <header className="flex max-w-[980px] flex-col gap-2.5">
+      <nav aria-label="Breadcrumb">
+        <ol className="flex flex-wrap items-center gap-2 text-caption text-ink-2">
+          <li>
+            <RouterLink
+              to="/runs"
+              activeOptions={{ exact: true }}
+              className="text-ink-2 hover:text-ink"
+            >
+              Ledger
+            </RouterLink>
+          </li>
+          <li aria-hidden="true" className="text-ink-3">
+            ›
+          </li>
+          {current === 'audit' ? (
+            <>
+              <li>
+                <RouterLink
+                  to="/runs/$runId"
+                  params={{ runId: view.run_id }}
+                  activeOptions={{ exact: true }}
+                  className="type-engine text-ink-2 hover:text-ink"
+                >
+                  {view.run_id}
+                </RouterLink>
+              </li>
+              <li aria-hidden="true" className="text-ink-3">
+                ›
+              </li>
+              <li aria-current="page" className="text-ink">
+                Audit
+              </li>
+            </>
+          ) : (
+            <li aria-current="page" className="type-engine text-ink">
+              {view.run_id}
+            </li>
+          )}
+        </ol>
+      </nav>
+      <div className="flex flex-wrap items-center gap-3">
         <OutcomeBadge
           className="vt-run-outcome"
           status={view.status}
           taskOutcome={view.task_outcome ?? undefined}
           executionState={view.execution_state ?? undefined}
           displayedState={liveDisplayedState(view)}
+          wording="plain"
         />
-        <dl className="flex flex-wrap gap-x-4 gap-y-1">
-          {(
-            [
-              ['Mode', view.mode],
-              ['Started', formatTimestamp(view.started_at)],
-              ['Ended', formatTimestamp(view.ended_at)],
-              ['Duration', formatDuration(view.duration_ms)],
-            ] as const
-          ).map(([term, value]) => (
-            <div key={term} className="flex gap-1">
-              <dt className="type-label text-ink-2">{term}</dt>
-              <dd className="text-ink">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        {view.mode === 'unknown' ? null : (
+          <span data-part="mode" className="type-label text-ink-2">
+            {view.mode}
+          </span>
+        )}
+        <span data-part="meta" data-volatile="" className="type-engine text-caption text-ink-2">
+          {metaLine(view)}
+        </span>
       </div>
+      {/* The finish (FEAT-067) morphs the cockpit's goal here and may focus this heading. */}
+      <h1
+        tabIndex={-1}
+        data-focus-target="run-heading"
+        className="vt-run-goal max-w-[980px] text-title font-semibold text-ink"
+      >
+        {view.title}
+      </h1>
       {view.live?.state === 'unknown_owner' ? (
         <p role="note" className="text-signal-partial-ink">
           Status unknown — the owner of this run can’t be verified.
         </p>
       ) : null}
-      <p className="type-engine text-ink-2">{view.run_id}</p>
-      <CliTwin command={`yantra open ${view.run_id}`} />
-      {view.live === null ? <RecoveryActions runId={view.run_id} /> : null}
+      <div data-part="run-actions" className="flex flex-wrap items-center gap-2 pt-1">
+        {view.live === null ? <RecoveryActions runId={view.run_id} /> : null}
+        {current === 'audit' ? (
+          <RouterLink
+            to="/runs/$runId"
+            params={{ runId: view.run_id }}
+            className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+          >
+            Result
+          </RouterLink>
+        ) : (
+          <RouterLink
+            to="/runs/$runId/audit"
+            params={{ runId: view.run_id }}
+            className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+          >
+            Audit
+          </RouterLink>
+        )}
+        <OpenAsPage view={view} />
+        <ShowInFolderAction runId={view.run_id} />
+      </div>
+      <InvocationTwin
+        invocation={displayInvocation(['show'], [view.run_id])}
+        variant="bar"
+        label="The same command in a terminal"
+        className="max-w-[640px]"
+      />
     </header>
   );
 }
 
-/** The document region of the Result tab. */
+/** The document and its evidence column. */
 export function DocumentRegion({ view }: { readonly view: RunResultView }): ReactNode {
   const document = view.document;
   const index = useMemo(() => {
@@ -98,33 +227,55 @@ export function DocumentRegion({ view }: { readonly view: RunResultView }): Reac
     }
     return indexSources([]);
   }, [document]);
+  const first = useMemo(
+    () =>
+      document.kind === 'brief' && document.slot.state === 'ok'
+        ? firstCitation(document.slot.value, index)
+        : index.sources.size === 0
+          ? null
+          : { kind: 'source' as const, n: Math.min(...index.sources.keys()) },
+    [document, index],
+  );
 
   if (document.kind === 'none') {
     return <NoDocumentResult view={view} files={<FilesRegion view={view} />} />;
   }
   if (document.slot.state !== 'ok') {
     return (
-      <SlotState
-        slot={document.slot}
-        label={document.kind === 'brief' ? 'Brief' : 'document'}
-        runId={view.run_id}
-        artifacts={view.artifacts}
-      />
+      <div className="flex flex-col gap-6">
+        <SlotState
+          slot={document.slot}
+          label={document.kind === 'brief' ? 'Brief' : 'document'}
+          runId={view.run_id}
+          artifacts={view.artifacts}
+        />
+        <FilesDisclosure view={view} />
+      </div>
     );
   }
+  const hasEvidence = index.sources.size > 0 || (index.actions?.size ?? 0) > 0;
   return (
-    <EvidenceProvider index={index}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0">
+    <EvidenceProvider index={index} initialRef={first}>
+      <div className="flex flex-wrap items-start gap-6">
+        <div
+          data-part="document-card"
+          className="flex min-w-0 max-w-[860px] flex-[999_1_640px] flex-col gap-6 rounded-frame border border-rule bg-surface px-8 pt-7 pb-6"
+        >
           {document.kind === 'brief' ? (
             <BriefDocument brief={document.slot.value} runId={view.run_id} />
           ) : (
             <TemplatedDocument report={document.slot.value} />
           )}
+          <FilesDisclosure view={view} />
         </div>
-        <div className="lg:sticky lg:top-4 lg:self-start">
-          <EvidenceSide />
-        </div>
+        {hasEvidence ? (
+          <div
+            data-part="evidence-side"
+            className="min-w-0 max-w-[420px] flex-[1_1_340px] lg:sticky lg:top-5"
+          >
+            <EvidenceSide />
+          </div>
+        ) : null}
       </div>
     </EvidenceProvider>
   );
@@ -137,7 +288,7 @@ function FileAction({
   readonly item: ArtifactInventoryItem;
   readonly runId: string;
 }) {
-  if (item.exposure === 'typed') return <span className="text-ink-2">Shown on the Result tab</span>;
+  if (item.exposure === 'typed') return <span className="text-ink-2">Shown on this page</span>;
   if (item.exposure === 'download') {
     return (
       <DownloadArtifact runId={runId} path={item.path}>
@@ -152,7 +303,7 @@ function FileAction({
   );
 }
 
-/** The Files tab: every public file of the run. */
+/** Every public file of the run. */
 export function FilesRegion({ view }: { readonly view: RunResultView }): ReactNode {
   if (view.artifacts.length === 0)
     return <p className="text-ink-2">No files recorded for this run.</p>;
@@ -176,23 +327,37 @@ export function FilesRegion({ view }: { readonly view: RunResultView }): ReactNo
   );
 }
 
-/** The Run result page for one run, opened on `tab`. */
+/** "Files in this run", collapsed under the document. */
+function FilesDisclosure({ view }: { readonly view: RunResultView }): ReactNode {
+  return (
+    <Disclosure data-part="run-files" className="border-t border-rule pt-3">
+      <DisclosureTrigger headingLevel={2}>
+        Files in this run · {String(view.artifacts.length)}
+        {view.artifacts_truncated ? '+' : ''}
+      </DisclosureTrigger>
+      <DisclosurePanel>
+        <FilesRegion view={view} />
+      </DisclosurePanel>
+    </Disclosure>
+  );
+}
+
+/** The Run result page for one run, or its Audit. */
 export function RunPage({
   runId,
-  tab = 'result',
+  view: current = 'result',
 }: {
   readonly runId: string;
-  readonly tab?: RunTab;
+  readonly view?: RunView;
 }): ReactNode {
   const result = useRunResult(runId);
   useRunsChangeInvalidation();
-  const [selected, setSelected] = useState<RunTab>(tab);
 
   if (result.isError) {
     const notFound = result.error instanceof RpcCallError && result.error.reason === 'not_found';
     return (
       <div className="flex flex-col gap-3">
-        <h1 className="text-title font-semibold text-ink">
+        <h1 className="type-headline text-ink">
           {notFound ? 'Run not found' : 'Couldn’t load this run'}
         </h1>
         <p className="text-ink-2">
@@ -220,29 +385,13 @@ export function RunPage({
   }
   const view = result.data;
   return (
-    <div className="flex flex-col gap-6">
-      <RunHeader view={view} />
-      <Tabs
-        selectedKey={selected}
-        onSelectionChange={(key) => {
-          setSelected(key as RunTab);
-        }}
-      >
-        <TabList aria-label="Run views">
-          <Tab id="result">Result</Tab>
-          <Tab id="audit">Audit</Tab>
-          <Tab id="files">Files</Tab>
-        </TabList>
-        <TabPanel id="result">
-          <DocumentRegion view={view} />
-        </TabPanel>
-        <TabPanel id="audit">
-          <AuditView runId={view.run_id} artifacts={view.artifacts} />
-        </TabPanel>
-        <TabPanel id="files">
-          <FilesRegion view={view} />
-        </TabPanel>
-      </Tabs>
+    <div className="flex flex-col gap-6" data-run-view={current}>
+      <RunHeader view={view} current={current} />
+      {current === 'audit' ? (
+        <AuditView runId={view.run_id} artifacts={view.artifacts} />
+      ) : (
+        <DocumentRegion view={view} />
+      )}
     </div>
   );
 }

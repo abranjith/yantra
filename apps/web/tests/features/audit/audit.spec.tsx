@@ -142,9 +142,13 @@ function region(id: string): HTMLElement {
 }
 
 describe('the Audit', () => {
-  it('opens on the Audit tab at /runs/<id>/audit and tells the trust narrative', async () => {
+  it('opens at /runs/<id>/audit under the run header and tells the trust narrative', async () => {
     await openAudit(() => page(report()));
-    expect(screen.getByRole('tab', { name: 'Audit', selected: true })).toBeTruthy();
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(crumbs.querySelector('li[aria-current="page"]')?.textContent).toBe('Audit');
+    expect(screen.getByRole('link', { name: 'Result' }).getAttribute('href')).toBe(
+      `/runs/${RUN_ID}`,
+    );
     expect(document.querySelector('[data-part="trust-narrative"]')?.textContent).toBe(
       report().trustNarrative,
     );

@@ -608,7 +608,7 @@ No database changes. Protocol (Zod) additions:
 - [x] TASK-004: Options drawer: plain-language groups, value sources, flags in the twin
 - [x] TASK-005: Cockpit conformance against the running artboard
 - [x] TASK-006: Ledger: day groups, outcome chips, preview pane
-- [ ] TASK-007: Run result: two columns with a sticky evidence pane
+- [x] TASK-007: Run result: two columns with a sticky evidence pane
 - [ ] TASK-008: Inbox: Study 02 layouts and the consequence-based approve control
 - [ ] TASK-009: Workflow descriptions in `list --json` and Library Workflows cards
 - [ ] TASK-010: Library Templates: list with Outline and File preview
@@ -645,3 +645,6 @@ Notes:
 - Found and fixed (TASK-006): the virtualized Drshya `Table` row is a 1px box with independently placed cells, so row backgrounds never painted (the old `hover:bg-sunken` never showed either). Hover and selection are now painted on the cells through a `group/row`.
 - Flaky under full-suite load (pre-existing, passes alone): `apps/web/tests/surfaces/health/host-and-orphans.spec.tsx` "renders possible orphans…". The shared `showTheme` e2e helper now re-sets the theme until it holds, after one intermittent light-theme axe failure on `/runs`.
 - Harness facts: CLI children must have stdin closed (a command waits for stdin to close before exiting) and must run asynchronously (a synchronous child deadlocks the in-process host); the app's CSP refuses an injected `<style>`, so volatile text is blanked with a constructable stylesheet.
+- TASK-007 (2026-12-04): compared `run-result` against artboard `Run-result` in both themes: breadcrumb "Ledger › <id>", plain outcome word, mode and a volatile mono meta line (start · duration · cost), the goal at title size, actions (Run again…, Audit, Show in folder), `yantra show <id>` bar twin, no tabs, the Brief on a paper card (max 860px) with the Evidence column beside it (340–420px, sticky on `lg`), "Your conditions", selectable source rows (pressed + tinted), Also consulted collapsed under a count line, "Files in this run" disclosure. The column opens on the first citation without moving focus; "Cited by" reads "Supports" in the app. `/runs/<id>/audit` renders the same header (breadcrumb "… › Audit", a Result link) over the audit. `app-run-results.spec.ts` passes.
+- DEVIATION (TASK-007): Open as a page downloads `brief.html` (the protocol marks HTML download-only, never rendered in the app) and shows only when the run wrote one, so the seeded capture lacks it. Show in folder opens a popover with `yantra open <id> --artifact dir`: the host has no reveal call. The artboard's "understood" line is not drawn (no contract summary in `read.run_result`, as in TASK-006), and the metadata footer keeps its five rows rather than the artboard's one line, for parity with the CLI renderers. Run again keeps its dialog and Edit before running link (FEAT-067).
+- Found and fixed (TASK-007): the source host in `ink-3` failed light-theme contrast on the selected row's tint; it uses `ink-2`, as the Ledger's run id does.

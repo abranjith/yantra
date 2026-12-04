@@ -34,6 +34,14 @@ export interface EvidencePaneProps {
   readonly onClose: () => void;
   readonly backReferences?: readonly EvidenceBackReference[];
   readonly onBackReference?: (targetId: string) => void;
+  /** The heading over the back-references ("Cited by", or the app's "Supports"). */
+  readonly backReferencesLabel?: string;
+  /**
+   * Move focus to the heading when the evidence changes (default). Off for a
+   * selection the page made itself (the first citation on load), so focus is
+   * never taken from the reader.
+   */
+  readonly autoFocus?: boolean;
   readonly children: ReactNode;
   readonly className?: string;
 }
@@ -45,13 +53,15 @@ export function EvidencePane({
   onClose,
   backReferences = [],
   onBackReference,
+  backReferencesLabel = 'Cited by',
+  autoFocus = true,
   children,
   className,
 }: EvidencePaneProps): ReactNode {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    headingRef.current?.focus();
-  }, [heading]);
+    if (autoFocus) headingRef.current?.focus();
+  }, [heading, autoFocus]);
 
   return (
     <aside
@@ -86,8 +96,8 @@ export function EvidencePane({
       </div>
       {children}
       {backReferences.length === 0 ? null : (
-        <section aria-label="Cited by" className="flex flex-col gap-1">
-          <h3 className="type-label text-ink-2">Cited by</h3>
+        <section aria-label={backReferencesLabel} className="flex flex-col gap-1">
+          <h3 className="type-label text-ink-2">{backReferencesLabel}</h3>
           <ul className="flex flex-col gap-1">
             {backReferences.map((reference) => (
               <li key={reference.targetId}>
