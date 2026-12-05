@@ -768,6 +768,9 @@ export async function seedConformance(home: string, now = new Date()): Promise<C
     recordHistory: true,
     runId: inputRunId,
     manifest: agenticManifest(inputRunId, 'ask', {
+      // As a real ask run records it, so Run again can rebuild the command.
+      type: 'ask',
+      query: 'Which rear rack fits my bike?',
       startedAt: iso(inputStart),
       endedAt: iso(inputStart, 30_000),
       durationMs: 30_000,

@@ -14,6 +14,18 @@
       "task": "TASK-001"
     },
     {
+      "path": "apps/cli/src/ui/host/host-runtime.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "apps/cli/src/ui/host/inbox-rpc.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
       "path": "apps/web/src/app/shell/PageHeader.tsx",
       "status": "M",
       "role": "implement",
@@ -108,6 +120,42 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-004"
+    },
+    {
+      "path": "apps/web/src/features/inbox/approve-control.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "apps/web/src/features/inbox/inbox-model.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "apps/web/src/features/inbox/InboxCardFrame.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "apps/web/src/features/inbox/InboxCards.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "apps/web/src/features/interventions/ConsentCard.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "apps/web/src/features/interventions/interventions-store.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-008"
     },
     {
       "path": "apps/web/src/features/ledger/group-by-day.ts",
@@ -272,6 +320,18 @@
       "task": "TASK-004"
     },
     {
+      "path": "apps/web/tests/features/inbox/approve-control.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "apps/web/tests/features/inbox/inbox-cards.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
       "path": "apps/web/tests/features/ledger/group-by-day.spec.ts",
       "status": "A",
       "role": "implement",
@@ -315,7 +375,7 @@
     },
     {
       "path": "apps/web/tests/features/run-result/run-result-layout.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-007"
     },
@@ -398,6 +458,12 @@
       "task": "TASK-001"
     },
     {
+      "path": "e2e/app/m3-consent.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
       "path": "e2e/drshya/visual.spec.ts",
       "status": "M",
       "role": "implement",
@@ -420,6 +486,24 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-001"
+    },
+    {
+      "path": "packages/core/src/interventions/inbox.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "packages/core/src/interventions/index.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-008"
+    },
+    {
+      "path": "packages/core/tests/interventions/inbox.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-008"
     },
     {
       "path": "packages/ui/src/gallery/entries.tsx",
@@ -462,6 +546,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-007"
+    },
+    {
+      "path": "packages/ui/src/instruments/GuardedSwitch.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-008"
     },
     {
       "path": "packages/ui/src/instruments/index.ts",
@@ -546,6 +636,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-007"
+    },
+    {
+      "path": "packages/ui/tests/instruments/guarded-switch.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-008"
     },
     {
       "path": "packages/ui/tests/instruments/outcome-badge.spec.tsx",

@@ -2,7 +2,7 @@ import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { buildInbox, dataDir } from '@yantra/core';
-import { InboxDismissal, InboxItem } from '@yantra/protocol';
+import { InboxDismissal, InboxItem, type InvocationRecord } from '@yantra/protocol';
 import { z } from 'zod';
 
 import { RpcError, type RpcMethodRegistry } from './rpc-server.js';
@@ -22,22 +22,33 @@ const listResult = z
   .strict();
 const dismissParams = z.object({ item_id: z.string().min(1) }).strict();
 
+export interface InboxDeps {
+  /** The app's invocation records; items in review or with an unknown start wait in the Inbox. */
+  readonly invocations?: () => Promise<readonly InvocationRecord[]>;
+}
+
 /** Registers the bounded Inbox read model and informational dismissals. */
-export function registerInbox(methods: RpcMethodRegistry): void {
+export function registerInbox(methods: RpcMethodRegistry, deps: InboxDeps = {}): void {
+  const invocations = async (): Promise<{ invocations?: readonly InvocationRecord[] }> => {
+    if (deps.invocations === undefined) return {};
+    // One unreadable queue must not hide the run interventions.
+    return { invocations: await deps.invocations().catch(() => []) };
+  };
   methods
     .register('inbox.list', {
       params: listParams,
       result: listResult,
-      handler: ({ limit, cursor }) =>
+      handler: async ({ limit, cursor }) =>
         buildInbox({
           ...(limit === undefined ? {} : { limit }),
           ...(cursor === undefined ? {} : { cursor }),
+          ...(await invocations()),
         }),
     })
     .register('inbox.count', {
       params: z.object({}).strict(),
       result: z.object({ count: z.number().int().nonnegative() }).strict(),
-      handler: async () => ({ count: (await buildInbox()).count }),
+      handler: async () => ({ count: (await buildInbox(await invocations())).count }),
     })
     .register('inbox.dismiss', {
       params: dismissParams,

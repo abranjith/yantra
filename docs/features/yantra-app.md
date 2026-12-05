@@ -41,12 +41,47 @@ run-following and attendance behavior described below belongs to the host.
 
 ### Inbox and consent
 
-The Inbox combines live and parked consent requests with handoff, missing-input,
-and expired items. A consent card shows the action, host, consequence, and
-authoritative deadline. Pointer approval requires a short hold; keyboard and
-assistive approval opens an untimed review with **Deny** focused by default.
-Answers are relayed through the authenticated host and recorded as `user_app`.
-Pending consent items cannot be dismissed; informational handoffs can be.
+The Inbox (`/inbox`) holds the decisions only you can make, laid out as
+Interface Study 02 draws it, in three sections:
+
+- **Needs you now**: consents a live run is waiting on. The card is framed in
+  Rani and shows the question, an Action / Site / Effect / Amount list, the
+  run, "waiting N min · answer by HH:MM", and what happens if nobody answers:
+  "Deny is the default: if nobody answers by HH:MM, the run stops as a handoff
+  and nothing happens."
+- **Waiting for you**:
+  - a paused run's consent (**Paused schedule**): the question, the step and
+    its effect, and "Approving resumes the run without a model, for this exact
+    step only. If the step has changed, it stops again.";
+  - **Settings changed**: a queued run whose settings changed before it
+    started, with a Setting / When you submitted / Now table of only the
+    settings that differ, and **Start with current settings**, **Start with
+    the settings I submitted** (not offered when a file it uses changed) and
+    **Discard**;
+  - **Missing information**: one field per missing item and **Run again with
+    these**, which starts the run again with your answers added to the goal as
+    plain text ("Label: answer" lines). Never put a password there;
+  - **Handoff**: what stopped the run, "Safest next step: …", **Open result**,
+    and **Resume** when the run can resume;
+  - **Unclear start**: a queued run that may or may not have started before
+    the app stopped, with **Start anyway** (it may repeat what it did) or
+    **Discard**.
+- **Earlier**: decided and expired consents as one line each: Approved,
+  Denied or Timed out, the question and run, and the day.
+
+Each card's label has a Rani square and the kind in words. The badge, the
+status mark and the count beside the title ("3 waiting") count Now plus
+Waiting; Earlier is not counted.
+
+**Which approve control.** It follows what approving would do. A step that is
+irreversible, hard to undo, or of unknown consequence takes **Hold to
+confirm**: press and hold for about a second (letting go early does nothing),
+or choose **Confirm without holding…** (also Enter or Space on the hold
+button), which opens an untimed review with **Deny** focused first. A
+reversible step takes a plain **Approve** (**Approve and resume** for a paused
+run). **Deny** always decides at once. The rule is the same for a live run and
+a paused one. Answers are relayed through the authenticated host and recorded
+as `user_app`. Pending consents cannot be dismissed; a handoff can be.
 
 **Who decides.** An answer from the Inbox or the cockpit goes to the run's own
 worker whenever that run may still be running, the same path

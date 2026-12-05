@@ -22,6 +22,7 @@ export class InterventionsStore {
   private readonly listeners = new Set<() => void>();
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private offEvent: (() => void) | null = null;
+  private offInvocation: (() => void) | null = null;
 
   public constructor(private readonly rpc: AppRpc) {}
 
@@ -35,6 +36,8 @@ export class InterventionsStore {
   public start(): () => void {
     this.rpc.subscribe('interventions.subscribe');
     this.offEvent = this.rpc.on('intervention.event', () => void this.refresh());
+    // FEAT-073: queued items needing review or with an unknown start wait here too.
+    this.offInvocation = this.rpc.on('invocation.changed', () => void this.refresh());
     this.heartbeat = setInterval(() => {
       void this.rpc.request('attendance.heartbeat').catch(() => undefined);
     }, 10_000);
@@ -47,6 +50,8 @@ export class InterventionsStore {
     this.heartbeat = null;
     this.offEvent?.();
     this.offEvent = null;
+    this.offInvocation?.();
+    this.offInvocation = null;
   }
 
   public async refresh(): Promise<void> {

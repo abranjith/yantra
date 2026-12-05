@@ -129,37 +129,28 @@ async function waitForInbox(page: Page): Promise<void> {
   await expectText(page, 'Inbox');
 }
 
+/** A reversible parked consent's approve control (FEAT-073): one button, no hold. */
+const APPROVE = 'Approve and resume';
+
 async function openConsent(page: Page, host: string): Promise<ConsentCard> {
   await page.waitForFunction(
-    (needle) =>
+    ({ needle, label }) =>
       Array.from(document.querySelectorAll('article')).some(
         (article) =>
           article.textContent?.includes(needle) &&
           Array.from(article.querySelectorAll('button')).some(
-            (button) => button.textContent?.trim() === 'Approve',
+            (button) => button.textContent?.trim() === label,
           ),
       ),
     { timeout: WAIT },
-    host,
+    { needle: host, label: APPROVE },
   );
   return { page, host };
 }
 
+/** Approves from the keyboard: the reversible step's button, then Enter. */
 async function answerByKeyboard(card: ConsentCard): Promise<void> {
-  await focusCardButton(card, 'Approve');
-  await card.page.keyboard.press('Enter');
-  await card.page.waitForFunction(
-    (needle) =>
-      Array.from(document.querySelectorAll('article')).some(
-        (article) =>
-          article.textContent?.includes(needle) &&
-          article.querySelector('[role="group"][aria-label="Review approval"]') !== null,
-      ),
-    { timeout: WAIT },
-    card.host,
-  );
-  // The review path deliberately focuses Deny first; Tab reaches Approve.
-  await card.page.keyboard.press('Tab');
+  await focusCardButton(card, APPROVE);
   await card.page.keyboard.press('Enter');
 }
 
@@ -177,11 +168,6 @@ async function focusCardButton(card: ConsentCard, label: string): Promise<void> 
     },
     { needle: card.host, buttonLabel: label },
   );
-}
-
-async function clickCardButton(card: ConsentCard, label: string): Promise<void> {
-  await focusCardButton(card, label);
-  await card.page.keyboard.press('Enter');
 }
 
 beforeAll(async () => {
@@ -217,7 +203,7 @@ describe('@no-llm FEAT-068 M3 consent', () => {
     const card = await openConsent(page, 'fixture.example.com');
     expect(await runAxe(page, 'body')).toEqual([]);
     await answerByKeyboard(card);
-    await expectText(page, 'Approved');
+    await expectEarlier(page, '01J00000000000000000000000', 'Approved');
 
     const confirmations = readFileSync(
       join(home, 'data', 'runs', '01J00000000000000000000000', 'confirmations.jsonl'),
@@ -242,8 +228,9 @@ describe('@no-llm FEAT-068 M3 consent', () => {
     const page = await browser.newPage();
     await page.goto(openUi().url, { waitUntil: 'load' });
     await waitForInbox(page);
-    await expectText(page, 'Run needs your attention');
-    await expectText(page, 'Run needs more input');
+    // The handoff's blocker is its heading; the input card asks for each missing item.
+    await expectText(page, 'The fixture needs a person.');
+    await expectText(page, 'Run again with these');
     const card = await openConsent(page, 'race.example.com');
 
     const cli = runConfirm(runId);
@@ -264,18 +251,20 @@ describe('@no-llm FEAT-068 M3 consent', () => {
     await waitForInbox(page);
     const card = await openConsent(page, 'reload.example.com');
     await answerByKeyboard(card);
-    await expectText(page, 'Approved');
+    // Another run's answer is already under Earlier: wait for this run's own row.
+    await expectEarlier(page, '01J00000000000000000000007', 'Approved');
     expect(
       readFileSync(
         join(home, 'data', 'runs', '01J00000000000000000000007', 'confirmations.jsonl'),
         'utf8',
       ),
     ).toContain('"decision"');
+    // Decided, it moves to Earlier; a second answer is told it was already decided.
     await page.reload({ waitUntil: 'load' });
     await waitForInbox(page);
-    const reloaded = await openConsent(page, 'reload.example.com');
-    await clickCardButton(reloaded, 'Deny');
-    await expectText(page, 'Already granted');
+    await expectEarlier(page, '01J00000000000000000000007', 'Approved');
+    const late = await runConfirm('01J00000000000000000000007', 'deny');
+    expect(`${late.stdout}${late.stderr}`).toMatch(/already_decided|already granted/iu);
 
     const confirmations = readFileSync(
       join(home, 'data', 'runs', '01J00000000000000000000000', 'confirmations.jsonl'),
@@ -300,6 +289,18 @@ describe('@no-llm FEAT-068 M3 consent', () => {
   });
 });
 
+/** Waits for a run's decided consent under Earlier, with its outcome word. */
+async function expectEarlier(page: Page, runId: string, word: string): Promise<void> {
+  await page.waitForFunction(
+    ({ run, outcome }) =>
+      Array.from(document.querySelectorAll('[data-part="earlier"] li')).some(
+        (row) => row.textContent?.includes(outcome) === true && row.textContent.includes(run),
+      ),
+    { timeout: WAIT },
+    { run: runId, outcome: word },
+  );
+}
+
 async function expectText(page: Page, text: string): Promise<void> {
   await page.waitForFunction(
     (needle) => document.body.innerText.includes(needle),
@@ -310,11 +311,12 @@ async function expectText(page: Page, text: string): Promise<void> {
 
 async function runConfirm(
   runId: string,
+  decision: 'grant' | 'deny' = 'grant',
 ): Promise<{ stdout: string; stderr: string; code: number }> {
   try {
     const result = await execFileAsync(
       process.execPath,
-      [BIN, 'confirm', runId, 'grant', '--json'],
+      [BIN, 'confirm', runId, decision, '--json'],
       {
         env: env(),
       },

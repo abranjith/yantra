@@ -123,7 +123,7 @@ function useEffectiveFor(path: string | null, argv: readonly string[] | null, cw
 }
 
 /** Submits `model` and follows it; resolves with an error message, or null on success. */
-function useSubmit() {
+export function useSubmit() {
   const rpc = useRpc();
   const navigate = useNavigate();
   return async (
