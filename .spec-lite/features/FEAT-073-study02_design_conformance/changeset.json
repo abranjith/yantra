@@ -195,19 +195,31 @@
     },
     {
       "path": "apps/web/src/features/library/cron-words.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-009"
     },
     {
-      "path": "apps/web/src/features/library/workflow-cards-model.ts",
+      "path": "apps/web/src/features/library/template-outline.ts",
       "status": "U",
+      "role": "implement",
+      "task": "TASK-010"
+    },
+    {
+      "path": "apps/web/src/features/library/TemplatesView.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-010"
+    },
+    {
+      "path": "apps/web/src/features/library/workflow-cards-model.ts",
+      "status": "A",
       "role": "implement",
       "task": "TASK-009"
     },
     {
       "path": "apps/web/src/features/library/WorkflowCards.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-009"
     },
@@ -393,13 +405,25 @@
     },
     {
       "path": "apps/web/tests/features/library/cron-words.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-009"
     },
     {
-      "path": "apps/web/tests/features/library/workflow-cards.spec.tsx",
+      "path": "apps/web/tests/features/library/template-outline.spec.ts",
       "status": "U",
+      "role": "implement",
+      "task": "TASK-010"
+    },
+    {
+      "path": "apps/web/tests/features/library/templates-view.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-010"
+    },
+    {
+      "path": "apps/web/tests/features/library/workflow-cards.spec.tsx",
+      "status": "A",
       "role": "implement",
       "task": "TASK-009"
     },
@@ -408,6 +432,12 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/tests/features/mission/template-link.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-010"
     },
     {
       "path": "apps/web/tests/features/recovery/recovery-actions.spec.tsx",

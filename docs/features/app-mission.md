@@ -265,6 +265,9 @@ You can also start from the command palette (**Search or type a command**, or
 Ctrl+K): type the question or goal and choose **Ask “…”**, **Research “…”** or
 **Do “…”**. Mission opens in that mode with the goal filled in
 (`/mission?mode=ask&goal=…`); nothing starts until you press **Start**.
+**Use in a run** on a Library template opens Mission with that template set
+in the Options drawer (`/mission?template=<name>`), in Ask unless the link
+also says `mode=research` or `mode=do`.
 
 ## Inputs and Outputs
 

@@ -324,6 +324,45 @@ month=2026-11 -p account=checking`. The params shown are the workflow's
 From the command palette, "Check a workflow file" (`yantra lint`) opens on
 this page.
 
+### Previews report templates in the Library
+
+**Library › Templates** (`/templates`) lists the saved report templates
+(`yantra template list`) beside a preview of the selected one (`yantra
+template show <name>`). Each template in the list shows its name, description,
+tags and the day it was last edited. Choosing one puts its name in the URL as
+`?selected=`, so reloading keeps it; with none named, the first is selected.
+
+The preview shows the template's name and file path, then one of two views:
+
+- **Outline** (the default): the whole-document guidance, then each slot with
+  its heading path, its kind, its limits in words and its guidance. For
+  example, `max_words=60` reads "Up to 60 words", `min=3, max=8` on a table
+  reads "3 to 8 rows" after its columns, and the sources slot reads "Added by
+  Yantra from the run’s evidence". A slot with no limits reads "Written by
+  the model"; a slot under no heading is named by its key ("Title").
+- **File**: the Markdown, exactly as saved.
+
+A list slot with no maximum gets an amber note naming it ("“What changed” has
+no upper limit."), because a long list can crowd out the rest of the
+document. The page works this out from the slot's limits; `yantra template
+lint` does not report it.
+
+The actions under the preview:
+
+- **Use in a run** opens Mission in Ask with this template set in the Options
+  drawer (`/mission?template=<name>`, which also takes `mode=research` or
+  `mode=do`).
+- **Check it** runs `yantra template lint <name>` and shows the result under
+  the buttons: "No problems found." or what is wrong.
+- **Copy path** copies the template file's path.
+- **Remove** opens the `yantra template remove` form, which asks before it
+  deletes.
+- The command `yantra template show <name>`, with **Copy**.
+
+Above the list, **Add a template file** opens the `yantra template save` form
+and **New template** the `yantra template new` form. From the command palette,
+"Check a template" opens the `yantra template lint` form on this page.
+
 ### Shows each run's result
 
 **Open result** in the Ledger opens a run's **Run result** (`/runs/<run-id>`),

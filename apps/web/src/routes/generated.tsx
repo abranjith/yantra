@@ -2,6 +2,7 @@ import { createRoute, useSearch } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { rootRoute } from '../app/root-route.js';
+import { TemplatesView } from '../features/library/TemplatesView.js';
 import { WorkflowCards } from '../features/library/WorkflowCards.js';
 import { surfaceById, type SurfaceDefinition, type SurfaceId } from '../surfaces/definitions.js';
 import { GeneratedSurface } from '../surfaces/GeneratedSurface.js';
@@ -115,7 +116,29 @@ export const workflowsRoute = createRoute({
   validateSearch: actionSearch,
   component: WorkflowsRouteView,
 });
-export const templatesRoute = route('templates', '/templates');
+export interface TemplatesSearch extends ActionSearch {
+  readonly selected?: string | undefined;
+}
+
+const TEMPLATE_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/u;
+
+function TemplatesRouteView() {
+  const { do: action, selected } = templatesRoute.useSearch();
+  return <TemplatesView selected={selected} openAction={action} />;
+}
+
+/** Library › Templates: a list beside a preview (FEAT-073 TASK-010). */
+export const templatesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/templates',
+  validateSearch: (search: Record<string, unknown>): TemplatesSearch => ({
+    ...actionSearch(search),
+    ...(typeof search.selected === 'string' && TEMPLATE_NAME.test(search.selected)
+      ? { selected: search.selected }
+      : {}),
+  }),
+  component: TemplatesRouteView,
+});
 export const schedulesRoute = route('schedules', '/schedules');
 export const usageRoute = route('usage', '/usage');
 export const daemonRoute = route('daemon', '/daemon');
