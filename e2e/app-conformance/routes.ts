@@ -127,6 +127,17 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
       pattern: '/workflows',
       artboard: 'Library',
       ready: `${TABLE_ROWS}, [data-part="workflow-cards"] article`,
+      // Every card's params, last run and schedule, read (FEAT-073 TASK-009).
+      setup: async (page) => {
+        await page.waitForFunction(
+          () =>
+            document.querySelector('[data-part="workflow-cards"] article') !== null &&
+            document.querySelector('[data-part="workflow-cards"] article[aria-busy="true"]') ===
+              null,
+          undefined,
+          { timeout: 10_000 },
+        );
+      },
     },
     {
       id: 'library-templates',

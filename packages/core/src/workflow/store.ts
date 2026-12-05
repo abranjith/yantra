@@ -111,6 +111,7 @@ export class FileWorkflowStore implements WorkflowStore {
             name,
             security_class: result.value.security_class,
             step_count: result.value.steps.length,
+            description: result.value.description ?? null,
             last_modified: fileStat.mtime,
           });
         } else {
@@ -119,6 +120,7 @@ export class FileWorkflowStore implements WorkflowStore {
             name,
             security_class: 'public',
             step_count: 0,
+            description: null,
             last_modified: fileStat.mtime,
           });
         }

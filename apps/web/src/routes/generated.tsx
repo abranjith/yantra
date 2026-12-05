@@ -2,6 +2,7 @@ import { createRoute, useSearch } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { rootRoute } from '../app/root-route.js';
+import { WorkflowCards } from '../features/library/WorkflowCards.js';
 import { surfaceById, type SurfaceDefinition, type SurfaceId } from '../surfaces/definitions.js';
 import { GeneratedSurface } from '../surfaces/GeneratedSurface.js';
 
@@ -102,7 +103,18 @@ export const browserRoute = createRoute({
 });
 export const sitesRoute = route('sites', '/settings/sites');
 export const dataRoute = route('data', '/settings/data');
-export const workflowsRoute = route('workflows', '/workflows');
+function WorkflowsRouteView() {
+  const { do: action } = workflowsRoute.useSearch();
+  return <WorkflowCards openAction={action} />;
+}
+
+/** Library › Workflows: cards, not the generated table (FEAT-073 TASK-009). */
+export const workflowsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/workflows',
+  validateSearch: actionSearch,
+  component: WorkflowsRouteView,
+});
 export const templatesRoute = route('templates', '/templates');
 export const schedulesRoute = route('schedules', '/schedules');
 export const usageRoute = route('usage', '/usage');

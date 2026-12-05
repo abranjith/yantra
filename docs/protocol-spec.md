@@ -3653,13 +3653,14 @@ Example:
 
 One saved workflow in `yantra list workflows --json`.
 
-| Field         | Description |
-| ------------- | ----------- |
-| kind          |             |
-| name          |             |
-| stepCount     |             |
-| securityClass |             |
-| modifiedAt    |             |
+| Field         | Description                        |
+| ------------- | ---------------------------------- |
+| kind          |                                    |
+| name          |                                    |
+| stepCount     |                                    |
+| securityClass |                                    |
+| modifiedAt    |                                    |
+| description   | The workflow description, or null. |
 
 Example:
 
@@ -3669,7 +3670,8 @@ Example:
   "name": "<name>",
   "stepCount": "<stepCount>",
   "securityClass": "<securityClass>",
-  "modifiedAt": "<modifiedAt>"
+  "modifiedAt": "<modifiedAt>",
+  "description": "<description>"
 }
 ```
 

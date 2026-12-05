@@ -14,6 +14,18 @@
       "task": "TASK-001"
     },
     {
+      "path": "apps/cli/src/commands/list.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "apps/cli/src/render/types.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
       "path": "apps/cli/src/ui/host/host-runtime.ts",
       "status": "M",
       "role": "implement",
@@ -24,6 +36,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-008"
+    },
+    {
+      "path": "apps/cli/tests/commands/list-ledger.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
     },
     {
       "path": "apps/web/src/app/shell/PageHeader.tsx",
@@ -123,25 +141,25 @@
     },
     {
       "path": "apps/web/src/features/inbox/approve-control.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-008"
     },
     {
       "path": "apps/web/src/features/inbox/inbox-model.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-008"
     },
     {
       "path": "apps/web/src/features/inbox/InboxCardFrame.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-008"
     },
     {
       "path": "apps/web/src/features/inbox/InboxCards.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-008"
     },
@@ -174,6 +192,24 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/src/features/library/cron-words.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "apps/web/src/features/library/workflow-cards-model.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "apps/web/src/features/library/WorkflowCards.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-009"
     },
     {
       "path": "apps/web/src/features/mission/RecentRuns.tsx",
@@ -222,6 +258,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "apps/web/src/routes/generated.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
     },
     {
       "path": "apps/web/src/routes/inbox.tsx",
@@ -321,13 +363,13 @@
     },
     {
       "path": "apps/web/tests/features/inbox/approve-control.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-008"
     },
     {
       "path": "apps/web/tests/features/inbox/inbox-cards.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-008"
     },
@@ -348,6 +390,18 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/tests/features/library/cron-words.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "apps/web/tests/features/library/workflow-cards.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-009"
     },
     {
       "path": "apps/web/tests/features/mission/recent-runs.spec.tsx",
@@ -392,6 +446,12 @@
       "task": "TASK-007"
     },
     {
+      "path": "apps/web/tests/surfaces/generated-surface.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
       "path": "CONTRIBUTING.md",
       "status": "M",
       "role": "implement",
@@ -420,6 +480,18 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "docs/protocol-spec.md",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "docs/usage.md",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
     },
     {
       "path": "e2e/app-conformance.spec.ts",
@@ -500,10 +572,46 @@
       "task": "TASK-008"
     },
     {
+      "path": "packages/core/src/workflow/store.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "packages/core/src/workflow/store.types.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
       "path": "packages/core/tests/interventions/inbox.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-008"
+    },
+    {
+      "path": "packages/core/tests/workflow/store.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "packages/protocol/generated/json-schema/list-result.schema.json",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "packages/protocol/src/schemas/cli-reads.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
+    },
+    {
+      "path": "packages/protocol/tests/cli-reads.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-009"
     },
     {
       "path": "packages/ui/src/gallery/entries.tsx",
@@ -639,7 +747,7 @@
     },
     {
       "path": "packages/ui/tests/instruments/guarded-switch.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-008"
     },

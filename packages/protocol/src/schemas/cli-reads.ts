@@ -64,6 +64,7 @@ export const ListWorkflowItem = z
     stepCount: z.number().int().nonnegative(),
     securityClass: z.string().min(1),
     modifiedAt: z.string().min(1),
+    description: z.string().nullable().optional().describe('The workflow description, or null.'),
   })
   .strict()
   .describe('One saved workflow in `yantra list workflows --json`.');

@@ -289,6 +289,41 @@ from files only. Run `yantra doctor` to rebuild the index." Each page then
 reads at most 2,000 run directories. When it stops there, the Ledger says
 "Showing the newest runs; refine filters to search further."
 
+### Lists saved workflows in the Library
+
+**Library › Workflows** (`/workflows`) shows one card per saved workflow,
+newest saved first. A line above the cards says what a workflow is. Beside it,
+**Save one from a run** opens the Ledger filtered to fulfilled Do runs, and
+**Find a workflow** narrows the cards by name or description, in any case.
+
+Each card shows:
+
+| Part     | What it shows                                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Name     | The workflow's name, in the engine voice, and its description when it has one                                                                                      |
+| Asks for | The params it declares, in order, or "Nothing"                                                                                                                     |
+| Last run | The newest run of this workflow: its outcome, as a shaped dot and a word, and when it started. "Never run" with the day it was saved otherwise                     |
+| Schedule | Its schedule in words (for example "Daily at 08:00" or "Monthly on the 25th, 09:00"), then the next fire, "waiting for you" or "paused". "Not scheduled" otherwise |
+| Steps    | How many steps it has                                                                                                                                              |
+
+The schedule reads in 24-hour time. Expressions other than every N minutes or
+hours, daily, weekdays, weekly on given days and monthly on a given day read
+"Custom schedule"; **Library › Schedules** lists the exact expression.
+
+The actions on each card:
+
+- **Run** opens Mission in Run mode with this workflow chosen. Hovering or
+  focusing it shows the command, such as `yantra run monthly-bills -p
+month=2026-11 -p account=checking`. The params shown are the workflow's
+  schedule's when it has one; otherwise the command is bare.
+- **Schedule** (or **Edit schedule** for a scheduled workflow) opens the
+  `yantra schedule` form with the workflow's name, and its current cron
+  expression, filled in. Submitting it registers a schedule.
+- **View steps** shows the workflow as `yantra show <name>` prints it.
+
+From the command palette, "Check a workflow file" (`yantra lint`) opens on
+this page.
+
 ### Shows each run's result
 
 **Open result** in the Ledger opens a run's **Run result** (`/runs/<run-id>`),

@@ -185,6 +185,28 @@ describe('FileWorkflowStore', () => {
       expect(summary?.step_count).toBe(2);
     });
 
+    it('includes the description, or null when there is none (FEAT-073)', async () => {
+      const store = new FileWorkflowStore(tmpDir);
+      await store.save(makeWorkflow('described', { description: 'Saves the latest bill.' }));
+      await store.save(makeWorkflow('plain'));
+
+      const list = await store.list();
+      expect(list.find((s) => s.name === 'described')?.description).toBe('Saves the latest bill.');
+      expect(list.find((s) => s.name === 'plain')?.description).toBeNull();
+    });
+
+    it('keeps a corrupt workflow listed with a null description', async () => {
+      const store = new FileWorkflowStore(tmpDir);
+      await mkdir(tmpDir, { recursive: true });
+      await writeFile(join(tmpDir, 'broken.yaml'), 'description: [unclosed\n  - : :', 'utf8');
+
+      const list = await store.list();
+      const broken = list.find((s) => s.name === 'broken');
+      expect(broken).toBeDefined();
+      expect(broken?.description).toBeNull();
+      expect(broken?.step_count).toBe(0);
+    });
+
     it('orders results by last_modified descending', async () => {
       const store = new FileWorkflowStore(tmpDir);
 
