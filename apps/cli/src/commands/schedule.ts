@@ -20,7 +20,13 @@ import { resolve } from 'node:path';
  *   yantra unschedule 01J8ZK...
  */
 
-import { workflowsRoot, FileWorkflowStore, nextFireIso, type NotifyTarget } from '@yantra/core';
+import {
+  workflowsRoot,
+  FileWorkflowStore,
+  firesBetween,
+  nextFireIso,
+  type NotifyTarget,
+} from '@yantra/core';
 import type { ParamArg } from '@yantra/core/workflow/replay';
 import { type Command } from 'commander';
 
@@ -36,6 +42,9 @@ import { openScheduleStore } from '../schedule-store.js';
 import { withValidatedRegistration, withScheduleRegistryLock } from './schedule-registration.js';
 
 const NOTIFY_TARGETS: readonly NotifyTarget[] = ['desktop', 'file', 'none'];
+
+/** How far ahead `schedules --json` lists `upcoming` fires: seven days. */
+const UPCOMING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface ScheduleOptions {
   readonly cron?: string;
@@ -196,10 +205,14 @@ export async function schedulesHandler(
     // Recompute the authoritative next fire for display (the stored
     // next_fire_at is an advisory cache).
     const now = new Date();
+    const weekAhead = new Date(now.getTime() + UPCOMING_WINDOW_MS);
     const rows = listed.value.map((s) => ({
       ...s,
       nextFireAt: s.enabled ? nextFireIso(s.cronExpr, now) : null,
       pendingConfirmation: s.lastStatus === 'pending-confirmation',
+      upcoming: s.enabled
+        ? firesBetween(s.cronExpr, now, weekAhead).map((fire) => fire.toISOString())
+        : [],
     }));
 
     if (options.json === true) {

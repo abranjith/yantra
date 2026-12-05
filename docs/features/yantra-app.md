@@ -363,6 +363,45 @@ Above the list, **Add a template file** opens the `yantra template save` form
 and **New template** the `yantra template new` form. From the command palette,
 "Check a template" opens the `yantra template lint` form on this page.
 
+### Shows the week's schedules in the Library
+
+**Library › Schedules** (`/schedules`) shows the scheduler, the week ahead and
+every schedule. **Schedule a workflow** opens the `yantra schedule` form.
+
+**The scheduler.** A line under the intro reads "The scheduler is running"
+(from `yantra daemon status`) or, in amber, "The scheduler is not running"
+with **Start**, which opens the `yantra daemon start` form. **Settings ›
+Daemon** links to the scheduler's own page.
+
+**Next 7 days.** One column per day, today first and tinted, in your time
+zone. Each column lists the fires that land on it, with their time and
+workflow:
+
+| Mark          | Meaning                                                                              |
+| ------------- | ------------------------------------------------------------------------------------ |
+| Filled circle | **Ran**: today's fire has happened                                                   |
+| Square        | **Waiting for you**: today's fire is paused on a confirmation; it links to the Inbox |
+| Ring          | **Coming up**: a fire from `upcoming` in `yantra schedules --json`                   |
+
+A legend under the strip repeats these.
+
+**All schedules.** Each row shows the workflow and its schedule in words with
+the cron expression, its inputs (`k=v`, or "none"), where alerts go (Desktop,
+Write to a file, None), the last run (its outcome and when, "Waiting for you"
+with **Answer in Inbox**, or "Not run yet") and the next fire ("Paused" for a
+disabled schedule). The actions:
+
+- **Run now** starts `yantra run <workflow>` with the schedule's inputs and
+  opens it on Mission.
+- **Edit** opens the `yantra schedule` form filled in from the schedule.
+  Submitting it registers the schedule again with your changes.
+- **Unschedule** opens the `yantra unschedule` form, which asks before it
+  removes the schedule.
+
+Hovering over a row, or moving focus into it, shows the command that would
+register it again, such as `yantra schedule renew-library-books --cron
+"30 7 * * 1" -p days=7 --notify file`.
+
 ### Shows each run's result
 
 **Open result** in the Ledger opens a run's **Run result** (`/runs/<run-id>`),

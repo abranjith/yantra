@@ -5299,19 +5299,20 @@ Example:
 
 One registered schedule.
 
-| Field               | Description                                      |
-| ------------------- | ------------------------------------------------ |
-| id                  | The schedule id (`yantra unschedule <id>`).      |
-| workflowName        | The workflow it runs.                            |
-| cronExpr            | Its cron expression.                             |
-| params              | Workflow parameters.                             |
-| notifyTarget        | Where a fire is reported: desktop, file or none. |
-| onConfirm           | Confirmation policy.                             |
-| enabled             | Whether the daemon fires it.                     |
-| createdAt           | When it was registered.                          |
-| lastFireAt          | The last fire, or null.                          |
-| nextFireAt          | The next fire, or null when disabled.            |
-| pendingConfirmation | A fire is waiting for your confirmation.         |
+| Field               | Description                                                                      |
+| ------------------- | -------------------------------------------------------------------------------- |
+| id                  | The schedule id (`yantra unschedule <id>`).                                      |
+| workflowName        | The workflow it runs.                                                            |
+| cronExpr            | Its cron expression.                                                             |
+| params              | Workflow parameters.                                                             |
+| notifyTarget        | Where a fire is reported: desktop, file or none.                                 |
+| onConfirm           | Confirmation policy.                                                             |
+| enabled             | Whether the daemon fires it.                                                     |
+| createdAt           | When it was registered.                                                          |
+| lastFireAt          | The last fire, or null.                                                          |
+| nextFireAt          | The next fire, or null when disabled.                                            |
+| pendingConfirmation | A fire is waiting for your confirmation.                                         |
+| upcoming            | Additive (FEAT-073): its fires in the next 7 days, at most 50; [] when disabled. |
 
 Example:
 
@@ -5327,7 +5328,8 @@ Example:
   "createdAt": "<createdAt>",
   "lastFireAt": "<lastFireAt>",
   "nextFireAt": "<nextFireAt>",
-  "pendingConfirmation": "<pendingConfirmation>"
+  "pendingConfirmation": "<pendingConfirmation>",
+  "upcoming": "<upcoming>"
 }
 ```
 

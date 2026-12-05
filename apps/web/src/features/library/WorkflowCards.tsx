@@ -51,13 +51,13 @@ export const WORKFLOWS_INTRO =
   'A workflow replays the exact path a fulfilled Do run took, with no model. Save one from any fulfilled Do run.';
 
 /** The dot of each Last run outcome: the Ledger chips' shapes, so it never reads by color alone. */
-function dotFor(outcome: LastRunWords['outcome']): string {
+export function dotFor(outcome: LastRunWords['outcome']): string {
   if (outcome === 'never') return 'size-2 rounded-full border border-ink-3';
   const id = outcome === 'other' ? 'unknown' : outcome;
   return OUTCOME_CHIPS.find((chip) => chip.id === id)?.dot ?? 'size-2 rounded-full bg-ink-3';
 }
 
-const OUTCOME_INK: Readonly<Record<LastRunWords['outcome'], string>> = {
+export const OUTCOME_INK: Readonly<Record<LastRunWords['outcome'], string>> = {
   fulfilled: 'text-signal-fulfilled-ink',
   partial: 'text-signal-partial-ink',
   handoff: 'text-signal-needs-you-ink',
@@ -78,7 +78,7 @@ function useWorkflows() {
 }
 
 /** Every registered schedule. */
-function useSchedules() {
+export function useSchedules() {
   const rpc = useRpc();
   return useQuery({
     queryKey: ['schedules'],
@@ -88,7 +88,7 @@ function useSchedules() {
 }
 
 /** The newest run of `name`. */
-function useLastRun(name: string) {
+export function useLastRun(name: string) {
   const rpc = useRpc();
   return useQuery({
     queryKey: ['workflow-last-run', name],

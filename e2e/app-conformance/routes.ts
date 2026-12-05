@@ -152,6 +152,18 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
       pattern: '/schedules',
       artboard: 'Library-schedules',
       ready: `${TABLE_ROWS}, [data-part="schedule-list"] li`,
+      // The scheduler's state and every row's last run, read (FEAT-073 TASK-011).
+      setup: async (page) => {
+        await page.waitForFunction(
+          () =>
+            document.querySelector('[data-part="scheduler"]') !== null &&
+            [
+              ...document.querySelectorAll('[data-part="schedule-list"] [data-part="last"] dd'),
+            ].every((cell) => cell.textContent !== '…'),
+          undefined,
+          { timeout: 10_000 },
+        );
+      },
     },
     {
       id: 'run-result',

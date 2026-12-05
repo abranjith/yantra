@@ -10,7 +10,14 @@
  * granting consent.
  */
 
-export { nextFire, nextFireIso, validateCron, type CronValidation } from './cron.js';
+export {
+  FIRES_BETWEEN_CAP,
+  firesBetween,
+  nextFire,
+  nextFireIso,
+  validateCron,
+  type CronValidation,
+} from './cron.js';
 export {
   FileDaemonLock,
   DaemonLockHeldError,

@@ -66,3 +66,42 @@ export function nextFireIso(expr: string, from: Date = new Date()): string | nul
   const next = nextFire(expr, from);
   return next === null ? null : next.toISOString();
 }
+
+/** The most fires {@link firesBetween} returns unless asked for fewer. */
+export const FIRES_BETWEEN_CAP = 50;
+
+/**
+ * Every fire time strictly after `from` and at or before `to`, in order
+ * (FEAT-073 TASK-011: the Schedules page's "Next 7 days").
+ *
+ * Iterates croner's `nextRun`, so daylight-saving changes in the host's zone
+ * are handled as the daemon handles them.
+ *
+ * @param expr - A cron expression; an invalid one gives `[]`.
+ * @param from - The window's start (exclusive).
+ * @param to - The window's end (inclusive); `to <= from` gives `[]`.
+ * @param cap - The most fires to return (default 50).
+ */
+export function firesBetween(
+  expr: string,
+  from: Date,
+  to: Date,
+  cap: number = FIRES_BETWEEN_CAP,
+): Date[] {
+  if (to.getTime() <= from.getTime() || cap <= 0) return [];
+  let cron: Cron;
+  try {
+    cron = new Cron(expr.trim(), { paused: true });
+  } catch {
+    return [];
+  }
+  const fires: Date[] = [];
+  let cursor = from;
+  while (fires.length < cap) {
+    const next = cron.nextRun(cursor);
+    if (next === null || next.getTime() > to.getTime()) break;
+    fires.push(next);
+    cursor = next;
+  }
+  return fires;
+}

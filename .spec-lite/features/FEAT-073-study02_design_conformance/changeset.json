@@ -20,6 +20,12 @@
       "task": "TASK-009"
     },
     {
+      "path": "apps/cli/src/commands/schedule.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-011"
+    },
+    {
       "path": "apps/cli/src/render/types.ts",
       "status": "M",
       "role": "implement",
@@ -42,6 +48,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-009"
+    },
+    {
+      "path": "apps/cli/tests/commands/schedules-upcoming.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-011"
     },
     {
       "path": "apps/web/src/app/shell/PageHeader.tsx",
@@ -200,16 +212,28 @@
       "task": "TASK-009"
     },
     {
-      "path": "apps/web/src/features/library/template-outline.ts",
+      "path": "apps/web/src/features/library/SchedulesView.tsx",
       "status": "U",
+      "role": "implement",
+      "task": "TASK-011"
+    },
+    {
+      "path": "apps/web/src/features/library/template-outline.ts",
+      "status": "A",
       "role": "implement",
       "task": "TASK-010"
     },
     {
       "path": "apps/web/src/features/library/TemplatesView.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-010"
+    },
+    {
+      "path": "apps/web/src/features/library/week-strip.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-011"
     },
     {
       "path": "apps/web/src/features/library/workflow-cards-model.ts",
@@ -410,16 +434,28 @@
       "task": "TASK-009"
     },
     {
-      "path": "apps/web/tests/features/library/template-outline.spec.ts",
+      "path": "apps/web/tests/features/library/schedules-view.spec.tsx",
       "status": "U",
+      "role": "implement",
+      "task": "TASK-011"
+    },
+    {
+      "path": "apps/web/tests/features/library/template-outline.spec.ts",
+      "status": "A",
       "role": "implement",
       "task": "TASK-010"
     },
     {
       "path": "apps/web/tests/features/library/templates-view.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-010"
+    },
+    {
+      "path": "apps/web/tests/features/library/week-strip.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-011"
     },
     {
       "path": "apps/web/tests/features/library/workflow-cards.spec.tsx",
@@ -435,7 +471,7 @@
     },
     {
       "path": "apps/web/tests/features/mission/template-link.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-010"
     },
@@ -504,6 +540,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "docs/features/scheduling.md",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-011"
     },
     {
       "path": "docs/features/yantra-app.md",
@@ -602,6 +644,18 @@
       "task": "TASK-008"
     },
     {
+      "path": "packages/core/src/scheduler/cron.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-011"
+    },
+    {
+      "path": "packages/core/src/scheduler/index.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-011"
+    },
+    {
       "path": "packages/core/src/workflow/store.ts",
       "status": "M",
       "role": "implement",
@@ -620,6 +674,12 @@
       "task": "TASK-008"
     },
     {
+      "path": "packages/core/tests/scheduler/fires-between.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-011"
+    },
+    {
       "path": "packages/core/tests/workflow/store.spec.ts",
       "status": "M",
       "role": "implement",
@@ -632,6 +692,12 @@
       "task": "TASK-009"
     },
     {
+      "path": "packages/protocol/src/schemas/cli-read-outputs.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-011"
+    },
+    {
       "path": "packages/protocol/src/schemas/cli-reads.ts",
       "status": "M",
       "role": "implement",
@@ -642,6 +708,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-009"
+    },
+    {
+      "path": "packages/protocol/tests/schemas/cli-read-outputs.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-011"
     },
     {
       "path": "packages/ui/src/gallery/entries.tsx",
