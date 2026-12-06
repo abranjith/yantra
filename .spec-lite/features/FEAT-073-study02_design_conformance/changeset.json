@@ -14,6 +14,12 @@
       "task": "TASK-001"
     },
     {
+      "path": "apps/cli/package.json",
+      "status": "M",
+      "role": "implement",
+      "task": "REV-005"
+    },
+    {
       "path": "apps/cli/src/commands/doctor.ts",
       "status": "M",
       "role": "implement",
@@ -794,6 +800,12 @@
       "task": "TASK-001"
     },
     {
+      "path": "e2e/package.json",
+      "status": "M",
+      "role": "implement",
+      "task": "REV-005"
+    },
+    {
       "path": "eslint.config.js",
       "status": "M",
       "role": "implement",
@@ -861,7 +873,7 @@
     },
     {
       "path": "packages/core/tests/scheduler/fires-per-local-day.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "REV-004"
     },
@@ -1104,12 +1116,19 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "M",
+      "role": "implement",
+      "task": "REV-005"
     }
   ],
   "excluded": [
     ".spec-lite/feature-summary.md",
     ".spec-lite/features/FEAT-073-study02_design_conformance/changeset.json",
-    ".spec-lite/features/FEAT-073-study02_design_conformance/spec.md"
+    ".spec-lite/features/FEAT-073-study02_design_conformance/spec.md",
+    "pnpm-lock.yaml"
   ],
   "baseline": {
     "sha": "0f92600eb8c8d6139c4081444b00015cd24b3110",
