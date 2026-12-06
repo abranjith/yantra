@@ -21,6 +21,7 @@ import {
   SCHEDULES_INTRO,
   scheduleTwinText,
 } from '../../../src/features/library/SchedulesView.js';
+import { localDayKey } from '../../../src/features/library/week-strip.js';
 import { expectNoAxeViolations } from '../../support/axe.js';
 import { readAnswer } from '../../support/cli-documents.js';
 import { FakeRpc, renderAt } from '../../support/fake-rpc.js';
@@ -207,6 +208,30 @@ describe('@no-llm Library › Schedules', () => {
     expect(within(waiting).getByRole('link').getAttribute('href')).toBe('/inbox');
     expect(waiting.textContent).toContain('monthly-bills');
     expect(strip.querySelectorAll('[data-state="coming"]').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('draws an hourly schedule as one entry a day, on all seven days (REV-004)', async () => {
+    const hourly = row({
+      id: 'sch-sweep',
+      workflowName: 'inbox-sweep',
+      cronExpr: '0 * * * *',
+      upcoming: Array.from({ length: 50 }, (_, index) => inHours(index + 1)),
+      upcomingDays: Array.from({ length: 7 }, (_, index) => ({
+        date: localDayKey(new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + index)),
+        count: index === 0 ? 5 : 24,
+      })),
+    });
+    await openSchedules(host(true, [...ROWS, hourly]));
+    const strip = document.querySelector<HTMLElement>('[data-part="week-strip"]')!;
+    const repeats = [...strip.querySelectorAll<HTMLElement>('[data-part="repeat"]')];
+    expect(repeats).toHaveLength(7);
+    expect(repeats[0]!.textContent).toBe('Every hour · 5×inbox-sweep, Coming up');
+    expect(repeats[6]!.textContent).toContain('Every hour · 24×');
+    // No per-hour rows: the hourly schedule appears only as its seven repeats.
+    const sweeps = [...strip.querySelectorAll<HTMLElement>('[data-state]')].filter((entry) =>
+      entry.textContent.includes('inbox-sweep'),
+    );
+    expect(sweeps).toHaveLength(7);
   });
 
   it('shows each row’s cadence, inputs, alerts, last and next', async () => {

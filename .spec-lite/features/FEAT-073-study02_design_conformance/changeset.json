@@ -441,7 +441,7 @@
     },
     {
       "path": "apps/web/tests/features/cockpit/twin-text.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "REV-003"
     },
@@ -858,6 +858,12 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-011"
+    },
+    {
+      "path": "packages/core/tests/scheduler/fires-per-local-day.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "REV-004"
     },
     {
       "path": "packages/core/tests/workflow/store.spec.ts",

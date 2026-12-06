@@ -5299,20 +5299,21 @@ Example:
 
 One registered schedule.
 
-| Field               | Description                                                                      |
-| ------------------- | -------------------------------------------------------------------------------- |
-| id                  | The schedule id (`yantra unschedule <id>`).                                      |
-| workflowName        | The workflow it runs.                                                            |
-| cronExpr            | Its cron expression.                                                             |
-| params              | Workflow parameters.                                                             |
-| notifyTarget        | Where a fire is reported: desktop, file or none.                                 |
-| onConfirm           | Confirmation policy.                                                             |
-| enabled             | Whether the daemon fires it.                                                     |
-| createdAt           | When it was registered.                                                          |
-| lastFireAt          | The last fire, or null.                                                          |
-| nextFireAt          | The next fire, or null when disabled.                                            |
-| pendingConfirmation | A fire is waiting for your confirmation.                                         |
-| upcoming            | Additive (FEAT-073): its fires in the next 7 days, at most 50; [] when disabled. |
+| Field               | Description                                                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| id                  | The schedule id (`yantra unschedule <id>`).                                                                                       |
+| workflowName        | The workflow it runs.                                                                                                             |
+| cronExpr            | Its cron expression.                                                                                                              |
+| params              | Workflow parameters.                                                                                                              |
+| notifyTarget        | Where a fire is reported: desktop, file or none.                                                                                  |
+| onConfirm           | Confirmation policy.                                                                                                              |
+| enabled             | Whether the daemon fires it.                                                                                                      |
+| createdAt           | When it was registered.                                                                                                           |
+| lastFireAt          | The last fire, or null.                                                                                                           |
+| nextFireAt          | The next fire, or null when disabled.                                                                                             |
+| pendingConfirmation | A fire is waiting for your confirmation.                                                                                          |
+| upcoming            | Additive (FEAT-073): its fires in the next 7 days, at most 50; [] when disabled.                                                  |
+| upcomingDays        | Additive (FEAT-073): fires per local day for today and the next 6 days (today counts only fires still to come); [] when disabled. |
 
 Example:
 
@@ -5329,7 +5330,8 @@ Example:
   "lastFireAt": "<lastFireAt>",
   "nextFireAt": "<nextFireAt>",
   "pendingConfirmation": "<pendingConfirmation>",
-  "upcoming": "<upcoming>"
+  "upcoming": "<upcoming>",
+  "upcomingDays": "<upcomingDays>"
 }
 ```
 

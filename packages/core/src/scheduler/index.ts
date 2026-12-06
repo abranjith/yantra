@@ -12,7 +12,10 @@
 
 export {
   FIRES_BETWEEN_CAP,
+  FIRES_PER_DAY_CAP,
   firesBetween,
+  firesPerLocalDay,
+  type DayFireCount,
   nextFire,
   nextFireIso,
   validateCron,

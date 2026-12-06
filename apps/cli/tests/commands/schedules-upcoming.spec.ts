@@ -92,6 +92,28 @@ describe('yantra schedules --json upcoming', () => {
     expect(row?.upcoming).toHaveLength(50);
   });
 
+  it('counts fires per local day for all seven days, past the cap (REV-004)', async () => {
+    await schedule('0 * * * *');
+    const listed = await cli(['schedules', '--json']);
+    const [row] = (JSON.parse(listed.stdout) as unknown[]).map((item) => ScheduleRow.parse(item));
+    const days = row?.upcomingDays ?? [];
+    expect(days).toHaveLength(7);
+    const today = new Date();
+    const key = (date: Date): string =>
+      `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    expect(days[0]?.date).toBe(key(today));
+    expect(days[6]?.date).toBe(
+      key(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6)),
+    );
+    // Every later day is a whole day of hourly fires (23–25 across a DST change),
+    // although the 50-fire list ends on day two or three.
+    for (const day of days.slice(1)) {
+      expect(day.count).toBeGreaterThanOrEqual(23);
+      expect(day.count).toBeLessThanOrEqual(25);
+    }
+    expect(row?.upcoming).toHaveLength(50);
+  });
+
   it('gives a disabled schedule no upcoming fires', async () => {
     const id = await schedule('0 8 * * *');
     const handle = await openScheduleStore();
@@ -103,8 +125,13 @@ describe('yantra schedules --json upcoming', () => {
       handle!.close();
     }
     const listed = await cli(['schedules', '--json']);
-    const [row] = JSON.parse(listed.stdout) as { upcoming: string[]; nextFireAt: string | null }[];
+    const [row] = JSON.parse(listed.stdout) as {
+      upcoming: string[];
+      upcomingDays: unknown[];
+      nextFireAt: string | null;
+    }[];
     expect(row?.upcoming).toEqual([]);
+    expect(row?.upcomingDays).toEqual([]);
     expect(row?.nextFireAt).toBeNull();
   });
 
@@ -113,5 +140,6 @@ describe('yantra schedules --json upcoming', () => {
     const listed = await cli(['schedules']);
     expect(listed.stdout).toContain('NEXT FIRE');
     expect(listed.stdout).not.toContain('upcoming');
+    expect(listed.stdout).not.toContain('upcomingDays');
   });
 });
