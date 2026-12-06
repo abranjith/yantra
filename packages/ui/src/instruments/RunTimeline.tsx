@@ -278,7 +278,12 @@ export function RunTimeline({
                   })}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <time dateTime={entry.at} data-volatile className="shrink-0 text-ink-3">
+                    <time
+                      dateTime={entry.at}
+                      data-volatile
+                      // ink-3 falls below 4.5:1 on the current row's Ion tint.
+                      className={cn('shrink-0', current ? 'text-ink-2' : 'text-ink-3')}
+                    >
                       {clockTime(entry.at)}
                     </time>
                     <span data-part="seq" className="shrink-0 font-semibold text-ink-2">

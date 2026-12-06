@@ -482,6 +482,12 @@ export async function axeReport(page: Page): Promise<{ violations: unknown[]; no
  */
 export async function showTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  // The app applies the profile's appearance once `read.profile` answers
+  // (`data-surfaces` is always set then); a theme set before that is undone
+  // when the profile says `system`.
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-surfaces'), {
+    timeout: 15_000,
+  });
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const held = await page.evaluate(async (value) => {
       document.documentElement.setAttribute('data-theme', value);

@@ -88,7 +88,8 @@ describe('@no-llm generated table model', () => {
 
     const columns = deriveColumns(shape, rowsOf(document, shape)).map((column) => column.id);
 
-    expect(columns).toEqual(['name', 'stepCount', 'securityClass', 'modifiedAt']);
+    // A workflow item's optional `description` (FEAT-073) is a column too.
+    expect(columns).toEqual(['name', 'stepCount', 'securityClass', 'modifiedAt', 'description']);
   });
 
   it('refuses a document with no row array', () => {

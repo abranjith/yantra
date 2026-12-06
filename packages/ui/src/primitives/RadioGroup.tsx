@@ -97,7 +97,7 @@ export function Radio({ children, description, className, ...props }: RadioProps
  * the light theme, and `accent-ink` is specified for the surface tone.
  */
 export const segmentStyles = tv({
-  base: 'cursor-default rounded-chip px-3 py-1.5 text-ink-2 outline-none hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent selected:bg-surface selected:text-accent-ink selected:ring-1 selected:ring-accent selected:ring-inset disabled:text-ink-3',
+  base: 'group cursor-default rounded-chip text-ink-2 outline-none hover:text-ink selected:bg-surface selected:text-accent-ink selected:ring-1 selected:ring-accent selected:ring-inset disabled:text-ink-3',
   variants: {
     voice: {
       // The expanded uppercase voice of the Mission mode switch.
@@ -159,7 +159,14 @@ export function SegmentedControl({
           {...(option.isDisabled === true ? { isDisabled: true } : {})}
           className={segmentStyles({ voice })}
         >
-          {option.label}
+          {/* The keyboard focus ring: a segment focuses a hidden native input,
+              so the ring is drawn here, as Radio draws it on its circle. */}
+          <span
+            data-focus-indicator
+            className="block rounded-chip px-3 py-1.5 group-focus-visible:outline-2 group-focus-visible:outline-offset-1 group-focus-visible:outline-accent group-focus-visible:outline-solid"
+          >
+            {option.label}
+          </span>
         </AriaRadio>
       ))}
     </AriaRadioGroup>

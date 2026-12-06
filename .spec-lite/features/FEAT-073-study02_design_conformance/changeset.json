@@ -369,7 +369,7 @@
     },
     {
       "path": "apps/web/src/surfaces/health/health-model.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-013"
     },
@@ -393,7 +393,7 @@
     },
     {
       "path": "apps/web/src/surfaces/settings/credentials/credential-panel.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-013"
     },
@@ -590,6 +590,11 @@
       "task": "TASK-012"
     },
     {
+      "path": "apps/web/tests/generated/table-model.spec.ts",
+      "status": "M",
+      "role": "implement"
+    },
+    {
       "path": "apps/web/tests/palette/palette-model.spec.ts",
       "status": "M",
       "role": "implement",
@@ -615,7 +620,7 @@
     },
     {
       "path": "apps/web/tests/surfaces/credentials/credential-panel.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-013"
     },
@@ -633,7 +638,7 @@
     },
     {
       "path": "apps/web/tests/surfaces/health/health-order.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-013"
     },
@@ -1089,6 +1094,7 @@
     }
   ],
   "excluded": [
+    ".spec-lite/feature-summary.md",
     ".spec-lite/features/FEAT-073-study02_design_conformance/changeset.json",
     ".spec-lite/features/FEAT-073-study02_design_conformance/spec.md"
   ],
