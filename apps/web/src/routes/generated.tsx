@@ -5,6 +5,7 @@ import { rootRoute } from '../app/root-route.js';
 import { SchedulesView } from '../features/library/SchedulesView.js';
 import { TemplatesView } from '../features/library/TemplatesView.js';
 import { WorkflowCards } from '../features/library/WorkflowCards.js';
+import { PreferencesView } from '../features/settings/PreferencesView.js';
 import { surfaceById, type SurfaceDefinition, type SurfaceId } from '../surfaces/definitions.js';
 import { GeneratedSurface } from '../surfaces/GeneratedSurface.js';
 
@@ -70,9 +71,7 @@ export const installationRoute = createRoute({
 
 function PreferencesRouteView() {
   const { focus, do: action } = preferencesRoute.useSearch();
-  return (
-    <GeneratedSurface definition={surfaceById('preferences')} focus={focus} openAction={action} />
-  );
+  return <PreferencesView focus={focus} openAction={action} />;
 }
 
 export const preferencesRoute = createRoute({

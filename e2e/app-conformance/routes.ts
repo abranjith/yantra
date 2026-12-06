@@ -184,7 +184,7 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
       path: '/settings/preferences',
       pattern: '/settings/preferences',
       artboard: 'Settings-preferences',
-      ready: 'main [role="grid"], main form, [data-part="preferences"]',
+      ready: '[data-part="preferences"] [data-preference]',
     },
     {
       id: 'settings-health',

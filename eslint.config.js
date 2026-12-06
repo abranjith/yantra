@@ -82,8 +82,9 @@ const WEB_BOUNDARY_PATTERNS = UI_BOUNDARY_PATTERNS.map((pattern) => {
   const { group: _group, ...rest } = pattern;
   return {
     ...rest,
-    regex: '^@yantra/protocol(?!/(?:commands|screencast|parity|init-questions)$)(?:/.*)?$',
-    message: `${pattern.message}; apps/web may also import values from @yantra/protocol/commands, @yantra/protocol/screencast, @yantra/protocol/parity and @yantra/protocol/init-questions`,
+    regex:
+      '^@yantra/protocol(?!/(?:commands|screencast|parity|init-questions|preferences)$)(?:/.*)?$',
+    message: `${pattern.message}; apps/web may also import values from @yantra/protocol/commands, @yantra/protocol/screencast, @yantra/protocol/parity, @yantra/protocol/init-questions and @yantra/protocol/preferences`,
   };
 });
 

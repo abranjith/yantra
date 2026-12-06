@@ -685,6 +685,39 @@ where to go instead:
 | Commands that use an app adapter (`init`, `config edit`, `open`, `daemon start`/`stop`) | Routed to their dedicated app adapter (`init` → **Onboarding** `/onboarding`, `config edit` → **Settings → Installation**, `open` → run result view, `daemon start`/`stop` → **Daemon**).                                                                                                 |
 | Terminal-only commands (`ui`, `config data-dir`)                                        | Run `yantra <command>` in a terminal.                                                                                                                                                                                                                                                     |
 
+### Sets preferences in Settings
+
+**Settings › Preferences** (`/settings/preferences`) shows every preference
+`yantra prefs` knows, in sections: Appearance, Results, Agent, Privacy, Region
+and Personalization. Each row has a plain label, one sentence of help, where
+its value came from, and a control:
+
+| Kind of value                  | Control                                                             |
+| ------------------------------ | ------------------------------------------------------------------- |
+| A choice of up to four         | Joined buttons (for example Theme: System, Light, Dark)             |
+| A choice of more than four     | A menu (Search with)                                                |
+| On or off                      | A switch                                                            |
+| A time limit, a number or text | A field with an example; it saves on Enter or when you leave it     |
+| A list                         | Chips you can remove, and a field that adds comma-separated entries |
+
+A value that can be empty (Thinking, City, Region) also has **Clear**.
+
+Under each label the source reads "Default" (the built-in value), "Set by
+you", or "Learned from your runs". A change saves at once through `yantra
+prefs set <key> <value>`: the row says "Saving…", then shows the saved value.
+If `prefs set` refuses the value, for example a time limit it cannot read, the
+old value comes back and the command's message shows under the row. Theme and
+panel changes apply to the window straight away.
+
+Hovering over a row, or moving focus into it, shows the same change as a
+command, such as `yantra prefs set defaults.length long`.
+
+The two Privacy rows say what they share: your city only when a goal needs it
+and you allow it, and, for screenshots, that raw, unmasked page screenshots go
+to your model provider. The model and its provider are set in Settings ›
+Models, not here. **Other preference actions** opens the `yantra prefs` form
+(get, list, approve), and `?focus=<key>` highlights one row.
+
 ### Manages credentials write-only in Settings
 
 **Settings → Credentials** (`/settings/credentials`) manages OS keychain

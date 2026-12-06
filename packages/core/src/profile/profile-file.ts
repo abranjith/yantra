@@ -19,7 +19,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { err, ok, type Result } from '@yantra/protocol';
+import { err, ok, preferenceValues, type Result } from '@yantra/protocol';
 import { z } from 'zod';
 
 import { configDir } from '../browser/paths.js';
@@ -37,14 +37,16 @@ export function profilePath(): string {
   return join(configDir(), 'profile.yaml');
 }
 
-const searchProviderSchema = z.enum(['auto', 'google', 'duckduckgo', 'brave', 'tavily']);
-const detailSchema = z.enum(['overview', 'standard', 'full']);
-const lengthSchema = z.enum(['short', 'medium', 'long']);
-const unitsSchema = z.enum(['metric', 'imperial']);
+// Enum values come from the protocol preference catalog (FEAT-073), so the
+// app's choices and `prefs set` validation cannot drift.
+const searchProviderSchema = z.enum(preferenceValues('defaults.search_provider'));
+const detailSchema = z.enum(preferenceValues('defaults.detail'));
+const lengthSchema = z.enum(preferenceValues('defaults.length'));
+const unitsSchema = z.enum(preferenceValues('locale.units'));
 /** The app theme: follow the OS, or force light or dark (FEAT-065). */
-const uiThemeSchema = z.enum(['system', 'light', 'dark']);
+const uiThemeSchema = z.enum(preferenceValues('ui.theme'));
 /** The app's surfaces: translucent glass, or solid for readability (FEAT-065). */
-const uiSurfacesSchema = z.enum(['glass', 'solid']);
+const uiSurfacesSchema = z.enum(preferenceValues('ui.surfaces'));
 const nullableAgentStringSchema = z.string().trim().min(1).nullable();
 const agentDurationSchema = z
   .string()

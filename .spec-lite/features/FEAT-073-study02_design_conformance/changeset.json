@@ -51,7 +51,7 @@
     },
     {
       "path": "apps/cli/tests/commands/schedules-upcoming.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-011"
     },
@@ -213,7 +213,7 @@
     },
     {
       "path": "apps/web/src/features/library/SchedulesView.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-011"
     },
@@ -231,7 +231,7 @@
     },
     {
       "path": "apps/web/src/features/library/week-strip.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-011"
     },
@@ -288,6 +288,18 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/src/features/settings/preference-controls.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-012"
+    },
+    {
+      "path": "apps/web/src/features/settings/PreferencesView.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-012"
     },
     {
       "path": "apps/web/src/palette/CommandPalette.tsx",
@@ -435,7 +447,7 @@
     },
     {
       "path": "apps/web/tests/features/library/schedules-view.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-011"
     },
@@ -453,7 +465,7 @@
     },
     {
       "path": "apps/web/tests/features/library/week-strip.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-011"
     },
@@ -500,6 +512,18 @@
       "task": "TASK-007"
     },
     {
+      "path": "apps/web/tests/features/settings/preference-controls.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-012"
+    },
+    {
+      "path": "apps/web/tests/features/settings/preferences-view.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-012"
+    },
+    {
       "path": "apps/web/tests/routes/ledger.spec.tsx",
       "status": "M",
       "role": "implement",
@@ -540,6 +564,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "docs/features/profiles-and-history.md",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-012"
     },
     {
       "path": "docs/features/scheduling.md",
@@ -632,6 +662,12 @@
       "task": "TASK-001"
     },
     {
+      "path": "eslint.config.js",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-012"
+    },
+    {
       "path": "packages/core/src/interventions/inbox.ts",
       "status": "M",
       "role": "implement",
@@ -642,6 +678,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-008"
+    },
+    {
+      "path": "packages/core/src/profile/profile-file.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-012"
     },
     {
       "path": "packages/core/src/scheduler/cron.ts",
@@ -674,8 +716,14 @@
       "task": "TASK-008"
     },
     {
-      "path": "packages/core/tests/scheduler/fires-between.spec.ts",
+      "path": "packages/core/tests/profile/catalog-agreement.spec.ts",
       "status": "U",
+      "role": "implement",
+      "task": "TASK-012"
+    },
+    {
+      "path": "packages/core/tests/scheduler/fires-between.spec.ts",
+      "status": "A",
       "role": "implement",
       "task": "TASK-011"
     },
@@ -690,6 +738,24 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-009"
+    },
+    {
+      "path": "packages/protocol/package.json",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-012"
+    },
+    {
+      "path": "packages/protocol/src/index.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-012"
+    },
+    {
+      "path": "packages/protocol/src/preferences/catalog.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-012"
     },
     {
       "path": "packages/protocol/src/schemas/cli-read-outputs.ts",
@@ -708,6 +774,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-009"
+    },
+    {
+      "path": "packages/protocol/tests/preferences/catalog.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-012"
     },
     {
       "path": "packages/protocol/tests/schemas/cli-read-outputs.spec.ts",
