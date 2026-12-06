@@ -14,6 +14,12 @@
       "task": "TASK-001"
     },
     {
+      "path": "apps/cli/src/commands/doctor.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
       "path": "apps/cli/src/commands/list.ts",
       "status": "M",
       "role": "implement",
@@ -291,13 +297,13 @@
     },
     {
       "path": "apps/web/src/features/settings/preference-controls.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-012"
     },
     {
       "path": "apps/web/src/features/settings/PreferencesView.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-012"
     },
@@ -306,6 +312,18 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "apps/web/src/palette/execute.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/src/parity/manifest.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
     },
     {
       "path": "apps/web/src/routes/generated.tsx",
@@ -342,6 +360,54 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-007"
+    },
+    {
+      "path": "apps/web/src/routes/settings.credentials.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/src/surfaces/health/health-model.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/src/surfaces/health/health-route.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/src/surfaces/health/possible-orphans.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/src/surfaces/health/remediations.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/src/surfaces/settings/credentials/credential-panel.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/src/surfaces/settings/credentials/credentials-route.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/src/surfaces/settings/credentials/set-credential-dialog.tsx",
+      "status": "D",
+      "role": "implement",
+      "task": "TASK-013"
     },
     {
       "path": "apps/web/tests/app/shell.spec.tsx",
@@ -513,15 +579,27 @@
     },
     {
       "path": "apps/web/tests/features/settings/preference-controls.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-012"
     },
     {
       "path": "apps/web/tests/features/settings/preferences-view.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-012"
+    },
+    {
+      "path": "apps/web/tests/palette/palette-model.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/tests/parity/manifest-completeness.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
     },
     {
       "path": "apps/web/tests/routes/ledger.spec.tsx",
@@ -536,10 +614,40 @@
       "task": "TASK-007"
     },
     {
+      "path": "apps/web/tests/surfaces/credentials/credential-panel.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/tests/surfaces/credentials/credentials.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
       "path": "apps/web/tests/surfaces/generated-surface.spec.tsx",
       "status": "M",
       "role": "implement",
       "task": "TASK-009"
+    },
+    {
+      "path": "apps/web/tests/surfaces/health/health-order.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/tests/surfaces/health/health-route.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
+    },
+    {
+      "path": "apps/web/tests/surfaces/health/host-and-orphans.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -570,6 +678,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-012"
+    },
+    {
+      "path": "docs/features/safety-and-privacy.md",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
     },
     {
       "path": "docs/features/scheduling.md",
@@ -624,6 +738,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-003"
+    },
+    {
+      "path": "e2e/app-onboarding-credentials-health.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-013"
     },
     {
       "path": "e2e/app-run-results.spec.ts",
@@ -717,7 +837,7 @@
     },
     {
       "path": "packages/core/tests/profile/catalog-agreement.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-012"
     },
@@ -753,7 +873,7 @@
     },
     {
       "path": "packages/protocol/src/preferences/catalog.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-012"
     },
@@ -777,7 +897,7 @@
     },
     {
       "path": "packages/protocol/tests/preferences/catalog.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-012"
     },

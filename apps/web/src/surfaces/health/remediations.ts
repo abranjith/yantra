@@ -137,7 +137,7 @@ export const REMEDIATION_CATALOG: readonly RemediationEntry[] = [
     action: {
       kind: 'navigate',
       route: 'settings/credentials',
-      params: { key: 'tavily.api_key' },
+      params: { add: 'tavily.api_key' },
     },
     label: 'Add Tavily key',
     evidence:
@@ -153,7 +153,7 @@ export const REMEDIATION_CATALOG: readonly RemediationEntry[] = [
     action: {
       kind: 'navigate',
       route: 'settings/credentials',
-      params: { key: 'brave.api_key' },
+      params: { add: 'brave.api_key' },
     },
     label: 'Add Brave key',
     evidence:
@@ -170,9 +170,9 @@ export const REMEDIATION_CATALOG: readonly RemediationEntry[] = [
     action: {
       kind: 'navigate',
       route: 'settings/credentials',
-      params: { key: 'tavily.api_key' },
+      params: { add: 'tavily.api_key' },
     },
-    label: 'Add Tavily key',
+    label: 'Add a search key',
     evidence:
       'apps/cli/src/commands/doctor.ts searchProviderCheck SCRAPED_SEARCH_FIX_HINT: configuring tavily.api_key switches auto-selected search to keyed Tavily API.',
   },
@@ -187,7 +187,7 @@ export const REMEDIATION_CATALOG: readonly RemediationEntry[] = [
     action: {
       kind: 'navigate',
       route: 'settings/credentials',
-      params: { key: 'brave.api_key' },
+      params: { add: 'brave.api_key' },
     },
     label: 'Add Brave key',
     evidence:

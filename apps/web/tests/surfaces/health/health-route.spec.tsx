@@ -59,14 +59,15 @@ describe('@no-llm HealthSurface', () => {
     const { container } = await renderAt('/health', rpc);
 
     await waitFor(() => {
-      expect(screen.getByTestId('health-overall').textContent).toBe('warn');
+      expect(screen.getByTestId('health-summary').dataset.overall).toBe('warn');
     });
 
     for (const id of DOCTOR_CHECK_IDS) {
       expect(screen.getByText(`Title for ${id}`)).toBeTruthy();
-      expect(container.querySelector(`[data-check-id="${id}"]`)).toBeTruthy();
+      expect(container.querySelector(`[data-check="${id}"]`)).toBeTruthy();
     }
 
+    await userEvent.click(screen.getByRole('button', { name: 'Browser and search details' }));
     expect(screen.getByText('Browser provenance')).toBeTruthy();
     expect(screen.getByText('130.0.0.0')).toBeTruthy();
     expect(screen.getByText('Search provenance')).toBeTruthy();
@@ -96,20 +97,20 @@ describe('@no-llm HealthSurface', () => {
     await waitFor(() => {
       expect(screen.getByText('Future subsystem ready')).toBeTruthy();
     });
-    expect(container.querySelector('[data-check-id="future.subsystem.check"]')).toBeTruthy();
-    expect(screen.getByText('Install future subsystem.')).toBeTruthy();
+    expect(container.querySelector('[data-check="future.subsystem.check"]')).toBeTruthy();
+    expect(screen.getByText('Future subsystem is missing. Install future subsystem.')).toBeTruthy();
   });
 
-  it('sends refresh: true when Re-run checks is pressed', async () => {
+  it('sends refresh: true when Check again is pressed', async () => {
     const user = userEvent.setup();
     const rpc = new FakeRpc().answer('read.doctor', allKnownChecksResult());
     await renderAt('/health', rpc);
 
     await waitFor(() => {
-      expect(screen.getByTestId('health-overall')).toBeTruthy();
+      expect(screen.getByTestId('health-summary')).toBeTruthy();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Re-run checks' }));
+    await user.click(screen.getAllByRole('button', { name: 'Check again' })[0]!);
 
     await waitFor(() => {
       const doctorCalls = rpc.calls.filter((call) => call.method === 'read.doctor');
@@ -195,7 +196,7 @@ describe('@no-llm HealthSurface', () => {
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/settings/credentials');
-      expect((router.state.location.search as { key?: string }).key).toBe('tavily.api_key');
+      expect((router.state.location.search as { add?: string }).add).toBe('tavily.api_key');
     });
   });
 
@@ -204,7 +205,7 @@ describe('@no-llm HealthSurface', () => {
     const { container } = await renderAt('/health', rpc);
 
     await waitFor(() => {
-      expect(screen.getByTestId('health-overall')).toBeTruthy();
+      expect(screen.getByTestId('health-summary')).toBeTruthy();
     });
 
     await expectNoAxeViolations(container);

@@ -1,36 +1,76 @@
 import { useQuery } from '@tanstack/react-query';
 import type { CredentialListResult, CredentialRow } from '@yantra/protocol';
-import { Button, ProtectedValue } from '@yantra/ui';
+import { Button, cn, Icon } from '@yantra/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { PageHeader } from '../../../app/shell/PageHeader.js';
 import { useRpc } from '../../../host/app-rpc.js';
 
+import { CredentialPanel } from './credential-panel.js';
 import { RemoveCredentialDialog } from './remove-credential-dialog.js';
-import { SetCredentialDialog } from './set-credential-dialog.js';
+
+/** The page's sentence under its title. */
+export const CREDENTIALS_INTRO =
+  'Kept in your system keychain. Once saved, a value is never shown again: not to you, not in a log, and never to a model.';
+
+const SEARCH_NAMES: Readonly<Record<string, string>> = {
+  tavily: 'Tavily',
+  brave: 'Brave',
+  google: 'Google',
+  duckduckgo: 'DuckDuckGo',
+};
+
+/** What a credential is for, from the configuration that refers to it. */
+export function purposeWords(row: CredentialRow): string {
+  const parts = row.referenced_by.map((reference) => {
+    if (reference.kind === 'model') {
+      return `Your model provider (${reference.id}) · used by Ask, Research and Do`;
+    }
+    return `${SEARCH_NAMES[reference.id] ?? reference.id} search`;
+  });
+  return parts.length === 0 ? 'Your own' : [...new Set(parts)].join('; ');
+}
+
+/** Whether a value is saved for the row, and where. */
+function stateOf(row: CredentialRow): 'saved' | 'env' | 'missing' {
+  if (row.source === 'keychain') return 'saved';
+  if (row.source === 'env') return 'env';
+  return 'missing';
+}
+
+function envName(row: CredentialRow): string | null {
+  for (const reference of row.referenced_by) {
+    if (reference.ref.kind === 'env') return reference.ref.name;
+  }
+  return null;
+}
+
+/** Which panel is open: a row's name, a new credential, or none. */
+type PanelState = { readonly name: string | undefined } | null;
 
 export interface CredentialsSurfaceProps {
-  /** Optional key prefilled from a route search param (`?key=tavily.api_key`). */
-  readonly initialKey?: string | undefined;
+  /** `?add=<name>`: open the panel on that credential. */
+  readonly addKey?: string | undefined;
 }
 
 /**
- * Settings → Credentials (`/settings/credentials`, FEAT-071 TASK-002).
- * Lists credential names, sources, and references without ever reading back
- * stored values.
+ * Settings › Credentials (`/settings/credentials`; FEAT-071 TASK-002, laid
+ * out as Interface Study 02 `Settings-credentials` in FEAT-073 TASK-013).
+ *
+ * - One row per credential name: its purpose, then "Protected" when a value
+ *   is saved, the environment variable it comes from, or "Not saved" for a
+ *   name the configuration refers to with no value.
+ * - Replace, Add and "Add a credential" open the side panel; Remove asks first.
+ * - Values are never read back. The panel keeps FEAT-071's guarantees.
  */
-export function CredentialsSurface({ initialKey }: CredentialsSurfaceProps): ReactNode {
+export function CredentialsSurface({ addKey }: CredentialsSurfaceProps): ReactNode {
   const rpc = useRpc();
-  const [setDialogOpen, setSetDialogOpen] = useState(initialKey !== undefined);
-  const [setDialogKey, setSetDialogKey] = useState<string | undefined>(initialKey);
+  const [panel, setPanel] = useState<PanelState>(addKey === undefined ? null : { name: addKey });
   const [removeTarget, setRemoveTarget] = useState<CredentialRow | null>(null);
 
   useEffect(() => {
-    if (initialKey !== undefined) {
-      setSetDialogKey(initialKey);
-      setSetDialogOpen(true);
-    }
-  }, [initialKey]);
+    if (addKey !== undefined) setPanel({ name: addKey });
+  }, [addKey]);
 
   const query = useQuery({
     queryKey: ['credentials', 'list'],
@@ -39,28 +79,26 @@ export function CredentialsSurface({ initialKey }: CredentialsSurfaceProps): Rea
 
   const data = query.data;
   const available = data?.available ?? false;
-  const remedy = data?.remedy ?? null;
-
-  function openSet(key?: string): void {
-    setSetDialogKey(key);
-    setSetDialogOpen(true);
-  }
+  const rows = data?.rows ?? [];
+  const panelRow =
+    panel?.name === undefined ? undefined : rows.find((row) => row.key === panel.name);
 
   return (
-    <section className="flex max-w-4xl flex-col gap-6">
+    <section className="flex max-w-275 flex-col gap-6">
       <PageHeader
         title="Credentials"
         path="/settings/credentials"
-        description="Secrets are write-only and stored in your OS keychain. Stored values can never be viewed in the app."
+        eyebrow={null}
+        description={CREDENTIALS_INTRO}
         actions={
           <Button
             variant="primary"
             isDisabled={!available}
             onPress={() => {
-              openSet(undefined);
+              setPanel({ name: undefined });
             }}
           >
-            Set credential
+            Add a credential
           </Button>
         }
       />
@@ -70,120 +108,123 @@ export function CredentialsSurface({ initialKey }: CredentialsSurfaceProps): Rea
           role="alert"
           className="rounded-frame border border-rule bg-surface p-4 text-caption text-signal-failed-ink"
         >
-          {query.error instanceof Error ? query.error.message : 'Failed to load credentials.'}
+          {query.error instanceof Error ? query.error.message : 'Couldn’t load credentials.'}
         </p>
       ) : null}
 
       {data !== undefined && !available ? (
         <div
           role="alert"
-          className="rounded-frame border border-rule bg-surface p-4 text-caption text-ink"
+          className="rounded-frame border border-signal-partial bg-surface p-4 text-caption text-ink"
         >
-          <p className="font-medium">OS keychain unavailable</p>
+          <p className="font-semibold">The system keychain is not available</p>
           <p className="mt-1 text-ink-2">
-            {remedy ?? 'Enable your OS keychain to set or remove credentials.'}
+            {data.remedy ?? 'Turn on your system keychain to save or remove credentials.'}
           </p>
         </div>
       ) : null}
 
       {query.isLoading ? <p className="text-caption text-ink-2">Loading credentials…</p> : null}
 
-      {data?.rows.length === 0 ? (
-        <p className="text-caption text-ink-2">No credentials configured or stored yet.</p>
-      ) : null}
-
-      {data !== undefined && data.rows.length > 0 ? (
-        <div className="overflow-x-auto rounded-frame border border-rule bg-surface">
-          <table className="w-full border-collapse text-left text-caption">
-            <thead>
-              <tr className="border-b border-rule text-ink-2">
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Key
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Source
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Used by
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((row) => (
-                <tr key={row.key} className="border-b border-rule last:border-b-0">
-                  <th scope="row" className="type-engine px-4 py-3 font-normal text-ink">
-                    {row.key}
-                  </th>
-                  <td className="px-4 py-3">
-                    <span className="type-engine rounded-chip bg-sunken px-2 py-0.5 text-micro text-ink">
-                      {row.source}
+      <div className="flex flex-wrap items-start gap-5">
+        {data === undefined ? null : rows.length === 0 ? (
+          <p className="min-w-0 flex-[999_1_480px] rounded-frame border border-rule bg-surface px-4 py-3 text-ink-2">
+            No credentials yet. Add one, and refer to it as{' '}
+            <code className="type-engine">{'${secret:<name>}'}</code>.
+          </p>
+        ) : (
+          <ul
+            aria-label="Credentials"
+            className="min-w-0 flex-[999_1_480px] rounded-frame border border-rule bg-surface"
+          >
+            {rows.map((row) => {
+              const state = stateOf(row);
+              const editing = panel !== null && panel.name === row.key;
+              return (
+                <li
+                  key={row.key}
+                  data-credential={row.key}
+                  data-state={state}
+                  className={cn(
+                    'flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule px-4.5 py-4 first:border-t-0',
+                    editing ? 'bg-accent-soft' : '',
+                  )}
+                >
+                  <div className="min-w-0 flex-[1_1_220px]">
+                    <p className="type-engine text-body font-semibold break-all text-ink">
+                      {row.key}
+                    </p>
+                    <p data-part="purpose" className="text-caption text-ink-2">
+                      {purposeWords(row)}
+                    </p>
+                  </div>
+                  {state === 'saved' ? (
+                    <span
+                      data-part="protected-value"
+                      role="img"
+                      aria-label={`Protected value for ${row.key}`}
+                      className="inline-flex items-center gap-1.5 rounded-chip border border-rule bg-sunken px-2.5 py-1 text-caption font-semibold text-ink-2"
+                    >
+                      <Icon name="glyph.protected" size={16} />
+                      Protected
                     </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    {row.referenced_by.length === 0 ? (
-                      <span className="text-ink-3">Not referenced</span>
-                    ) : (
-                      <ul className="flex flex-col gap-1.5">
-                        {row.referenced_by.map((item) => (
-                          <li
-                            key={`${item.kind}:${item.id}`}
-                            className="flex flex-wrap items-center gap-2"
-                          >
-                            <span className="text-ink">
-                              {item.kind} {item.id}
-                            </span>
-                            <span className="type-engine text-micro text-ink-2">
-                              {item.ref.kind === 'secret'
-                                ? `\${secret:${item.ref.key}}`
-                                : `\${env:${item.ref.name}}`}
-                            </span>
-                            <ProtectedValue reason="stored_secret" />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex items-center justify-end gap-2">
+                  ) : state === 'env' ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-chip border border-rule px-2.5 py-1 text-caption text-ink-2">
+                      From{' '}
+                      <span className="type-engine text-ink">
+                        {envName(row) ?? 'the environment'}
+                      </span>
+                    </span>
+                  ) : (
+                    <span
+                      data-part="not-saved"
+                      className="inline-flex items-center rounded-chip border border-dashed border-rule-strong px-2.5 py-1 text-caption text-ink-3"
+                    >
+                      Not saved
+                    </span>
+                  )}
+                  <div className="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      isDisabled={!available}
+                      onPress={() => {
+                        setPanel({ name: row.key });
+                      }}
+                    >
+                      {state === 'saved' ? 'Replace' : 'Add'}
+                    </Button>
+                    {state === 'saved' ? (
                       <Button
                         size="sm"
-                        variant="secondary"
+                        variant="quiet"
                         isDisabled={!available}
-                        onPress={() => {
-                          openSet(row.key);
-                        }}
-                      >
-                        {row.source === 'keychain' ? 'Replace' : 'Set'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        isDisabled={!available || row.source !== 'keychain'}
                         onPress={() => {
                           setRemoveTarget(row);
                         }}
                       >
                         Remove
                       </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
-      <SetCredentialDialog
-        isOpen={setDialogOpen}
-        initialKey={setDialogKey}
-        onClose={() => {
-          setSetDialogOpen(false);
-        }}
-      />
+        {panel === null || !available ? null : (
+          <CredentialPanel
+            key={panel.name ?? '(new)'}
+            name={panel.name}
+            replacing={panelRow?.source === 'keychain'}
+            onClose={() => {
+              setPanel(null);
+            }}
+          />
+        )}
+      </div>
+
       <RemoveCredentialDialog
         row={removeTarget}
         onClose={() => {

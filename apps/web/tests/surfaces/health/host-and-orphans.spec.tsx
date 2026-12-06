@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { DoctorResult, HostEnvironmentInfo, PossibleOrphansResult } from '@yantra/protocol';
 import { describe, expect, it, vi } from 'vitest';
@@ -121,7 +121,7 @@ describe('@no-llm Health HostEnvironmentPanel & PossibleOrphansPanel', () => {
     expect(buttons.map((b) => b.textContent)).toEqual(['Check again']);
 
     const initialCalls = rpc.calls.filter((c) => c.method === 'read.possible_orphans').length;
-    await user.click(screen.getByRole('button', { name: 'Check again' }));
+    await user.click(within(block).getByRole('button', { name: 'Check again' }));
 
     await waitFor(() => {
       expect(rpc.calls.filter((c) => c.method === 'read.possible_orphans').length).toBeGreaterThan(
@@ -132,7 +132,7 @@ describe('@no-llm Health HostEnvironmentPanel & PossibleOrphansPanel', () => {
     await expectNoAxeViolations(container);
   });
 
-  it('hides the Possible orphans block when the list is empty', async () => {
+  it('says none were found when the list is empty', async () => {
     const rpc = new FakeRpc()
       .answer('read.doctor', minimalDoctorResult())
       .answer('read.possible_orphans', { orphans: [] });
@@ -140,9 +140,12 @@ describe('@no-llm Health HostEnvironmentPanel & PossibleOrphansPanel', () => {
     await renderAt('/health', rpc);
 
     await waitFor(() => {
-      expect(screen.getByTestId('health-overall')).toBeTruthy();
+      expect(screen.getByTestId('health-summary')).toBeTruthy();
     });
 
     expect(screen.queryByTestId('health-possible-orphans')).toBeNull();
+    expect((await screen.findByTestId('health-no-orphans')).textContent).toContain(
+      'None found. Every browser Yantra opened has closed.',
+    );
   });
 });

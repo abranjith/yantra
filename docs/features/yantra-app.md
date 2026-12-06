@@ -726,16 +726,24 @@ secret value never enters `command.invoke` or any worker's `argv`.
 
 - **Names and references only.** `secret.list` returns each key's name, its
   resolution source (`keychain`, `env`, or `absent`), and any `model` or
-  `search` configuration entries that reference it (`${secret:<key>}` or
-  `${env:<name>}` alongside the fixed `ProtectedValue` mask). Stored values can
-  never be viewed in the app.
-- **Write-only set and replace.** **Set credential** (or **Set** / **Replace**
-  on a row) opens a dialog with a key field (validated against the
-  `${secret:<key>}` grammar) and a write-only `SecretField` (`type="password"`,
-  `autoComplete="off"`, `spellCheck={false}`, no reveal toggle). The field holds
-  its value in an uncontrolled DOM ref rather than React state, reads and clears
-  the input synchronously on submit, and notes: "Stored values can't be viewed
-  — set a new one to replace it." Values must be non-empty and at most 8 KiB,
+  `search` configuration entries that reference it. Each credential is a row:
+  its name, what it is for ("Tavily search", "Your model provider (<id>) · used
+  by Ask, Research and Do", or "Your own"), then **Protected** when the
+  keychain holds a value, the environment variable it comes from, or a dashed
+  **Not saved** for a name the configuration refers to with no value. Stored
+  values can never be viewed in the app.
+- **Write-only set and replace.** **Add a credential**, or **Add** / **Replace**
+  on a row, opens a side panel beside the list (`?add=<name>` opens it on that
+  name; Health links here). It has a **Name** field (filled in and read-only
+  when opened from a row; validated against the `${secret:<key>}` grammar), a
+  write-only **Value** `SecretField` (`type="password"`, `autoComplete="off"`,
+  `spellCheck={false}`, no reveal toggle) with "Goes straight to your keychain.
+  It is never written to a file, a log or a command line.", the reference line
+  ("Goals and workflows refer to it as `${secret:<name>}`"), **Save** and
+  **Cancel**, and the twin `yantra secret set <name>` with "The terminal asks
+  for the value; it is never typed as part of the command." The field holds
+  its value in an uncontrolled DOM ref rather than React state and reads and
+  clears it synchronously on Save. Values must be non-empty and at most 8 KiB,
   and the mutation clears its cache immediately (`gcTime: 0`, value excluded
   from `mutationKey`, immediate reset).
 - **Removal confirmation.** **Remove** (enabled when the keychain is
@@ -746,8 +754,8 @@ secret value never enters `command.invoke` or any worker's `argv`.
 - **Unavailable remedy.** When the OS keychain is unavailable, an alert banner
   shows the platform-specific remedy (install `libsecret` and start a Secret
   Service on Linux, unlock the login keychain on macOS, or enable Windows
-  Credential Manager, or use a `${env:NAME}` reference), and **Set credential**,
-  **Set**/**Replace**, and **Remove** are disabled.
+  Credential Manager, or use a `${env:NAME}` reference), and **Add a
+  credential**, **Add**/**Replace**, and **Remove** are disabled.
 - **No values in responses or logs.** `secret.set` returns only
   `{status: "set", key}` and `secret.rm` returns
   `{status: "removed" | "absent", key}`. JSON-RPC errors include only
@@ -999,9 +1007,9 @@ filters.
 ### Manage credentials
 
 1. Open **Settings → Credentials** (`/settings/credentials`, or
-   `/settings/credentials?key=<key>` to prefill the key).
-2. Choose **Set credential** (or **Set** / **Replace** on an existing row),
-   enter the key and secret value, and choose **Store credential**.
+   `/settings/credentials?add=<name>` to open the panel on that name).
+2. Choose **Add a credential** (or **Add** / **Replace** on a row), enter the
+   name and value in the side panel, and choose **Save**.
 3. Choose **Remove** on a `keychain`-backed row to delete it; if configuration
    entries reference it, check the confirmation box first.
 

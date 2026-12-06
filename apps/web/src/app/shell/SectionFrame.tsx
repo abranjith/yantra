@@ -1,6 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link, useRouterState } from '@tanstack/react-router';
+import type { DoctorResult } from '@yantra/protocol';
 import { useId, type ReactNode } from 'react';
 
+import { useRpc } from '../../host/app-rpc.js';
+import { hasFailures, healthCounts } from '../../surfaces/health/health-model.js';
 import { locate, type NavGroup, type NavSection } from '../navigation.js';
 
 /** The page column (Interface Study 01): 1272px wide at most, centred. */
@@ -58,6 +62,30 @@ function Tabs({
   );
 }
 
+/**
+ * A Crimson square beside Health when any `yantra doctor` check fails
+ * (FEAT-073 TASK-013). It reads the same cached doctor result Health shows.
+ */
+function HealthMarker(): ReactNode {
+  const rpc = useRpc();
+  const doctor = useQuery({
+    queryKey: ['health', 'doctor'],
+    queryFn: () => rpc.request<DoctorResult>('read.doctor', { refresh: false }),
+    staleTime: 60_000,
+    retry: false,
+  });
+  if (doctor.data === undefined || !hasFailures(doctor.data.checks)) return null;
+  const failing = healthCounts(doctor.data.checks).fail;
+  return (
+    <span
+      data-part="health-marker"
+      role="img"
+      aria-label={`${String(failing)} to fix`}
+      className="ml-auto size-2 bg-signal-failed"
+    />
+  );
+}
+
 function MenuGroup({
   group,
   pathname,
@@ -81,6 +109,7 @@ function MenuGroup({
               {...currentPage(pathname, link.path)}
             >
               {link.label}
+              {link.path === '/health' ? <HealthMarker /> : null}
             </Link>
           </li>
         ))}

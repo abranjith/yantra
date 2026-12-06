@@ -191,14 +191,15 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
       path: '/health',
       pattern: '/health',
       artboard: 'Settings-health',
-      ready: 'main section h2',
+      ready: '[data-testid="health-summary"]',
     },
     {
       id: 'settings-credentials',
-      path: '/settings/credentials',
+      // The artboard draws the side panel open on a key Health recommends.
+      path: '/settings/credentials?add=tavily.api_key',
       pattern: '/settings/credentials',
       artboard: 'Settings-credentials',
-      ready: 'main h1',
+      ready: '[data-credential], [data-part="credential-panel"]',
     },
   ];
 }

@@ -54,17 +54,21 @@ The smoke passes only if the provider run completes and the `status` tool succee
 
 The app's **Health** screen (`/health`) displays the same offline checks as `yantra doctor` via an in-process `read.doctor` RPC against the host:
 
-- Every check renders with its CLI status word (`ok`, `warn`, `fail`), title, summary, optional key/value details disclosure, and prose remediation when present.
-- Overall status (`ok`, `warn`, `fail`) and runtime metadata (`platform`, `nodeVersion`, protocol `version`) appear at the top, along with the **Browser provenance** block (selection, compatibility, managed build, superseded-build count, and reclaimable bytes) and **Search provenance** block when available.
-- **Re-run checks** calls `read.doctor` with `refresh: true` to bypass the cached core probe.
+- The header says when the checks last ran ("Checked 2 min ago"). **Check again** calls `read.doctor` with `refresh: true` to bypass the cached core probe; its tooltip shows `yantra doctor --refresh`.
+- A summary line counts the checks: "N passed", "N to look at" (`warn`) and, when any fail, "N to fix" (`fail`), each with its own shaped icon.
+- **Needs attention** lists failing checks first, then warnings, each in doctor order: the title, the summary and prose fix, the engineered fix button when the check has one (see below), and the same fix as a terminal command (for example `yantra browser check` or `yantra secret set tavily.api_key`). A check with no engineered fix gets no button.
+- **Passed** is a compact list of each passing check's title and summary.
+- Three panels follow: the app host's environment, leftover browsers, and the provider smoke test (below). **Browser and search details** expands the **Browser provenance** (selection, compatibility, managed build, superseded-build count and reclaimable bytes) and **Search provenance** blocks, with the platform, Node and protocol versions.
+- When any check fails, **Health** in the Settings menu carries a crimson square ("N to fix").
 - Any check ID the app does not recognize still renders generically using the title and summary from the host payload.
+- `yantra doctor --json` includes each check's structured `details` when the check has any (paths, sources, codes, budget values; never a secret value). The app's engineered fixes match on them.
 
 **Health remediations.** Health maps checks to actions through an engineered catalog (`apps/web/src/surfaces/health/remediations.ts`) rather than guessing from prose hints:
 
 - **One-click command runs:** `browser.compatibility` (`warn` or `fail` when `unverified` or `stale`) offers **Run browser check**, which invokes `browser check` through `command.invoke` and refreshes Health when it finishes.
 - **Guided Settings navigations:**
   - `browser.managed` (absent or invalid managed build) opens **Settings → Browser** with the install dialog (`intent=install`) so you can review and confirm the download.
-  - `search.tavily.api-key` and `search.brave.api-key` (`warn`), and `search.provider` (`warn` when scraping), open **Settings → Credentials** with `tavily.api_key` or `brave.api_key` prefilled.
+  - `search.tavily.api-key` and `search.brave.api-key` (`warn`), and `search.provider` (`warn` when scraping), open **Settings → Credentials** with the side panel on `tavily.api_key` or `brave.api_key` (`?add=<name>`). The scraped-search fix reads **Add a search key** and opens the panel on `tavily.api_key`.
   - `agent.budgets` (`fail` from `profile.yaml` preferences) opens **Settings → Preferences** focused on the invalid preference key.
   - `config.valid` (`fail`) opens **Settings → Installation** with the raw YAML editor (`mode=raw`).
 - **Prose-only checks (no button):**
@@ -83,7 +87,7 @@ The app's **Health** screen (`/health`) displays the same offline checks as `yan
 **App host environment and possible orphans.** Health also includes two read-only host inspection blocks:
 
 - **App host** (`apps/web/src/surfaces/health/host-environment.tsx`, backed by `read.host_status`) displays when the host captured its environment (relative age and ISO timestamp), the Yantra version, and the host PID, without exposing any environment variable names or values. It also states that runs started from the app use the environment the host started with, and that picking up environment changes requires closing every Yantra window, waiting for the host to exit, and running `yantra ui` again.
-- **Possible orphans** (`apps/web/src/surfaces/health/possible-orphans.tsx`, backed by `read.possible_orphans` and `readPossibleOrphans` in `@yantra/core`) is shown only when retained run-ownership records have an `unknown` process-identity verdict. Each row shows a link to `/runs/<runId>`, PID, executable basename, recorded timestamp, and the notice that Yantra could not confirm the process belongs to the run so it was not stopped. **Check again** re-reads the list; there is no kill or terminate control.
+- **Possible orphans** (`apps/web/src/surfaces/health/possible-orphans.tsx`, backed by `read.possible_orphans` and `readPossibleOrphans` in `@yantra/core`) lists retained run-ownership records with an `unknown` process-identity verdict. With none, a **Leftover browsers** panel reads: None found. Every browser Yantra opened has closed. Each row shows a link to `/runs/<runId>`, PID, executable basename, recorded timestamp, and the notice that Yantra could not confirm the process belongs to the run so it was not stopped. **Check again** re-reads the list; there is no kill or terminate control.
 
 ### Run discovery and inspection
 
