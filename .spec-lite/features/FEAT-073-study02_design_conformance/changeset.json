@@ -592,7 +592,8 @@
     {
       "path": "apps/web/tests/generated/table-model.spec.ts",
       "status": "M",
-      "role": "implement"
+      "role": "implement",
+      "task": "REV-001"
     },
     {
       "path": "apps/web/tests/palette/palette-model.spec.ts",
