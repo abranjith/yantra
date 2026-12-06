@@ -20,12 +20,18 @@ import type { Key, ReactNode } from 'react';
 import { sourceText, valueText, type ComposerField, type OptionValue } from './composer-model.js';
 
 /** The help line under a field: its description and, once known, its effective value. */
-export function FieldHelp({ field }: { readonly field: ComposerField }): ReactNode {
+export function FieldHelp({
+  field,
+  showEffective = true,
+}: {
+  readonly field: ComposerField;
+  readonly showEffective?: boolean;
+}): ReactNode {
   const effective = field.effective;
   return (
     <span className="flex flex-col gap-0.5">
-      <span>{field.help}</span>
-      {effective === null || field.value !== undefined ? null : (
+      {field.help === '' ? null : <span>{field.help}</span>}
+      {!showEffective || effective === null || field.value !== undefined ? null : (
         <span data-part="effective" className="type-engine">
           {valueText(field, effective.value)} · {sourceText(effective.source)}
         </span>
@@ -40,6 +46,8 @@ export interface FieldRendererProps {
   /** Saved template names, for template-ref fields. */
   readonly templates?: readonly string[];
   readonly error?: string;
+  /** False where a source tag says where the value comes from (the Options drawer). */
+  readonly showEffective?: boolean;
 }
 
 function textVoice(kind: InputKind['kind']): 'body' | 'engine' {
@@ -52,9 +60,10 @@ export function FieldRenderer({
   onChange,
   templates = [],
   error,
+  showEffective = true,
 }: FieldRendererProps): ReactNode {
   const input = field.inputKind;
-  const description = <FieldHelp field={field} />;
+  const description = <FieldHelp field={field} showEffective={showEffective} />;
   const invalid = error === undefined ? {} : { isInvalid: true, errorMessage: error };
   const text = typeof field.value === 'string' ? field.value : '';
 

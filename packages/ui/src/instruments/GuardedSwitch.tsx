@@ -1,10 +1,26 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { Icon } from '../icons/Icon.js';
 import { cn } from '../lib/cn.js';
+import { buttonStyles } from '../primitives/Button.js';
 
+/**
+ * GuardedSwitch (FEAT-068; laid out as Interface Study 02 `Inbox` draws it,
+ * FEAT-073 TASK-008): the consent control for an action that is hard or
+ * impossible to undo.
+ *
+ * - **Deny** comes first and decides at once.
+ * - **Hold to confirm** approves only after a press held for
+ *   {@link guardedSwitchHoldMs}; its fill grows while held, and letting go
+ *   early does nothing.
+ * - **Confirm without holding…** (or Enter or Space on the hold button) opens
+ *   an untimed review with Deny focused first, then Approve and Cancel, for
+ *   anyone who cannot or would rather not hold.
+ * - The time left is announced politely and marked `data-volatile`.
+ */
 export interface GuardedSwitchProps {
+  /** The action, for the control's accessible name ("Confirmation: …"). */
   readonly actionLabel: string;
+  /** The sentence under the buttons: what holding does and what Deny-by-default means. */
   readonly consequence?: string;
   readonly deadlineAt: string | null;
   readonly onDecide: (decision: 'granted' | 'denied') => void | Promise<unknown>;
@@ -46,8 +62,11 @@ export function GuardedSwitch({
 
   useEffect(() => () => clearHold(), []);
 
+  const blocked = disabled || pendingResponse || submitting;
+  const expired = remaining === 0;
+
   const decide = (decision: 'granted' | 'denied'): void => {
-    if (disabled || pendingResponse || submitting) return;
+    if (blocked) return;
     setSubmitting(true);
     void Promise.resolve(onDecide(decision)).finally(() => setSubmitting(false));
     setReview(false);
@@ -55,7 +74,7 @@ export function GuardedSwitch({
   };
 
   const startHold = (): void => {
-    if (disabled || pendingResponse || submitting || remaining === 0) return;
+    if (blocked || expired) return;
     setHolding(true);
     timer.current = setTimeout(() => {
       timer.current = null;
@@ -71,78 +90,101 @@ export function GuardedSwitch({
   }
 
   return (
-    <section className="flex flex-col gap-3" aria-label={`Confirmation: ${actionLabel}`}>
-      <p className="text-caption text-ink-2">{actionLabel}</p>
-      <p className="text-caption text-ink-2">{consequence}</p>
-      <p className="text-micro text-ink-3" aria-live="polite">
-        {remaining === null
-          ? 'No time limit while you are here'
-          : remaining === 0
-            ? 'Expired'
-            : `${remaining} seconds remaining`}
-      </p>
+    <div role="group" className="flex flex-col gap-2.5" aria-label={`Confirmation: ${actionLabel}`}>
       {!review ? (
-        <div className="flex gap-2">
-          <button
-            ref={openerRef}
-            type="button"
-            disabled={disabled || pendingResponse || submitting || remaining === 0}
-            className={cn(
-              'relative inline-flex items-center gap-2 overflow-hidden rounded-chip border border-accent px-4 py-2 text-caption text-ink',
-              'focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50',
-            )}
-            onPointerDown={(event) => {
-              if (event.pointerType === 'mouse' || event.pointerType === 'touch') startHold();
-            }}
-            onPointerUp={clearHold}
-            onPointerCancel={clearHold}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                setReview(true);
-              }
-            }}
-            onClick={(event) => {
-              if (event.detail > 0) event.preventDefault();
-            }}
-          >
-            {holding ? <span className="absolute inset-y-0 left-0 w-full bg-accent/30" /> : null}
-            <Icon name="nav.check" size={16} aria-hidden="true" />
-            <span className="relative">Approve</span>
-          </button>
-          <button
-            type="button"
-            disabled={disabled || pendingResponse || submitting}
-            className="rounded-chip border border-rule px-4 py-2 text-caption text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-            onClick={() => decide('denied')}
-          >
-            Deny
-          </button>
-        </div>
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={blocked}
+              className={buttonStyles({ variant: 'secondary' })}
+              onClick={() => decide('denied')}
+            >
+              Deny
+            </button>
+            <button
+              ref={openerRef}
+              type="button"
+              data-part="hold"
+              data-holding={holding ? '' : undefined}
+              disabled={blocked || expired}
+              className={cn(
+                'relative inline-flex h-10 items-center overflow-hidden rounded-control border border-accent px-4 text-caption font-semibold text-accent-ink',
+                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50',
+              )}
+              onPointerDown={(event) => {
+                if (event.pointerType === 'mouse' || event.pointerType === 'touch') startHold();
+              }}
+              onPointerUp={clearHold}
+              onPointerLeave={clearHold}
+              onPointerCancel={clearHold}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setReview(true);
+                }
+              }}
+              onClick={(event) => {
+                if (event.detail > 0) event.preventDefault();
+              }}
+            >
+              <span
+                aria-hidden="true"
+                data-part="hold-fill"
+                className={cn(
+                  'absolute inset-y-0 left-0 bg-accent motion-safe:transition-[width] motion-safe:ease-linear',
+                  holding ? 'w-full' : 'w-0 motion-safe:duration-150',
+                )}
+                style={holding ? { transitionDuration: `${String(HOLD_MS)}ms` } : undefined}
+              />
+              <span className={cn('relative', holding ? 'text-on-accent' : null)}>
+                Hold to confirm
+              </span>
+            </button>
+          </div>
+          <p className="text-caption text-ink-2">{consequence}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={blocked || expired}
+              className="text-caption text-accent-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+              onClick={() => setReview(true)}
+            >
+              Confirm without holding…
+            </button>
+            <p className="text-caption text-ink-3" aria-live="polite" data-volatile="">
+              {remaining === null
+                ? 'No time limit while you are here'
+                : expired
+                  ? 'Expired'
+                  : `${remaining} seconds remaining`}
+            </p>
+          </div>
+        </>
       ) : (
         <div
-          className="flex gap-2 rounded-frame border border-rule p-3"
+          className="flex flex-wrap items-center gap-2 rounded-frame border border-rule p-3"
           role="group"
           aria-label="Review approval"
         >
           <button
             ref={denyRef}
             type="button"
-            className="rounded-chip border border-rule px-4 py-2 text-caption text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            className={buttonStyles({ variant: 'secondary', size: 'sm' })}
             onClick={() => decide('denied')}
           >
             Deny
           </button>
           <button
             type="button"
-            className="rounded-chip border border-accent px-4 py-2 text-caption text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            className={buttonStyles({ variant: 'primary', size: 'sm' })}
             onClick={() => decide('granted')}
           >
             Approve
           </button>
           <button
             type="button"
-            className="text-caption text-ink-3"
+            className={buttonStyles({ variant: 'quiet', size: 'sm' })}
             onClick={() => {
               setReview(false);
               openerRef.current?.focus();
@@ -152,7 +194,7 @@ export function GuardedSwitch({
           </button>
         </div>
       )}
-    </section>
+    </div>
   );
 }
 

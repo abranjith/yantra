@@ -38,7 +38,7 @@ async function open(value: Brief) {
       expires_at: '2026-11-01T00:05:00.000Z',
     }));
   const rendered = await renderAt(`/runs/${briefView(value).run_id}`, rpc);
-  await screen.findByRole('tablist', { name: 'Run views' });
+  await screen.findByRole('navigation', { name: 'Breadcrumb' });
   return rendered;
 }
 
@@ -119,7 +119,7 @@ describe('what the pane says', () => {
     await open(brief());
     await userEvent.click(within(article()).getAllByRole('button', { name: 'Source 2' })[0]!);
 
-    const citedBy = within(pane()).getByRole('region', { name: 'Cited by' });
+    const citedBy = within(pane()).getByRole('region', { name: 'Supports' });
     const claim = within(citedBy).getByRole('button', { name: /^Finding 2:/u });
     await userEvent.click(claim);
 

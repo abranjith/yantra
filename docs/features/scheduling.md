@@ -112,7 +112,10 @@ yantra unschedule <schedule-id> --json
 The table shows each schedule ID, workflow, cron expression, recomputed next
 fire, and last status. JSON output includes the stored schedule fields plus a
 `pendingConfirmation` boolean. `nextFireAt` and other persisted times are
-ISO-8601 strings.
+ISO-8601 strings. Each schedule also carries `upcoming`: its fire times in the
+next seven days, in order, at most 50, worked out in this computer's time zone
+(so a daylight-saving change moves no fire off its local time). A disabled
+schedule has `upcoming: []`. The table does not show `upcoming`.
 
 Removing an unknown ID exits with a validation error. Removing a schedule stops
 future daemon polling for it; it does not delete existing run artifacts or

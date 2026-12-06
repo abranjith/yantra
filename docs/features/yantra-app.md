@@ -14,7 +14,7 @@ uses the same handler and arguments a terminal would. Each command starts at
 most once. A run keeps going and keeps its data if the window, the host or
 both go away.
 
-The window has a top bar with the Yantra wordmark and four destinations:
+The window has a top bar, laid out as Interface Study 02 draws it, with the Yantra wordmark and four destinations:
 **Mission** (the app's start page; see [Mission](app-mission.md)), the
 **Ledger**, the **Library** (Workflows, Templates and Schedules, as tabs) and the
 **Inbox**. After them come **Search or type a command** (the command palette, also
@@ -25,10 +25,15 @@ groups: **Setup** (Installation, Models, Credentials, Browser, Sites, Data),
 banner sits under the bar. The app is arranged by how it is used rather than
 by the command tree; every command is still reachable from a page or the
 palette. While any Inbox item is open, on whatever
-page you are, the **Inbox** link carries a badge with the open count (its
+page you are, the **Inbox** link carries a Rani badge with the open count (its
 accessible name reads, for example, "Inbox 2 items need you"), and the status
-mark turns Rani, named "Yantra status: 2 items need you". With nothing open,
-the badge is gone and the mark shows its usual state. Its run screens are the **Ledger**
+mark and its word ("Needs you") turn Rani; the mark is named "Yantra status: 2
+items need you". With nothing open, the badge is gone and the mark shows its
+usual state. The link of the open page is marked with an Ion underline and a
+heavier weight; on a page inside a section (a run under the Ledger, a Library
+tab, a Settings page) the section's link keeps that mark. Library pages share
+one heading, **Library**, above their tabs. A run that ended in a handoff is
+drawn in Rani, like everything else that needs you. Its run screens are the **Ledger**
 (every run), the **Run result** of one run, its **Audit**, and bounded
 **file viewers**. These screens only read: they show any run Yantra recorded,
 whether it came from the terminal, the scheduler daemon or the app. The queue,
@@ -36,12 +41,47 @@ run-following and attendance behavior described below belongs to the host.
 
 ### Inbox and consent
 
-The Inbox combines live and parked consent requests with handoff, missing-input,
-and expired items. A consent card shows the action, host, consequence, and
-authoritative deadline. Pointer approval requires a short hold; keyboard and
-assistive approval opens an untimed review with **Deny** focused by default.
-Answers are relayed through the authenticated host and recorded as `user_app`.
-Pending consent items cannot be dismissed; informational handoffs can be.
+The Inbox (`/inbox`) holds the decisions only you can make, laid out as
+Interface Study 02 draws it, in three sections:
+
+- **Needs you now**: consents a live run is waiting on. The card is framed in
+  Rani and shows the question, an Action / Site / Effect / Amount list, the
+  run, "waiting N min · answer by HH:MM", and what happens if nobody answers:
+  "Deny is the default: if nobody answers by HH:MM, the run stops as a handoff
+  and nothing happens."
+- **Waiting for you**:
+  - a paused run's consent (**Paused schedule**): the question, the step and
+    its effect, and "Approving resumes the run without a model, for this exact
+    step only. If the step has changed, it stops again.";
+  - **Settings changed**: a queued run whose settings changed before it
+    started, with a Setting / When you submitted / Now table of only the
+    settings that differ, and **Start with current settings**, **Start with
+    the settings I submitted** (not offered when a file it uses changed) and
+    **Discard**;
+  - **Missing information**: one field per missing item and **Run again with
+    these**, which starts the run again with your answers added to the goal as
+    plain text ("Label: answer" lines). Never put a password there;
+  - **Handoff**: what stopped the run, "Safest next step: …", **Open result**,
+    and **Resume** when the run can resume;
+  - **Unclear start**: a queued run that may or may not have started before
+    the app stopped, with **Start anyway** (it may repeat what it did) or
+    **Discard**.
+- **Earlier**: decided and expired consents as one line each: Approved,
+  Denied or Timed out, the question and run, and the day.
+
+Each card's label has a Rani square and the kind in words. The badge, the
+status mark and the count beside the title ("3 waiting") count Now plus
+Waiting; Earlier is not counted.
+
+**Which approve control.** It follows what approving would do. A step that is
+irreversible, hard to undo, or of unknown consequence takes **Hold to
+confirm**: press and hold for about a second (letting go early does nothing),
+or choose **Confirm without holding…** (also Enter or Space on the hold
+button), which opens an untimed review with **Deny** focused first. A
+reversible step takes a plain **Approve** (**Approve and resume** for a paused
+run). **Deny** always decides at once. The rule is the same for a live run and
+a paused one. Answers are relayed through the authenticated host and recorded
+as `user_app`. Pending consents cannot be dismissed; a handoff can be.
 
 **Who decides.** An answer from the Inbox or the cockpit goes to the run's own
 worker whenever that run may still be running, the same path
@@ -173,8 +213,10 @@ and logs that once.
 ### Lists every run in the Ledger
 
 The **Ledger** (`/runs`, **Ledger** in the top bar) lists every run Yantra has
-recorded. It reads runs through the same function as `yantra list`, after the
-same reconciliation, so a run's words match what `yantra list` prints.
+recorded, laid out as Interface Study 02 draws it: "Every run, newest first.
+Select one to see what it found." It reads runs through the same function as
+`yantra list`, after the same reconciliation, so a run's words match what
+`yantra list` prints.
 
 - **In progress** lists runs that have not ended. It is never paged. Each run
   shows its mode, its goal (a link to the run), what it is doing in words
@@ -186,12 +228,28 @@ same reconciliation, so a run's words match what `yantra list` prints.
   that opens the Inbox; any other has **Open**. The region reads "No runs in
   progress." when it is empty.
 - **History** is a table of runs that ended, newest first, with the columns
-  Outcome, Goal, Mode, Started, Duration, Cost and Actions. The goal sits over
-  the run ID; a workflow run's goal is the workflow's name. Started reads the
-  way you would say it ("Today, 9:42 PM", "Yesterday, 4:30 PM", "Nov 20,
-  11:22 AM"), with the full time on hover. **Open**, or selecting the row,
-  opens the Run result; the **⋯** menu offers **Run again…**. The table grows
-  with its rows up to ten, then scrolls, loading 50 runs at a time.
+  Outcome, Goal, Mode, Started, Took and Cost, grouped under day headings:
+  **Today**, **Yesterday**, **Earlier this week** (the rest of the same week,
+  Monday first), then each date ("Nov 20"). A group that continues onto the
+  next page of 50 keeps one heading. The goal sits over the run ID; a workflow
+  run's goal is the workflow's name, in mono. Started reads the way you would
+  say it ("Today, 9:42 PM"), with the full time on hover. The table grows with
+  its rows up to ten, then scrolls.
+- **Selecting a run** (click, or Enter or Space on the focused row) marks the
+  row with an Ion bar and shows what it found in the pane beside the table
+  (under it on a narrow window); it does not leave the Ledger. The selection is
+  kept in the URL as `?selected=<run id>`, so a reload or a shared link shows
+  the same run. Nothing is selected at first, and the pane says "Select a run
+  to see what it found." A double click, or **Open result** in the pane, opens
+  the Run result.
+- **The preview pane** shows the run's outcome and mode, its goal, up to six of
+  its conditions or requirements with their status words (Verified,
+  Unverified, Not met, Met), then "+N more", its files (Brief, report.md, the
+  number of captures), **Open result**, **Audit** and **Run again**, or
+  **Resume** when the run can resume, and the command `yantra show <run id>`.
+  A run without a document shows why it ended and whether it saved outputs. If
+  the run cannot be read, the pane says "Couldn't read this run." with
+  **Retry**.
 - **The Outcome column** says the outcome in one word: Fulfilled, Partial,
   Handoff, Failed or Aborted. A run that recorded no outcome shows its status
   word instead (for example Succeeded). Interrupted appears as a separate
@@ -201,15 +259,21 @@ same reconciliation, so a run's words match what `yantra list` prints.
 
 **Filters.** You can narrow History by:
 
-| Filter  | Choices                                                                                            |
-| ------- | -------------------------------------------------------------------------------------------------- |
-| Outcome | Any of the chips Fulfilled, Partial, Handoff, Failed, Aborted and Not recorded (older runs)        |
-| Mode    | **Any mode**, or one of Ask, Research, Do, Run                                                     |
-| From/To | Calendar days, inclusive, in your time zone                                                        |
-| Search  | Text found in the run's goal or workflow name, or in its run ID (any case, at most 200 characters) |
+| Filter  | Choices                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------ |
+| Outcome | Toggle chips Fulfilled, Partial, Handoff, Failed, Aborted and Not recorded (older runs), all on at first     |
+| Mode    | **Any mode**, or one of Ask, Research, Do, Run                                                               |
+| When    | **Any time**, **Today**, **This week** or **This month** ("These dates" for a link that sets other days)     |
+| Search  | "Search goals and workflows": text in the run's goal or workflow name, or its run ID (any case, ≤ 200 chars) |
 
-The filters are kept in the page's URL as `outcome` (comma-separated), `mode`,
-`since`, `until` and `q`. They are written a quarter of a second after you
+Each outcome chip has a dot whose shape differs (circle, half circle, diamond,
+square, ring, dash) as well as its color, and says whether it is on. Turning
+one off hides those runs; the last chip on cannot be turned off. Beside the
+filters, a count reads, for example, "11 runs this week" ("50+ runs" when more
+are still to load).
+
+The filters are kept in the page's URL as `outcome` (the outcomes included,
+comma-separated; absent when all are on), `mode`, `since`, `until` and `q`. They are written a quarter of a second after you
 stop changing them. Reloading the window, or going back and forward, keeps
 them. An unrecognized value is dropped rather than shown as an error. With
 filters set and no match, History reads "No runs match these filters."
@@ -225,24 +289,146 @@ from files only. Run `yantra doctor` to rebuild the index." Each page then
 reads at most 2,000 run directories. When it stops there, the Ledger says
 "Showing the newest runs; refine filters to search further."
 
+### Lists saved workflows in the Library
+
+**Library › Workflows** (`/workflows`) shows one card per saved workflow,
+newest saved first. A line above the cards says what a workflow is. Beside it,
+**Save one from a run** opens the Ledger filtered to fulfilled Do runs, and
+**Find a workflow** narrows the cards by name or description, in any case.
+
+Each card shows:
+
+| Part     | What it shows                                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Name     | The workflow's name, in the engine voice, and its description when it has one                                                                                      |
+| Asks for | The params it declares, in order, or "Nothing"                                                                                                                     |
+| Last run | The newest run of this workflow: its outcome, as a shaped dot and a word, and when it started. "Never run" with the day it was saved otherwise                     |
+| Schedule | Its schedule in words (for example "Daily at 08:00" or "Monthly on the 25th, 09:00"), then the next fire, "waiting for you" or "paused". "Not scheduled" otherwise |
+| Steps    | How many steps it has                                                                                                                                              |
+
+The schedule reads in 24-hour time. Expressions other than every N minutes or
+hours, daily, weekdays, weekly on given days and monthly on a given day read
+"Custom schedule"; **Library › Schedules** lists the exact expression.
+
+The actions on each card:
+
+- **Run** opens Mission in Run mode with this workflow chosen. Hovering or
+  focusing it shows the command, such as `yantra run monthly-bills -p
+month=2026-11 -p account=checking`. The params shown are the workflow's
+  schedule's when it has one; otherwise the command is bare.
+- **Schedule** (or **Edit schedule** for a scheduled workflow) opens the
+  `yantra schedule` form with the workflow's name, and its current cron
+  expression, filled in. Submitting it registers a schedule.
+- **View steps** shows the workflow as `yantra show <name>` prints it.
+
+From the command palette, "Check a workflow file" (`yantra lint`) opens on
+this page.
+
+### Previews report templates in the Library
+
+**Library › Templates** (`/templates`) lists the saved report templates
+(`yantra template list`) beside a preview of the selected one (`yantra
+template show <name>`). Each template in the list shows its name, description,
+tags and the day it was last edited. Choosing one puts its name in the URL as
+`?selected=`, so reloading keeps it; with none named, the first is selected.
+
+The preview shows the template's name and file path, then one of two views:
+
+- **Outline** (the default): the whole-document guidance, then each slot with
+  its heading path, its kind, its limits in words and its guidance. For
+  example, `max_words=60` reads "Up to 60 words", `min=3, max=8` on a table
+  reads "3 to 8 rows" after its columns, and the sources slot reads "Added by
+  Yantra from the run’s evidence". A slot with no limits reads "Written by
+  the model"; a slot under no heading is named by its key ("Title").
+- **File**: the Markdown, exactly as saved.
+
+A list slot with no maximum gets an amber note naming it ("“What changed” has
+no upper limit."), because a long list can crowd out the rest of the
+document. The page works this out from the slot's limits; `yantra template
+lint` does not report it.
+
+The actions under the preview:
+
+- **Use in a run** opens Mission in Ask with this template set in the Options
+  drawer (`/mission?template=<name>`, which also takes `mode=research` or
+  `mode=do`).
+- **Check it** runs `yantra template lint <name>` and shows the result under
+  the buttons: "No problems found." or what is wrong.
+- **Copy path** copies the template file's path.
+- **Remove** opens the `yantra template remove` form, which asks before it
+  deletes.
+- The command `yantra template show <name>`, with **Copy**.
+
+Above the list, **Add a template file** opens the `yantra template save` form
+and **New template** the `yantra template new` form. From the command palette,
+"Check a template" opens the `yantra template lint` form on this page.
+
+### Shows the week's schedules in the Library
+
+**Library › Schedules** (`/schedules`) shows the scheduler, the week ahead and
+every schedule. **Schedule a workflow** opens the `yantra schedule` form.
+
+**The scheduler.** A line under the intro reads "The scheduler is running"
+(from `yantra daemon status`) or, in amber, "The scheduler is not running"
+with **Start**, which opens the `yantra daemon start` form. **Settings ›
+Daemon** links to the scheduler's own page.
+
+**Next 7 days.** One column per day, today first and tinted, in your time
+zone. Each column lists the fires that land on it, with their time and
+workflow:
+
+| Mark          | Meaning                                                                              |
+| ------------- | ------------------------------------------------------------------------------------ |
+| Filled circle | **Ran**: today's fire has happened                                                   |
+| Square        | **Waiting for you**: today's fire is paused on a confirmation; it links to the Inbox |
+| Ring          | **Coming up**: a fire from `upcoming` in `yantra schedules --json`                   |
+
+A legend under the strip repeats these.
+
+**All schedules.** Each row shows the workflow and its schedule in words with
+the cron expression, its inputs (`k=v`, or "none"), where alerts go (Desktop,
+Write to a file, None), the last run (its outcome and when, "Waiting for you"
+with **Answer in Inbox**, or "Not run yet") and the next fire ("Paused" for a
+disabled schedule). The actions:
+
+- **Run now** starts `yantra run <workflow>` with the schedule's inputs and
+  opens it on Mission.
+- **Edit** opens the `yantra schedule` form filled in from the schedule.
+  Submitting it registers the schedule again with your changes.
+- **Unschedule** opens the `yantra unschedule` form, which asks before it
+  removes the schedule.
+
+Hovering over a row, or moving focus into it, shows the command that would
+register it again, such as `yantra schedule renew-library-books --cron
+"30 7 * * 1" -p days=7 --notify file`.
+
 ### Shows each run's result
 
-Selecting a run opens its **Run result** (`/runs/<run-id>`), the app's form of
-`yantra open <run-id>`. The header shows:
+**Open result** in the Ledger opens a run's **Run result** (`/runs/<run-id>`),
+the app's form of `yantra open <run-id>`, laid out as Interface Study 02 draws
+it. The header shows:
 
-- the title: the Brief's or document's title, else the run's goal, else the
-  workflow name, else the run ID;
-- the outcome badge, as in the Ledger, or the live state of a run that has not
-  ended;
-- the mode, start and end times, and duration;
-- the run ID, and its terminal twin `yantra open <run-id>` labelled
-  **In a terminal**, with a copy button.
+- a breadcrumb, **Ledger › <run-id>**, back to the Ledger;
+- the outcome in one word ("Fulfilled"), or the live state of a run that has
+  not ended, the mode, and one line of when it started, how long it took and
+  what it cost;
+- the title as the page heading: the Brief's or document's title, else the
+  run's goal, else the workflow name, else the run ID;
+- the actions **Run again…** (with **Resume** when the run can resume, and
+  **Edit before running**), **Audit**, **Open as a page** (downloads
+  `brief.html`, shown only when the run wrote one) and **Show in folder**
+  (shows the command `yantra open <run-id> --artifact dir`; the app does not
+  open folders itself);
+- the terminal twin `yantra show <run-id>`, with a copy button.
 
 A run whose manifest says it is running but whose owner cannot be verified
 also shows "Status unknown — the owner of this run can’t be verified." A run
 that is still going refreshes when it changes.
 
-The page has three tabs: **Result**, **Audit** and **Files**.
+There are no tabs. The document sits on a card at reading width, with the
+**Evidence** column beside it (it stays in view as you scroll on a wide
+window, and sits under the document on a narrow one). **Files in this run**,
+collapsed under the document, lists the run's files.
 
 **What the page reads.** Everything comes from the run's directory, and each
 file is read on its own:
@@ -250,7 +436,7 @@ file is read on its own:
 | File                                            | Used for                                                                                              |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `manifest.json`                                 | Mode, title, times, status, outcome, how the run stopped and whether it was interrupted               |
-| `brief.json`, else `document.json`              | The Brief or templated document. With neither, the Result tab shows the no-document result            |
+| `brief.json`, else `document.json`              | The Brief or templated document. With neither, the page shows the no-document result                  |
 | `outputs.json`                                  | A workflow run's outputs                                                                              |
 | `run-health.json`                               | The run health counts                                                                                 |
 | `report.md`                                     | Loaded only when shown                                                                                |
@@ -315,9 +501,20 @@ through the host's signed URLs.
 
 Every source citation `[n]` and every action citation `A<n>` in a Brief is a
 button. Its tooltip previews the host and title, or the action kind and label.
-Pressing it opens the **Evidence** pane beside the document and moves focus to
-the pane's heading. The pane shows one item at a time. Escape or **Close**
-returns focus to the chip you pressed.
+The **Evidence** column says "Select any number in the Brief to see what
+supports it." and opens on the document's first citation (the first
+condition's, else the overview's, the findings', the sections', then the
+comparison's), without moving focus. Pressing a citation shows its evidence
+instead and moves focus to the pane's heading; on a narrow window the column
+scrolls into view. The pane shows one item at a time. Escape or **Close**
+returns focus to the chip you pressed. A document that cites nothing has no
+Evidence column.
+
+The conditions table is captioned **Your conditions**. Each row of
+**Sources** is a button too: pressing its number shows that source's
+evidence, and the row stays highlighted while it is shown. **Also consulted**
+is collapsed under one line, for example "Also consulted · 8 pages that were
+read but not cited".
 
 - **A source** (`Source 3`) shows its title, host, URL, final URL when it
   differs, fetch and publish times, and whether it was cited or only
@@ -332,7 +529,7 @@ returns focus to the chip you pressed.
   field, or a stored secret) shows a fixed mask, `••••••••`, with
   "Protected — <reason>" and the readback verdict. The mask is the same for
   every value, so it reveals neither the value nor its length.
-- **Cited by** lists every finding, section, comparison row and condition that
+- **Supports** lists every finding, section, comparison row and condition that
   cites the item. Each entry scrolls to that claim and focuses it.
 
 A `[n]` that names no source of the Brief stays plain text. An `A<n>` that the
@@ -342,7 +539,7 @@ document, only source citations are chips.
 
 ### Runs without a Brief
 
-A run that saved no Brief or document still gets a complete Result tab. This
+A run that saved no Brief or document still gets a complete Run result. This
 covers a workflow without synthesis, a run that failed before its Brief, and
 interrupted or older runs. Every region shows a value or says plainly that
 nothing was recorded:
@@ -365,17 +562,17 @@ nothing was recorded:
 6. **report.md**: the report, rendered safely. Over 512 KiB, only the first
    512 KiB is shown, cut at the end of a line, under "Showing the first part
    of report.md; the whole file is `<size>`." with **Show in folder**.
-7. **Files**: the run's file list, as on the Files tab.
+7. **Files**: the run's file list, as under **Files in this run**.
 
 ### Files and viewers
 
-The **Files** tab lists every file of the run the app may show, with its size
-and an action:
+**Files in this run** lists every file of the run the app may show, with its
+size and an action:
 
 - **View** opens the file in its viewer (`/runs/<run-id>/artifacts/<path>`).
 - **Download** saves an HTML file (`brief.html`, `document.html`). HTML is
   never opened in the app.
-- `brief.json` and `document.json` read "Shown on the Result tab".
+- `brief.json` and `document.json` read "Shown on this page".
 
 Files the app never serves are not listed at all (see
 [Privacy and security](#privacy-and-security)). The list walks the run
@@ -386,7 +583,7 @@ the first 2,000 files are listed."
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | JSONL    | `events.jsonl`, `run-events.jsonl`, `runtime.jsonl`, `tool-calls.jsonl`, `confirmations.jsonl`, `secrets.jsonl` (key names only), `interventions.jsonl`, `agent.jsonl`, `agent/*.jsonl` | Any length, in windows of 200 lines as you scroll                                                                                                                 |
 | JSON     | `outputs.json`, `manifest.json`, `usage.json`, `run-health.json`, `contract.json`, `trace.json`, `schedule.json`, `execution-receipt.json`                                              | A collapsible tree. Strings over 2 KiB are folded behind **Show all**; at most 500 entries per level. A file that is not valid JSON is shown as text, with a note |
-| Markdown | `report.md`, `brief.md`, `document.md`                                                                                                                                                  | Rendered safely, as on the Result tab                                                                                                                             |
+| Markdown | `report.md`, `brief.md`, `document.md`                                                                                                                                                  | Rendered safely, as on the Run result                                                                                                                             |
 | Text     | `captures/cap-*.txt`                                                                                                                                                                    | Plain, escaped text                                                                                                                                               |
 | Image    | `screenshots/*.png`, `captures/*.png`                                                                                                                                                   | Fitted to the page, or at **Natural size**                                                                                                                        |
 
@@ -415,7 +612,9 @@ app does not run it for you yet.
 
 ### Audits a run
 
-The **Audit** tab (also `/runs/<run-id>/audit`) tells the same story as
+**Audit** (`/runs/<run-id>/audit`), under the same header with the
+breadcrumb **Ledger › <run-id> › Audit** and **Result** to go back, tells the
+same story as
 `yantra audit <run-id>`, from the same builder, with tool calls and captures
 loaded 500 rows at a time. Secret lookups show key names only. See
 [Diagnostics and Audit](diagnostics-and-audit.md) for what it contains.
@@ -442,9 +641,9 @@ you see this instead:
 | What                                                | Limit                      | Over the limit                                                                                                      |
 | --------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `brief.json`, `document.json`                       | 512 KiB                    | The too-large state, with **Show in folder**                                                                        |
-| `outputs.json` on the Result tab                    | 256 KiB                    | The too-large state, with **Show in folder**                                                                        |
+| `outputs.json` on the Run result                    | 256 KiB                    | The too-large state, with **Show in folder**                                                                        |
 | The whole Run result                                | 768 KiB                    | The document, then the outputs, show the too-large state; as a last resort the file list stops at 200 files         |
-| `report.md` on the Result tab                       | 512 KiB                    | The first 512 KiB, cut at a line, with a banner and **Show in folder**                                              |
+| `report.md` on the Run result                       | 512 KiB                    | The first 512 KiB, cut at a line, with a banner and **Show in folder**                                              |
 | `report.md` in the viewer                           | 512 KiB                    | `report.md is too large to open here (<size>).` with **Show in folder**                                             |
 | `brief.md`, `document.md`, JSON files, capture text | 2 MiB                      | `<file> is too large to open here (<size>).` with **Show in folder**                                                |
 | Images                                              | 20 MiB                     | `<file> is too large to show here (<size>).` with **Show in folder**; in the capture gallery, a placeholder instead |
@@ -486,6 +685,39 @@ where to go instead:
 | Commands that use an app adapter (`init`, `config edit`, `open`, `daemon start`/`stop`) | Routed to their dedicated app adapter (`init` → **Onboarding** `/onboarding`, `config edit` → **Settings → Installation**, `open` → run result view, `daemon start`/`stop` → **Daemon**).                                                                                                 |
 | Terminal-only commands (`ui`, `config data-dir`)                                        | Run `yantra <command>` in a terminal.                                                                                                                                                                                                                                                     |
 
+### Sets preferences in Settings
+
+**Settings › Preferences** (`/settings/preferences`) shows every preference
+`yantra prefs` knows, in sections: Appearance, Results, Agent, Privacy, Region
+and Personalization. Each row has a plain label, one sentence of help, where
+its value came from, and a control:
+
+| Kind of value                  | Control                                                             |
+| ------------------------------ | ------------------------------------------------------------------- |
+| A choice of up to four         | Joined buttons (for example Theme: System, Light, Dark)             |
+| A choice of more than four     | A menu (Search with)                                                |
+| On or off                      | A switch                                                            |
+| A time limit, a number or text | A field with an example; it saves on Enter or when you leave it     |
+| A list                         | Chips you can remove, and a field that adds comma-separated entries |
+
+A value that can be empty (Thinking, City, Region) also has **Clear**.
+
+Under each label the source reads "Default" (the built-in value), "Set by
+you", or "Learned from your runs". A change saves at once through `yantra
+prefs set <key> <value>`: the row says "Saving…", then shows the saved value.
+If `prefs set` refuses the value, for example a time limit it cannot read, the
+old value comes back and the command's message shows under the row. Theme and
+panel changes apply to the window straight away.
+
+Hovering over a row, or moving focus into it, shows the same change as a
+command, such as `yantra prefs set defaults.length long`.
+
+The two Privacy rows say what they share: your city only when a goal needs it
+and you allow it, and, for screenshots, that raw, unmasked page screenshots go
+to your model provider. The model and its provider are set in Settings ›
+Models, not here. **Other preference actions** opens the `yantra prefs` form
+(get, list, approve), and `?focus=<key>` highlights one row.
+
 ### Manages credentials write-only in Settings
 
 **Settings → Credentials** (`/settings/credentials`) manages OS keychain
@@ -494,16 +726,24 @@ secret value never enters `command.invoke` or any worker's `argv`.
 
 - **Names and references only.** `secret.list` returns each key's name, its
   resolution source (`keychain`, `env`, or `absent`), and any `model` or
-  `search` configuration entries that reference it (`${secret:<key>}` or
-  `${env:<name>}` alongside the fixed `ProtectedValue` mask). Stored values can
-  never be viewed in the app.
-- **Write-only set and replace.** **Set credential** (or **Set** / **Replace**
-  on a row) opens a dialog with a key field (validated against the
-  `${secret:<key>}` grammar) and a write-only `SecretField` (`type="password"`,
-  `autoComplete="off"`, `spellCheck={false}`, no reveal toggle). The field holds
-  its value in an uncontrolled DOM ref rather than React state, reads and clears
-  the input synchronously on submit, and notes: "Stored values can't be viewed
-  — set a new one to replace it." Values must be non-empty and at most 8 KiB,
+  `search` configuration entries that reference it. Each credential is a row:
+  its name, what it is for ("Tavily search", "Your model provider (<id>) · used
+  by Ask, Research and Do", or "Your own"), then **Protected** when the
+  keychain holds a value, the environment variable it comes from, or a dashed
+  **Not saved** for a name the configuration refers to with no value. Stored
+  values can never be viewed in the app.
+- **Write-only set and replace.** **Add a credential**, or **Add** / **Replace**
+  on a row, opens a side panel beside the list (`?add=<name>` opens it on that
+  name; Health links here). It has a **Name** field (filled in and read-only
+  when opened from a row; validated against the `${secret:<key>}` grammar), a
+  write-only **Value** `SecretField` (`type="password"`, `autoComplete="off"`,
+  `spellCheck={false}`, no reveal toggle) with "Goes straight to your keychain.
+  It is never written to a file, a log or a command line.", the reference line
+  ("Goals and workflows refer to it as `${secret:<name>}`"), **Save** and
+  **Cancel**, and the twin `yantra secret set <name>` with "The terminal asks
+  for the value; it is never typed as part of the command." The field holds
+  its value in an uncontrolled DOM ref rather than React state and reads and
+  clears it synchronously on Save. Values must be non-empty and at most 8 KiB,
   and the mutation clears its cache immediately (`gcTime: 0`, value excluded
   from `mutationKey`, immediate reset).
 - **Removal confirmation.** **Remove** (enabled when the keychain is
@@ -514,8 +754,8 @@ secret value never enters `command.invoke` or any worker's `argv`.
 - **Unavailable remedy.** When the OS keychain is unavailable, an alert banner
   shows the platform-specific remedy (install `libsecret` and start a Secret
   Service on Linux, unlock the login keychain on macOS, or enable Windows
-  Credential Manager, or use a `${env:NAME}` reference), and **Set credential**,
-  **Set**/**Replace**, and **Remove** are disabled.
+  Credential Manager, or use a `${env:NAME}` reference), and **Add a
+  credential**, **Add**/**Replace**, and **Remove** are disabled.
 - **No values in responses or logs.** `secret.set` returns only
   `{status: "set", key}` and `secret.rm` returns
   `{status: "removed" | "absent", key}`. JSON-RPC errors include only
@@ -767,9 +1007,9 @@ filters.
 ### Manage credentials
 
 1. Open **Settings → Credentials** (`/settings/credentials`, or
-   `/settings/credentials?key=<key>` to prefill the key).
-2. Choose **Set credential** (or **Set** / **Replace** on an existing row),
-   enter the key and secret value, and choose **Store credential**.
+   `/settings/credentials?add=<name>` to open the panel on that name).
+2. Choose **Add a credential** (or **Add** / **Replace** on a row), enter the
+   name and value in the side panel, and choose **Save**.
 3. Choose **Remove** on a `keychain`-backed row to delete it; if configuration
    entries reference it, check the confirmation box first.
 

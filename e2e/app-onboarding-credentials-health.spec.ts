@@ -459,26 +459,27 @@ describe('@no-llm App Onboarding, Health & Credentials end-to-end (FEAT-071 TASK
         expect(credPageText).not.toContain(canary);
       }
 
-      // Set a new canary credential via Set credential dialog.
-      await clickButtonByText(page, 'Set credential');
-      await page.waitForSelector('input[type="password"]', { timeout: 10_000 });
+      // Save a new canary credential through the side panel.
+      await clickButtonByText(page, 'Add a credential');
+      await page.waitForSelector('[data-part="credential-panel"] input[type="password"]', {
+        timeout: 10_000,
+      });
       await page.evaluate(() => {
-        const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="text"]')];
-        const keyInput = inputs.at(-1);
-        if (!keyInput) throw new Error('Key input not found');
+        const keyInput = document.querySelector<HTMLInputElement>(
+          '[data-part="credential-panel"] input:not([type="password"])',
+        );
+        if (!keyInput) throw new Error('Name input not found');
         keyInput.focus();
       });
       await page.keyboard.type('custom.test_key');
       await typeIntoPasswordField(page, CANARY_CREDENTIAL);
-      await clickButtonByText(page, 'Store credential');
-      await page.waitForFunction(
-        () => document.body.textContent?.includes('custom.test_key') ?? false,
-        { timeout: 15_000 },
-      );
+      await clickButtonByText(page, 'Save');
+      // The row, not the panel (which shows the name as it is typed).
+      await page.waitForSelector('[data-credential="custom.test_key"]', { timeout: 15_000 });
 
       // Remove custom.test_key (unreferenced -> single confirm).
       await page.evaluate(() => {
-        const rows = [...document.querySelectorAll('tr')];
+        const rows = [...document.querySelectorAll('[data-credential]')];
         const row = rows.find((r) => (r.textContent ?? '').includes('custom.test_key'));
         const btn = [...(row?.querySelectorAll('button') ?? [])].find(
           (b) => (b.textContent ?? '').trim() === 'Remove',
@@ -495,7 +496,7 @@ describe('@no-llm App Onboarding, Health & Credentials end-to-end (FEAT-071 TASK
 
       // Remove anthropic.api_key (referenced -> requires explicit confirmation checkbox).
       await page.evaluate(() => {
-        const rows = [...document.querySelectorAll('tr')];
+        const rows = [...document.querySelectorAll('[data-credential]')];
         const row = rows.find((r) => (r.textContent ?? '').includes('anthropic.api_key'));
         const btn = [...(row?.querySelectorAll('button') ?? [])].find(
           (b) => (b.textContent ?? '').trim() === 'Remove',
@@ -514,7 +515,7 @@ describe('@no-llm App Onboarding, Health & Credentials end-to-end (FEAT-071 TASK
       await page.goto(`http://127.0.0.1:${String(host.port)}/health`, {
         waitUntil: 'networkidle2',
       });
-      await page.waitForSelector('[data-testid="health-checks"] > *', { timeout: 15_000 });
+      await page.waitForSelector('[data-check]', { timeout: 15_000 });
       expect(await runAxe(page, 'main')).toEqual([]);
 
       const doctorCli = spawnSync(process.execPath, [BIN, 'doctor', '--json'], {
@@ -524,13 +525,13 @@ describe('@no-llm App Onboarding, Health & Credentials end-to-end (FEAT-071 TASK
       expect(doctorCli.status).toBe(0);
       const doctorJson = JSON.parse(doctorCli.stdout) as { checks: unknown[] };
       const renderedCheckCount = await page.evaluate(
-        () => document.querySelectorAll('[data-testid="health-checks"] > *').length,
+        () => document.querySelectorAll('[data-check]').length,
       );
       expect(renderedCheckCount).toBe(doctorJson.checks.length);
 
       // Remove tavily.api_key so Health offers the search-key remediation, then click it.
       await keychain.delete('yantra', 'tavily.api_key');
-      await clickButtonByText(page, 'Re-run checks');
+      await clickButtonByText(page, 'Check again');
       await page.waitForFunction(
         () => document.body.textContent?.includes('Add Tavily key') ?? false,
         { timeout: 15_000 },
@@ -539,6 +540,14 @@ describe('@no-llm App Onboarding, Health & Credentials end-to-end (FEAT-071 TASK
       await page.waitForFunction(() => window.location.pathname === '/settings/credentials', {
         timeout: 10_000,
       });
+      // The panel opens on the key the check names (`?add=`), its name read-only.
+      await page.waitForFunction(
+        () =>
+          document.querySelector<HTMLInputElement>(
+            '[data-part="credential-panel"] input:not([type="password"])',
+          )?.value === 'tavily.api_key',
+        { timeout: 10_000 },
+      );
 
       // Configure ollama pointing to our local fake provider, reload /health, and run smoke test.
       writeFileSync(
@@ -556,7 +565,7 @@ describe('@no-llm App Onboarding, Health & Credentials end-to-end (FEAT-071 TASK
       await page.goto(`http://127.0.0.1:${String(host.port)}/health`, {
         waitUntil: 'networkidle2',
       });
-      await page.waitForSelector('[data-testid="health-checks"] > *', { timeout: 15_000 });
+      await page.waitForSelector('[data-check]', { timeout: 15_000 });
 
       await clickButtonByText(page, 'Run smoke test');
       await page.waitForFunction(

@@ -237,7 +237,8 @@ export async function startHostRuntime(deps: HostRuntimeDeps): Promise<RunningHo
       logger,
     });
     attendance.register(methods);
-    registerInbox(methods);
+    // FEAT-073: queued items needing review or a duplicate-risk start wait in the Inbox too.
+    registerInbox(methods, { invocations: () => store.list() });
     const keychainArg = deps.keychain;
     registerCredentials(methods, {
       env: { ...(deps.env ?? {}) },

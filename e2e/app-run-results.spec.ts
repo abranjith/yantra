@@ -14,21 +14,14 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { mkdir, open, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { resetPathCache, runsRoot } from '@yantra/core';
-import {
-  UiOpenResult,
-  type AuditPage,
-  type JsonlWindow,
-  type RunResultView,
-} from '@yantra/protocol';
+import { runsRoot } from '@yantra/core';
+import { type AuditPage, type JsonlWindow, type RunResultView } from '@yantra/protocol';
 import {
   askBriefRun,
-  buildRunDir,
   fixtureBrief,
   fixtureInstant,
   fixtureRunId,
@@ -45,19 +38,31 @@ import {
 } from '@yantra/test-helpers/run-dirs';
 import type { Browser, Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { WebSocket } from 'ws';
 
 import { launchGalleryBrowser } from './drshya/browser.js';
-import { runAxe } from './drshya/capture.js';
+import {
+  CLI_BIN as BIN,
+  appAt as openApp,
+  axeReport,
+  connectRpc,
+  createSandboxHome,
+  seedRun,
+  showTheme,
+  startPrintedHost,
+  type AppHostHandle,
+  type NodeRpc,
+  type SandboxHome,
+  type Watched,
+} from './fixtures/app-home.js';
 
-const BIN = resolve(import.meta.dirname, '..', 'apps', 'cli', 'dist', 'bin.js');
 const GOLDEN_BRIEFS = resolve(import.meta.dirname, 'golden-briefs', 'expected');
 const TIMEOUT = 120_000;
 const CANARY = 'CANARY-7f3a9c1e-never-leaves-the-run';
 
+let sandbox: SandboxHome;
 let home: string;
 let browser: Browser;
-let opened: UiOpenResult;
+let host: AppHostHandle;
 let origin: string;
 let rpc: NodeRpc;
 
@@ -214,7 +219,7 @@ async function seed(): Promise<void> {
     ...PARITY.map((item) => item.spec),
     ...goldenBriefRuns(),
   ]) {
-    await buildRunDir(root, spec);
+    await seedRun(home, spec);
   }
   // A large run: 50,000 tool-call lines, 50,000 events and a 300 MB capture
   // that is never written (a sparse file: only its size is set).
@@ -235,80 +240,6 @@ async function seed(): Promise<void> {
   await handle.close();
 }
 
-// ---------------------------------------------------------------------------
-// A Node RPC client with its own window session
-// ---------------------------------------------------------------------------
-
-interface NodeRpc {
-  call<T>(method: string, params?: Record<string, unknown>): Promise<T>;
-  /** Raw responses, for the canary scan. */
-  readonly received: string[];
-  readonly cookie: string;
-  close(): void;
-}
-
-function launchCode(): string {
-  return new URL(openUrl().url).hash.slice('#code='.length);
-}
-
-async function connectRpc(): Promise<NodeRpc> {
-  const response = await fetch(`${origin}/session`, {
-    method: 'POST',
-    headers: { origin, 'content-type': 'application/json' },
-    body: JSON.stringify({ code: launchCode() }),
-  });
-  const grant = (await response.json()) as { window_capability: string };
-  const cookie = (response.headers.get('set-cookie') ?? '').split(';', 1)[0] ?? '';
-  const socket = new WebSocket(`ws://127.0.0.1:${String(opened.port)}/rpc`, {
-    headers: { cookie, origin },
-  });
-  await new Promise<void>((done, fail) => {
-    socket.once('open', () => done());
-    socket.once('error', fail);
-  });
-  const received: string[] = [];
-  const pending = new Map<
-    number,
-    { resolve: (value: unknown) => void; reject: (error: Error) => void }
-  >();
-  socket.on('message', (data: Buffer) => {
-    const text = data.toString('utf8');
-    received.push(text);
-    const message = JSON.parse(text) as {
-      id?: number;
-      result?: unknown;
-      error?: { data?: { code?: string } };
-    };
-    if (typeof message.id !== 'number') return;
-    const waiter = pending.get(message.id);
-    pending.delete(message.id);
-    if (message.error !== undefined)
-      waiter?.reject(new Error(message.error.data?.code ?? 'rpc_error'));
-    else waiter?.resolve(message.result);
-  });
-  socket.send(
-    JSON.stringify({
-      jsonrpc: '2.0',
-      method: 'auth',
-      params: { window_capability: grant.window_capability },
-    }),
-  );
-  let next = 1;
-  const client: NodeRpc = {
-    received,
-    cookie,
-    call: <T>(method: string, params: Record<string, unknown> = {}) =>
-      new Promise<T>((done, fail) => {
-        const id = next++;
-        pending.set(id, { resolve: (value) => done(value as T), reject: fail });
-        socket.send(JSON.stringify({ jsonrpc: '2.0', method, params, id }));
-      }),
-    close: () => socket.close(),
-  };
-  await client.call('host.hello', { build_id: 'e2e', channel_version: 1 });
-  return client;
-}
-
 async function timed<T>(work: () => Promise<T>): Promise<{ value: T; ms: number }> {
   const started = performance.now();
   const value = await work();
@@ -319,66 +250,15 @@ async function timed<T>(work: () => Promise<T>): Promise<{ value: T; ms: number 
 // Pages
 // ---------------------------------------------------------------------------
 
-function openUrl(): UiOpenResult {
-  return UiOpenResult.parse(
-    JSON.parse(
-      execFileSync(process.execPath, [BIN, 'ui', '--print', '--json'], {
-        env: { ...process.env, YANTRA_HOME: home, LLM_PROVIDER: 'none', YANTRA_UI_ASSETS_DIR: '' },
-        encoding: 'utf8',
-      }),
-    ),
-  );
-}
-
-interface Watched {
-  readonly page: Page;
-  readonly requests: string[];
-  readonly pageErrors: string[];
-}
-
 /** A connected app window, then navigated in-tab to `path` (a full page load). */
-async function appAt(path: string): Promise<Watched> {
-  const page = await browser.newPage();
-  const requests: string[] = [];
-  const pageErrors: string[] = [];
-  page.on('request', (request) => requests.push(request.url()));
-  page.on('pageerror', (error) =>
-    pageErrors.push(error instanceof Error ? error.message : String(error)),
-  );
-  await page.goto(openUrl().url, { waitUntil: 'load' });
-  await page.waitForSelector('[role="status"][data-status="connected"]', { timeout: 20_000 });
-  await page.waitForFunction(() => sessionStorage.getItem('yantra.resume_code') !== null, {
-    timeout: 10_000,
-  });
-  if (path !== '/') {
-    await page.goto(`${origin}${path}`, { waitUntil: 'load' });
-    await page.waitForSelector('[role="status"][data-status="connected"]', { timeout: 20_000 });
-  }
-  return { page, requests, pageErrors };
+function appAt(path: string): Promise<Watched> {
+  return openApp(browser, host, path);
 }
 
 async function axeBothThemes(page: Page): Promise<void> {
-  // Without motion a theme switch is instant: axe must never read a color mid-transition.
-  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate((value) => {
-      document.documentElement.setAttribute('data-theme', value);
-    }, theme);
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-    );
-    const violations = await runAxe(page, 'body');
-    // Name each failing node, so a failure says where it is, not just its generated id.
-    const nodes = await page.evaluate(
-      (targets) =>
-        targets.map((target) => {
-          const node = document.querySelector(target);
-          if (node === null) return target;
-          const style = getComputedStyle(node);
-          return `${node.outerHTML.slice(0, 200)} color=${style.color} background=${style.backgroundColor}`;
-        }),
-      violations.flatMap((violation) => violation.targets),
-    );
+  for (const theme of ['light', 'dark'] as const) {
+    await showTheme(page, theme);
+    const { violations, nodes } = await axeReport(page);
     expect({ path: page.url(), theme, violations, nodes }).toEqual({
       path: page.url(),
       theme,
@@ -389,45 +269,20 @@ async function axeBothThemes(page: Page): Promise<void> {
 }
 
 beforeAll(async () => {
-  if (!existsSync(BIN))
-    throw new Error('Run `pnpm build` first: the e2e suite runs the built CLI.');
-  home = mkdtempSync(join(tmpdir(), 'yantra-e2e-results-'));
-  process.env.YANTRA_HOME = home;
-  resetPathCache();
+  sandbox = createSandboxHome('yantra-e2e-results-');
+  home = sandbox.home;
   await seed();
-  opened = openUrl();
-  origin = `http://127.0.0.1:${String(opened.port)}`;
+  host = startPrintedHost(sandbox);
+  origin = host.origin;
   browser = await launchGalleryBrowser();
-  rpc = await connectRpc();
+  rpc = await connectRpc(host);
 }, TIMEOUT);
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 afterAll(async () => {
   rpc?.close();
   await browser?.close();
-  try {
-    process.kill(opened.hostPid);
-  } catch {
-    // Already gone.
-  }
-  for (let i = 0; i < 50 && alive(opened.hostPid); i++)
-    await new Promise((done) => setTimeout(done, 100));
-  delete process.env.YANTRA_HOME;
-  resetPathCache();
-  try {
-    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  } catch {
-    // Windows can hold a file of a just-killed process a little longer; the
-    // directory is a temp sandbox, so leaving it is harmless.
-  }
+  await host?.stop();
+  sandbox?.dispose();
 });
 
 // ---------------------------------------------------------------------------
@@ -449,13 +304,21 @@ describe('@no-llm run results in the Yantra app', () => {
       );
       await page.waitForFunction(
         (id) => {
-          const rows = [...document.querySelectorAll('[role="grid"] [role="row"]')].slice(1);
+          // Skip the header row and the day headings (FEAT-073).
+          const rows = [
+            ...document.querySelectorAll('[role="grid"] [role="row"]:not([data-group-row])'),
+          ].slice(1);
           return rows.length === 1 && rows[0]?.textContent?.includes(id) === true;
         },
         { timeout: 10_000 },
         RUN.actions.runId,
       );
+      // A click selects the row; the preview pane opens the result (FEAT-073).
       await page.click('[role="rowheader"]');
+      await page.waitForSelector('[data-part="ledger-preview"] a[href^="/runs/"]', {
+        timeout: 15_000,
+      });
+      await page.click('[data-part="ledger-preview"] a[href="/runs/' + RUN.actions.runId + '"]');
       await page.waitForSelector('[data-document="brief"]', { timeout: 15_000 });
 
       expect(page.url()).toBe(`${origin}/runs/${RUN.actions.runId}`);
@@ -703,7 +566,7 @@ describe('@no-llm responsiveness budget', () => {
 });
 
 describe('@no-llm CLI parity', () => {
-  it('words every outcome in the Ledger exactly as yantra list does', async () => {
+  it('words every outcome in the Ledger with the word yantra list prints', async () => {
     const listed = execFileSync(process.execPath, [BIN, 'list', '--limit', '500'], {
       env: { ...process.env, YANTRA_HOME: home, LLM_PROVIDER: 'none', NO_COLOR: '1' },
       encoding: 'utf8',
@@ -738,7 +601,13 @@ describe('@no-llm CLI parity', () => {
         expect(cli?.startsWith('interrupted · ')).toBe(true);
         expect(chip).not.toBeNull();
       } else {
-        expect({ run: spec.runId, app: badge }).toEqual({ run: spec.runId, app: cli });
+        // The Ledger says the one word that matters (Study 02): the CLI segment's
+        // outcome word, or its status when no outcome was recorded, capitalized.
+        const word = (cli ?? '').split(' ').at(-1) ?? '';
+        expect({ run: spec.runId, app: badge }).toEqual({
+          run: spec.runId,
+          app: `${word.charAt(0).toUpperCase()}${word.slice(1)}`,
+        });
         expect(chip).toBeNull();
       }
       await page.close();
@@ -774,6 +643,18 @@ describe('@no-llm accessibility', () => {
       const focusInside = (selector: string) =>
         page.evaluate((target) => document.activeElement?.closest(target) !== null, selector);
       for (let i = 0; i < 60 && !(await focusInside('[role="grid"] [role="row"]')); i++)
+        await page.keyboard.press('Tab');
+      // Enter selects the row (FEAT-073); the preview pane's Open result opens it.
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[data-part="ledger-preview"] a[href^="/runs/"]', {
+        timeout: 15_000,
+      });
+      for (
+        let i = 0;
+        i < 60 &&
+        !(await page.evaluate(() => document.activeElement?.textContent?.trim() === 'Open result'));
+        i++
+      )
         await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
       await page.waitForSelector('[data-document="brief"]', { timeout: 20_000 });

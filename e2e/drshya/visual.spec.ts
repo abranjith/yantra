@@ -10,6 +10,7 @@ import {
   baselinePath,
   compareToBaseline,
   defaultVisualOptions,
+  DRSHYA_BASELINES,
   hasBaseline,
   MAX_DIFF_RATIO,
   type VisualOptions,
@@ -110,5 +111,49 @@ describe('@no-llm Drshya visual baselines', () => {
   it('keeps baselines per platform', () => {
     expect(defaultVisualOptions('linux').baselineDir).toMatch(/baselines[\\/]linux$/u);
     expect(defaultVisualOptions('win32').baselineDir).toMatch(/baselines[\\/]win32$/u);
+  });
+
+  it('defaults to the Drshya gallery root', () => {
+    expect(defaultVisualOptions('linux')).toEqual(defaultVisualOptions('linux', DRSHYA_BASELINES));
+    expect(defaultVisualOptions('linux').baselineDir).toMatch(/drshya[\\/]baselines[\\/]linux$/u);
+  });
+
+  it('takes another suite’s root, out dir and update variable', () => {
+    const baselines = {
+      root: join(root, 'app'),
+      outDir: join(root, 'app-out'),
+      updateEnv: 'X_UPD',
+    };
+    const previous = process.env.X_UPD;
+    try {
+      delete process.env.X_UPD;
+      expect(defaultVisualOptions('linux', baselines)).toEqual({
+        baselineDir: join(root, 'app', 'linux'),
+        outDir: join(root, 'app-out'),
+        update: false,
+      });
+      process.env.X_UPD = '1';
+      expect(defaultVisualOptions('linux', baselines).update).toBe(true);
+      // The Drshya variable does not update another root.
+      process.env.X_UPD = '0';
+      process.env.UPDATE_DRSHYA_BASELINES = '1';
+      expect(defaultVisualOptions('linux', baselines).update).toBe(false);
+    } finally {
+      delete process.env.UPDATE_DRSHYA_BASELINES;
+      if (previous === undefined) delete process.env.X_UPD;
+      else process.env.X_UPD = previous;
+    }
+  });
+
+  it('writes and compares under a custom root', async () => {
+    const custom = {
+      baselineDir: join(root, 'app', 'linux'),
+      outDir: join(root, 'app-out'),
+      update: false,
+    };
+    await compareToBaseline('mission--dark', image(20, 20), { ...custom, update: true });
+
+    expect(existsSync(join(root, 'app', 'linux', 'mission--dark.png'))).toBe(true);
+    expect((await compareToBaseline('mission--dark', image(20, 20), custom)).status).toBe('match');
   });
 });

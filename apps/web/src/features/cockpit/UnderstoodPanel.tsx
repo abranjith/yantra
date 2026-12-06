@@ -15,6 +15,22 @@ import type { ReactNode } from 'react';
 
 import type { CockpitState } from '../live/cockpit-state.js';
 
+/** "4 of 6 met". */
+export function metLine(items: CockpitState['requirements']): string {
+  const met = items.filter((item) => item.state === 'met').length;
+  return `${String(met)} of ${String(items.length)} met`;
+}
+
+/** What is not met yet, in words: "1 in progress · 1 not started", or empty. */
+export function progressLine(items: CockpitState['requirements']): string {
+  const advancing = items.filter((item) => item.state === 'advancing').length;
+  const pending = items.filter((item) => item.state === 'pending').length;
+  return [
+    ...(advancing === 0 ? [] : [`${String(advancing)} in progress`]),
+    ...(pending === 0 ? [] : [`${String(pending)} not started`]),
+  ].join(' · ');
+}
+
 /** The phase as the CLI names it. */
 const PHASE_WORDS: Readonly<Record<NonNullable<CockpitState['phase']>, string>> = {
   search: 'searching',
@@ -59,8 +75,8 @@ export function UnderstoodPanel({ state }: { readonly state: CockpitState }): Re
     <div data-instrument="contract" className="flex flex-col gap-4">
       {contract === null ? null : (
         <div className="flex flex-col gap-1" data-part="contract">
-          <span className="type-label text-ink-2">Revision {contract.revision}</span>
           <p className="type-agent text-ink">{contract.summary}</p>
+          <span className="type-engine text-micro text-ink-3">rev {contract.revision}</span>
         </div>
       )}
       {state.capabilityGaps.length === 0 ? null : (
@@ -73,9 +89,19 @@ export function UnderstoodPanel({ state }: { readonly state: CockpitState }): Re
         </ul>
       )}
       {state.requirements.length > 0 ? (
-        <div className="flex flex-wrap items-start gap-4" data-instrument="requirements">
-          <ContractRing segments={state.requirements} className="vt-run-contract" />
-          <LiveRequirementList items={state.requirements} className="min-w-0 flex-1" />
+        <div className="flex flex-col gap-3" data-instrument="requirements">
+          <div className="flex items-center gap-3">
+            <ContractRing segments={state.requirements} className="vt-run-contract size-16" />
+            <div className="flex flex-col gap-0.5">
+              <p data-part="met" className="font-semibold text-ink">
+                {metLine(state.requirements)}
+              </p>
+              {progressLine(state.requirements) === '' ? null : (
+                <p className="text-caption text-ink-2">{progressLine(state.requirements)}</p>
+              )}
+            </div>
+          </div>
+          <LiveRequirementList items={state.requirements} className="min-w-0" />
         </div>
       ) : null}
       {deterministic ? <PhaseView state={state} /> : null}

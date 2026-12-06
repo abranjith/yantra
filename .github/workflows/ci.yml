@@ -74,6 +74,17 @@ jobs:
           path: e2e/drshya/.out/
           if-no-files-found: ignore
 
+      # App conformance screenshots (FEAT-073): every route drawn in Interface
+      # Study 02, in both themes. Linux baselines live in
+      # e2e/app-conformance/baselines/linux/ and are committed from this upload.
+      - name: Upload app conformance screenshots
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-conformance-${{ matrix.os }}-${{ matrix.llm-provider }}
+          path: e2e/app-conformance/.out/
+          if-no-files-found: ignore
+
   security-static-check:
     name: security-static-check
     runs-on: ubuntu-latest

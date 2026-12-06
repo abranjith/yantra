@@ -49,7 +49,7 @@ describe('@no-llm command palette model', () => {
       rpc: { request } as never,
       navigate,
     });
-    expect(navigate).toHaveBeenCalledWith('/settings/credentials?key=foo');
+    expect(navigate).toHaveBeenCalledWith('/settings/credentials?add=foo');
     expect(request).not.toHaveBeenCalled();
   });
   it('routes init, init --reset, and doctor to their surfaces while doctor --agent-smoke invokes a worker', async () => {

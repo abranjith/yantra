@@ -13,6 +13,8 @@ import {
   budgetName,
   formatBudgetAmount,
   isExhausted,
+  isNearLimit,
+  NEAR_LIMIT_SHARE,
 } from '../../src/instruments/BudgetGauge.js';
 import { TruncatedText } from '../../src/instruments/TruncatedText.js';
 import { expectNoAxeViolations } from '../support/axe.js';
@@ -131,5 +133,67 @@ describe('TruncatedText', () => {
     const { container } = render(<TruncatedText text="<img src=x onerror=alert(1)>" />);
 
     expect(container.querySelector('img')).toBeNull();
+  });
+});
+
+describe('@no-llm BudgetGauge near the limit and inline (FEAT-073)', () => {
+  const at = (used: number, limit: number | null = 10) => ({
+    name: 'model_calls',
+    used,
+    limit,
+    unit: 'count' as const,
+  });
+
+  it('turns Amber at 80% and not before', () => {
+    expect(isNearLimit(at(7))).toBe(false);
+    expect(isNearLimit(at(8))).toBe(true);
+    expect(isNearLimit(at(9))).toBe(true);
+    expect(isNearLimit(at(10))).toBe(false);
+    expect(isNearLimit(at(3, null))).toBe(false);
+    expect(isNearLimit(at(0, 0))).toBe(false);
+    expect(NEAR_LIMIT_SHARE).toBe(0.8);
+  });
+
+  it('draws the near-limit fill and value in Amber, in both densities', () => {
+    for (const density of ['stacked', 'inline'] as const) {
+      const { container, unmount } = render(<BudgetGauge value={at(8)} density={density} />);
+      const gauge = container.querySelector('[data-budget="model_calls"]')!;
+
+      expect(gauge.getAttribute('data-near-limit')).toBe('true');
+      expect(gauge.querySelector('[role="meter"] > div')!.className).toContain('bg-signal-partial');
+      expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toContain('near the limit');
+      unmount();
+    }
+  });
+
+  it('keeps an exhausted gauge red with an icon and a word, inline too', () => {
+    const { container } = render(<BudgetGauge value={at(10)} density="inline" />);
+
+    const gauge = container.querySelector('[data-budget="model_calls"]')!;
+    expect(gauge.getAttribute('data-exhausted')).toBe('true');
+    expect(gauge.querySelector('[role="meter"] > div')!.className).toContain('bg-signal-failed');
+    expect(gauge.querySelector('svg')).not.toBeNull();
+    expect(screen.getByText('exhausted')).toBeDefined();
+  });
+
+  it('lays an inline gauge out as name over a 44px bar and the mono value', () => {
+    const { container } = render(<BudgetGauge value={at(2)} density="inline" />);
+
+    expect(container.querySelector('[data-density="inline"]')).not.toBeNull();
+    expect(screen.getByRole('meter').className).toContain('w-11');
+    expect(container.textContent).toContain('2/10');
+  });
+
+  it('says only what was used when there is no limit', () => {
+    const { container } = render(<BudgetGauge value={at(4, null)} density="inline" />);
+
+    expect(container.textContent).toContain('4 used');
+    expect(screen.queryByRole('meter')).toBeNull();
+  });
+
+  it('lays out a row of inline gauges', () => {
+    render(<BudgetGauges dimensions={[at(1), { ...at(9), name: 'hops' }]} density="inline" />);
+
+    expect(screen.getAllByRole('meter')).toHaveLength(2);
   });
 });

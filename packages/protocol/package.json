@@ -27,6 +27,10 @@
     "./init-questions": {
       "types": "./dist/schemas/init-questions.d.ts",
       "import": "./dist/schemas/init-questions.js"
+    },
+    "./preferences": {
+      "types": "./dist/preferences/catalog.d.ts",
+      "import": "./dist/preferences/catalog.js"
     }
   },
   "files": [

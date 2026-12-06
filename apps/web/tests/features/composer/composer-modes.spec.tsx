@@ -89,7 +89,7 @@ describe('@no-llm Do mode', () => {
     const rpc = host(NOT_READY);
     const onSubmit = renderComposer(rpc);
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Do' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Do' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Goal/u }), 'fill the form');
 
     const note = await screen.findByRole('note');
@@ -112,7 +112,7 @@ describe('@no-llm Do mode', () => {
       host({ ready: true, provider: 'anthropic', model: 'claude-haiku-4-5' }),
     );
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Do' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Do' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Goal/u }), 'fill the form');
     await waitFor(() => {
       expect(screen.queryByRole('note')).toBeNull();
@@ -136,7 +136,7 @@ describe('@no-llm Do mode', () => {
 
 describe('@no-llm Run mode', () => {
   async function pick(name: string): Promise<void> {
-    await userEvent.click(screen.getByRole('tab', { name: 'Run' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Run' }));
     await userEvent.click(screen.getByRole('button', { name: /Show suggestions|Workflow/u }));
     await userEvent.click(await screen.findByRole('option', { name }));
   }

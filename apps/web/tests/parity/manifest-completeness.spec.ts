@@ -77,7 +77,7 @@ describe('@no-llm parity manifest completeness', () => {
     expect(PARITY_MANIFEST.options['init --json']?.kind).toBe('exemption');
     expect(PARITY_MANIFEST.options['doctor --refresh']).toEqual({
       kind: 'adapter_action',
-      label: 'Re-run checks',
+      label: 'Check again',
     });
     expect(PARITY_MANIFEST.options['doctor --agent-smoke']).toEqual({
       kind: 'adapter_action',

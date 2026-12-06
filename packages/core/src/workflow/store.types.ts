@@ -8,6 +8,8 @@ export interface WorkflowSummary {
   name: string;
   security_class: string;
   step_count: number;
+  /** The workflow's description; null when it has none or the file does not parse. */
+  description: string | null;
   last_modified: Date;
 }
 

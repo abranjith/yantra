@@ -89,3 +89,31 @@ describe('@no-llm generated-surface CLI read schemas', () => {
     expect(ConfigPathResult.shape.rows.description).toBeTruthy();
   });
 });
+
+describe('@no-llm ScheduleRow upcoming (FEAT-073)', () => {
+  const row = {
+    id: 'sch-1',
+    workflowName: 'price-watch-orbit',
+    cronExpr: '0 8 * * *',
+    params: {},
+    notifyTarget: 'desktop',
+    onConfirm: 'park',
+    enabled: true,
+    createdAt: '2026-11-20T08:00:00.000Z',
+    lastFireAt: null,
+    nextFireAt: '2026-11-26T08:00:00.000Z',
+    pendingConfirmation: false,
+  };
+
+  it('parses rows written before upcoming existed', () => {
+    expect(SchedulesResult.parse([row])[0]?.upcoming).toBeUndefined();
+  });
+
+  it('round-trips upcoming fires and refuses more than 50', () => {
+    const upcoming = ['2026-11-26T08:00:00.000Z', '2026-11-27T08:00:00.000Z'];
+    expect(SchedulesResult.parse([{ ...row, upcoming }])[0]?.upcoming).toEqual(upcoming);
+    expect(SchedulesResult.parse([{ ...row, upcoming: [] }])[0]?.upcoming).toEqual([]);
+    const tooMany = Array.from({ length: 51 }, () => '2026-11-26T08:00:00.000Z');
+    expect(() => SchedulesResult.parse([{ ...row, upcoming: tooMany }])).toThrow();
+  });
+});

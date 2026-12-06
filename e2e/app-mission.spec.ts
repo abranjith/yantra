@@ -126,11 +126,16 @@ async function clickText(target: Page, selector: string, text: string): Promise<
       return;
     }
   }
-  throw new Error(`no ${selector} reading "${text}"`);
+  const seen = await Promise.all(
+    handles.map((handle) => handle.evaluate((element) => element.textContent?.trim() ?? '')),
+  );
+  throw new Error(
+    `no ${selector} reading "${text}" on ${target.url()} (saw ${JSON.stringify(seen)})`,
+  );
 }
 
 async function openOptions(target: Page): Promise<void> {
-  // The trigger reads "Options (n)", and n changes once effective values arrive.
+  // The trigger reads "Options", or "Options · n changed" once some are set.
   await target.evaluate(() => {
     const trigger = [
       ...document.querySelectorAll<HTMLButtonElement>('[data-composer] button'),
@@ -138,29 +143,33 @@ async function openOptions(target: Page): Promise<void> {
     if (trigger === undefined) throw new Error('no Options trigger');
     if (trigger.getAttribute('aria-expanded') !== 'true') trigger.click();
   });
-  await target.waitForSelector('[data-part="fields"]', { visible: true });
+  await target.waitForSelector('[data-part="options-drawer"]', { visible: true });
 }
 
 /** registry applicable (deterministic: LLM_PROVIDER=none) ∩ app-surfaced − dead − secret input. */
 function expectedFlags(path: string): string[] {
   const entry = findLeaf([path])!;
-  return expandOptions(entry, COMMAND_REGISTRY.option_groups)
-    .filter((spec) => spec.input.kind !== 'secret-input')
-    .filter((spec) => !APP_OPTION_EXEMPTIONS.some((item) => item.long === spec.long))
-    .filter(
-      (spec) => !KNOWN_DEAD_OPTIONS.some((d) => d.command === entry.id && d.option === spec.long),
-    )
-    .filter((spec) => !(path === 'run' && spec.long === '--params'))
-    .filter((spec) =>
-      (spec.applicability ?? []).every((condition) =>
-        conditionHolds(condition, {
-          options: { format: 'terminal', llm: false },
-          arguments: {},
-          mode: 'deterministic',
-        }),
-      ),
-    )
-    .map((spec) => spec.long);
+  return (
+    expandOptions(entry, COMMAND_REGISTRY.option_groups)
+      .filter((spec) => spec.input.kind !== 'secret-input')
+      .filter((spec) => !APP_OPTION_EXEMPTIONS.some((item) => item.long === spec.long))
+      .filter(
+        (spec) => !KNOWN_DEAD_OPTIONS.some((d) => d.command === entry.id && d.option === spec.long),
+      )
+      .filter((spec) => !(path === 'run' && spec.long === '--params'))
+      // The drawer leaves out output-only flags too (FEAT-073 option-groups.ts).
+      .filter((spec) => !['--format', '--detail', '--debug'].includes(spec.long))
+      .filter((spec) =>
+        (spec.applicability ?? []).every((condition) =>
+          conditionHolds(condition, {
+            options: { format: 'terminal', llm: false },
+            arguments: {},
+            mode: 'deterministic',
+          }),
+        ),
+      )
+      .map((spec) => spec.long)
+  );
 }
 
 /** The run's committed events, in order. */
@@ -225,6 +234,11 @@ beforeAll(async () => {
   if (!existsSync(BIN))
     throw new Error('Run `pnpm build` first: the e2e suite runs the built CLI.');
   home = mkdtempSync(join(tmpdir(), 'yantra-e2e-mission-'));
+  // A set-up installation: without config.yaml, Mission rightly opens onboarding.
+  spawnSync(process.execPath, [BIN, 'config', 'set', 'search.provider', 'auto'], {
+    env: { ...process.env, YANTRA_HOME: home, LLM_PROVIDER: 'none' },
+    stdio: 'ignore',
+  });
   opened = openUrl();
   hostIdentity = await identifyTestHost(opened.hostPid);
   origin = `http://127.0.0.1:${opened.port}`;
@@ -246,7 +260,12 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser?.close();
   if (hostIdentity !== undefined) await stopTestHost(hostIdentity);
-  rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  try {
+    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  } catch {
+    // Windows can hold a file of a just-stopped host a little longer; the
+    // directory is a temp sandbox, so leaving it is harmless.
+  }
 });
 
 describe('@no-llm Mission, end to end', () => {
@@ -266,28 +285,37 @@ describe('@no-llm Mission, end to end', () => {
         ['Do', 'do'],
         ['Run', 'run'],
       ] as const) {
-        await clickText(page, '[role="tab"]', label);
+        await clickText(page, '[role="radiogroup"] label', label);
         await page.waitForSelector(`[data-composer="${path}"]`);
         await openOptions(page);
-        await page.waitForFunction(
-          (count) => document.querySelectorAll('[data-composer] [data-field]').length === count,
-          { timeout: 10_000 },
-          expectedFlags(path).length,
-        );
-        const shown = await page.$$eval('[data-composer] [data-field]', (nodes) =>
+        await page
+          .waitForFunction(
+            (count) =>
+              document.querySelectorAll('[data-part="options-drawer"] [data-part="option-row"]')
+                .length === count,
+            { timeout: 10_000 },
+            expectedFlags(path).length,
+          )
+          // On a timeout, the set comparison below says which flags differ.
+          .catch(() => undefined);
+        const shown = await page.$$eval('[data-part="option-row"]', (nodes) =>
           nodes.map((node) => (node as HTMLElement).dataset.field ?? ''),
         );
-        expect({ path, shown }).toEqual({ path, shown: expectedFlags(path) });
+        // The drawer orders options by group, so compare the sets.
+        expect({ path, shown: [...shown].sort() }).toEqual({
+          path,
+          shown: [...expectedFlags(path)].sort(),
+        });
       }
 
       // 1. Compose and start a research run.
-      await clickText(page, '[role="tab"]', 'Research');
+      await clickText(page, '[role="radiogroup"] label', 'Research');
       await page.waitForSelector('[data-composer="research"] textarea');
       await page.type('[data-composer="research"] textarea', 'quiet laptops for travel');
       await openOptions(page);
       await page.type('[data-field="--max-sources"] input', '2');
       await page.type('[data-field="--pipeline-timeout"] input', '20s');
-      await clickText(page, '[data-composer="research"] button', 'Start');
+      await page.click('[data-composer="research"] button[type="submit"]');
 
       await page
         .waitForFunction(() => location.pathname.startsWith('/mission/'), { timeout: 30_000 })
@@ -461,19 +489,22 @@ describe('@no-llm Mission, end to end', () => {
       await waitConnected(page);
       await page.waitForSelector('[data-composer="ask"]');
       // Keyboard only: Research, the topic, No LLM is already in force (LLM_PROVIDER=none), Start.
-      await page.focus('[role="tab"]');
+      // The mode switch is a radio group: the arrow key moves and selects.
+      await page.focus('[role="radiogroup"] input:checked');
       await page.keyboard.press('ArrowRight');
-      await page.keyboard.press('Enter');
       await page.waitForSelector('[data-composer="research"]');
+      // Goal first: the topic sits above the mode switch, so go back to it.
       for (let step = 0; step < 10; step += 1) {
         const onTopic = await page.evaluate(() => document.activeElement?.tagName === 'TEXTAREA');
         if (onTopic) break;
+        await page.keyboard.down('Shift');
         await page.keyboard.press('Tab');
+        await page.keyboard.up('Shift');
       }
       await page.keyboard.type('electric bikes');
       for (let step = 0; step < 60; step += 1) {
         const onStart = await page.evaluate(
-          () => document.activeElement?.textContent?.trim() === 'Start',
+          () => document.activeElement?.textContent?.trim().startsWith('Start') === true,
         );
         if (onStart) break;
         await page.keyboard.press('Tab');

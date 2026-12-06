@@ -276,3 +276,111 @@ describe('@no-llm Drshya Table', () => {
     expect(element).toBeDefined();
   });
 });
+
+describe('@no-llm Drshya Table selection and group rows (FEAT-073)', () => {
+  type Item = FixtureRun | { readonly heading: string };
+  const isHeading = (row: Item): row is { readonly heading: string } => 'heading' in row;
+  const runs = fixtureRuns(3);
+  const rows: Item[] = [
+    { heading: 'Today' },
+    runs[0]!,
+    runs[1]!,
+    { heading: 'Yesterday' },
+    runs[2]!,
+  ];
+
+  function Selectable({
+    onAction,
+    onChange,
+  }: {
+    readonly onAction?: (key: string) => void;
+    readonly onChange?: (key: string | null) => void;
+  }) {
+    const [selected, setSelected] = useState<string | null>(null);
+    return (
+      <Table<Item>
+        aria-label="Runs"
+        columns={COLUMNS as unknown as readonly TableColumn<Item>[]}
+        rows={rows}
+        getRowKey={(row) => (isHeading(row) ? `day:${row.heading}` : row.id)}
+        isGroupRow={isHeading}
+        renderGroupRow={(row) => (isHeading(row) ? row.heading : null)}
+        emptyState="No runs yet"
+        selectionMode="single"
+        selectedKey={selected}
+        onSelectionChange={(key) => {
+          setSelected(key);
+          onChange?.(key);
+        }}
+        {...(onAction === undefined ? {} : { onRowAction: onAction })}
+      />
+    );
+  }
+
+  function rowOf(text: string): HTMLElement {
+    return screen.getByText(text).closest('[role="row"]') as HTMLElement;
+  }
+
+  it('selects a row on click and never runs the row action for it', async () => {
+    const onAction = vi.fn();
+    const onChange = vi.fn();
+    render(<Selectable onAction={onAction} onChange={onChange} />);
+
+    await userEvent.click(screen.getByText(runs[1]!.goal));
+
+    expect(onChange).toHaveBeenLastCalledWith(runs[1]!.id);
+    expect(rowOf(runs[1]!.goal).getAttribute('aria-selected')).toBe('true');
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('runs the row action on a double click', async () => {
+    const onAction = vi.fn();
+    render(<Selectable onAction={onAction} />);
+
+    await userEvent.dblClick(screen.getByText(runs[0]!.goal));
+
+    expect(onAction).toHaveBeenCalledWith(runs[0]!.id);
+  });
+
+  it('moves focus with the arrows and selects with Space or Enter', async () => {
+    const onChange = vi.fn();
+    render(<Selectable onChange={onChange} />);
+
+    await userEvent.click(screen.getByText(runs[0]!.goal));
+    expect(onChange).toHaveBeenLastCalledWith(runs[0]!.id);
+    await userEvent.keyboard('{ArrowDown}');
+    // The arrow moves focus only: nothing new is selected yet.
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard(' ');
+    expect(onChange).toHaveBeenLastCalledWith(runs[1]!.id);
+
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(runs[2]!.id);
+  });
+
+  it('draws group headings full width and never selects them', async () => {
+    const onChange = vi.fn();
+    render(<Selectable onChange={onChange} />);
+
+    const heading = rowOf('Today');
+    expect(heading.getAttribute('data-group-row')).toBe('true');
+    const cell = within(heading).getByText('Today').closest('[role="gridcell"],[role="rowheader"]');
+    expect(cell?.getAttribute('aria-colspan') ?? cell?.getAttribute('colspan')).toBe('3');
+
+    await userEvent.click(screen.getByText('Today'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('paints the selection on the cells: a tint on each, the Ion bar on the first', () => {
+    render(<Selectable />);
+
+    const row = rowOf(runs[0]!.goal);
+    expect(row.className).toContain('group/row');
+    const cells = [...row.querySelectorAll('[role="gridcell"],[role="rowheader"]')];
+    for (const cell of cells) {
+      expect(cell.className).toContain('group-data-[selected]/row:bg-accent/14');
+    }
+    expect(cells[0]!.className).toContain('group-data-[selected]/row:current-bar');
+    expect(cells[1]!.className).not.toContain('current-bar');
+  });
+});

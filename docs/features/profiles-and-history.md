@@ -298,23 +298,33 @@ run manifests.
 
 ### Preference keys
 
-| Keys                                                                | Accepted values and current use                                                     |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `defaults.search_provider`                                          | `auto`, `google`, `duckduckgo`, `brave`, or `tavily`; unset `ask --search-provider` |
-| `defaults.detail`                                                   | `overview`, `standard`, or `full`; unset `ask --detail`                             |
-| `defaults.length`                                                   | `short`, `medium`, or `long`; unset `ask --length`                                  |
-| `locale.city`                                                       | Non-blank string or `null`; granted ambient location                                |
-| `locale.region`                                                     | String or `null`; granted ambient location and `ask` personalization                |
-| `locale.units`                                                      | `metric` or `imperial`; `ask` personalization                                       |
-| `context.location`                                                  | Boolean; permits the ambient location value                                         |
-| `personalization.enabled`                                           | Boolean; master switch for the `ask` personalization paragraph                      |
-| `personalization.interests`                                         | String list; `ask` personalization                                                  |
-| `personalization.favorite_retailers`                                | String list; `ask` personalization                                                  |
-| `agent.provider`, `agent.model`, `agent.thinking`                   | Non-blank string or `null`; model/session selection only                            |
-| `agent.max_duration`, `agent.tool_timeout`, `agent.confirm_timeout` | Positive duration: integer with optional `ms`, `s`, `m`, or `h` suffix              |
-| `agent.max_tokens`                                                  | Positive integer                                                                    |
-| `agent.tool_retries`                                                | Non-negative integer                                                                |
-| `agent.research_browse`                                             | Boolean, default `true`; whether agentic `research` gets read-only browsing         |
+The allowed values below come from one catalog, `PREFERENCE_CATALOG` in
+`@yantra/protocol` (also `@yantra/protocol/preferences`): `prefs set`
+validation and the app's Settings › Preferences page both read it, so they
+always offer the same choices. The catalog also holds each key's plain label,
+help sentence and Preferences section.
+
+| Keys                                                                | Accepted values and current use                                                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `defaults.search_provider`                                          | `auto`, `google`, `duckduckgo`, `brave`, or `tavily`; unset `ask --search-provider`               |
+| `defaults.detail`                                                   | `overview`, `standard`, or `full`; unset `ask --detail`                                           |
+| `defaults.length`                                                   | `short`, `medium`, or `long`; unset `ask --length`                                                |
+| `locale.city`                                                       | Non-blank string or `null`; granted ambient location                                              |
+| `locale.region`                                                     | String or `null`; granted ambient location and `ask` personalization                              |
+| `locale.units`                                                      | `metric` or `imperial`; `ask` personalization                                                     |
+| `context.location`                                                  | Boolean; permits the ambient location value                                                       |
+| `personalization.enabled`                                           | Boolean; master switch for the `ask` personalization paragraph                                    |
+| `personalization.interests`                                         | String list; `ask` personalization                                                                |
+| `personalization.favorite_retailers`                                | String list; `ask` personalization                                                                |
+| `agent.provider`, `agent.model`, `agent.thinking`                   | Non-blank string or `null`; model/session selection only                                          |
+| `agent.max_duration`, `agent.tool_timeout`, `agent.confirm_timeout` | Positive duration: integer with optional `ms`, `s`, `m`, or `h` suffix                            |
+| `agent.max_tokens`                                                  | Positive integer                                                                                  |
+| `agent.tool_retries`                                                | Non-negative integer                                                                              |
+| `agent.research_browse`                                             | Boolean, default `true`; whether agentic `research` gets read-only browsing                       |
+| `agent.turn_timeout`                                                | Duration of at least `10s`, default `2m`; the limit for one model turn                            |
+| `context.screenshots`                                               | Boolean, default `false`; lets Vision Assist send raw, unmasked screenshots to the model provider |
+| `ui.theme`                                                          | `system`, `light`, or `dark`; the app's theme                                                     |
+| `ui.surfaces`                                                       | `glass` or `solid`; the app's panels over the live view                                           |
 
 ### Human and JSON output
 

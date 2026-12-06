@@ -61,9 +61,9 @@ describe('@no-llm Drshya Tabs', () => {
   it('shows selection by weight and an Ion underline, never by color alone', () => {
     const classes = tabStyles().split(' ');
 
-    expect(classes).toContain('selected:font-extrabold');
+    expect(classes).toContain('selected:font-semibold');
     expect(classes).toContain('font-medium');
-    expect(classes).toContain('selected:border-accent');
+    expect(classes).toContain('selected:current-underline');
   });
 
   it('marks the selected tab for styling', () => {

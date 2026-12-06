@@ -257,6 +257,33 @@ describe('EvidencePane', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Source 2' }));
   });
 
+  it('leaves focus alone when autoFocus is off (a selection the page made)', () => {
+    render(
+      <EvidencePane heading="Source 2" onClose={vi.fn()} autoFocus={false}>
+        <SourceEvidence source={SOURCE} />
+      </EvidencePane>,
+    );
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('names the back-references with the given label, "Cited by" by default', () => {
+    pane();
+    expect(screen.getByRole('region', { name: 'Cited by' })).toBeTruthy();
+    render(
+      <EvidencePane
+        heading="Source 3"
+        label="Evidence: source 3"
+        onClose={vi.fn()}
+        backReferences={[{ targetId: 'finding-2', label: 'Finding 2' }]}
+        backReferencesLabel="Supports"
+      >
+        <SourceEvidence source={SOURCE} />
+      </EvidencePane>,
+    );
+    expect(screen.getByRole('region', { name: 'Supports' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Supports' })).toBeTruthy();
+  });
+
   it('closes on Escape and on Close', async () => {
     const { onClose } = pane();
     await userEvent.keyboard('{Escape}');

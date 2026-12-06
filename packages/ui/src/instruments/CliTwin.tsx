@@ -42,6 +42,21 @@ export interface CliTwinProps {
   readonly badge?: string;
   readonly onCopied?: (text: string, shell: TwinShell) => void;
   readonly onCopyFailed?: (shell: TwinShell) => void;
+  /**
+   * `panel` (default): label and shell choice over the command. `bar`: one
+   * compact row, a terminal glyph, the command and Copy (Interface Study 02),
+   * for the host's own shell.
+   */
+  readonly variant?: 'panel' | 'bar';
+  /**
+   * Draws the command: `text` with changed flags highlighted, or followed by a
+   * dimmed placeholder operand. Copy always copies `text` itself.
+   */
+  readonly renderCommand?: (text: string) => ReactNode;
+  /** Copy off, for a command that is not complete yet (a placeholder operand). */
+  readonly isCopyDisabled?: boolean;
+  /** In the bar: a compact shell choice before the command (the cockpit). */
+  readonly showShellChoice?: boolean;
   readonly className?: string;
 }
 
@@ -53,11 +68,98 @@ export function CliTwin({
   badge,
   onCopied,
   onCopyFailed,
+  variant = 'panel',
+  renderCommand,
+  isCopyDisabled = false,
+  showShellChoice = false,
   className,
 }: CliTwinProps): ReactNode {
   const [shell, setShell] = useState<TwinShell>(defaultShell);
   const current = formatted[shell];
   const text = 'text' in current ? current.text : null;
+  const copy = (): void => {
+    if (text === null || isCopyDisabled) return;
+    const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+    if (clipboard === undefined) {
+      onCopyFailed?.(shell);
+      return;
+    }
+    clipboard.writeText(text).then(
+      () => onCopied?.(text, shell),
+      () => onCopyFailed?.(shell),
+    );
+  };
+  if (variant === 'bar') {
+    return (
+      <div
+        role="group"
+        aria-label={label}
+        data-instrument="cli-twin"
+        data-variant="bar"
+        data-shell={shell}
+        className={cn(
+          'flex min-w-0 items-center gap-2.5 rounded-control border border-rule bg-sunken py-1.5 ps-3 pe-1.5',
+          className,
+        )}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="size-3.5 shrink-0 text-ink-3"
+        >
+          <polyline points="4 17 10 11 4 5" />
+          <line x1="12" x2="20" y1="19" y2="19" />
+        </svg>
+        {showShellChoice ? (
+          <Select
+            label="Shell"
+            labelHidden
+            size="sm"
+            className="w-32 shrink-0"
+            options={SHELLS.map((id) => ({ id, label: TWIN_SHELL_LABELS[id] }))}
+            selectedKey={shell}
+            onSelectionChange={(key: Key | null) => {
+              if (key === 'posix' || key === 'powershell' || key === 'cmd') setShell(key);
+            }}
+          />
+        ) : null}
+        {badge === undefined ? null : (
+          <span className="shrink-0 rounded-chip border border-rule px-1.5 py-0.5 text-micro text-ink-2">
+            {badge}
+          </span>
+        )}
+        {text === null ? (
+          <p
+            className="min-w-0 flex-1 text-caption text-signal-partial-ink"
+            data-part="unavailable"
+          >
+            {'unavailable' in current ? current.unavailable : ''}
+          </p>
+        ) : (
+          <code
+            data-part="command"
+            className="type-engine min-w-0 flex-1 truncate text-caption whitespace-pre text-ink"
+          >
+            {renderCommand === undefined ? text : renderCommand(text)}
+          </code>
+        )}
+        <Button
+          size="sm"
+          variant="secondary"
+          icon="action.copy"
+          isDisabled={text === null || isCopyDisabled}
+          onPress={copy}
+        >
+          Copy
+        </Button>
+      </div>
+    );
+  }
   return (
     <div
       data-instrument="cli-twin"
@@ -93,26 +195,15 @@ export function CliTwin({
             data-part="command"
             className="type-engine min-w-0 flex-1 rounded-chip bg-sunken px-2 py-1 break-all whitespace-pre-wrap text-ink"
           >
-            {text}
+            {renderCommand === undefined ? text : renderCommand(text)}
           </code>
         )}
         <Button
           size="sm"
           variant="secondary"
           icon="action.copy"
-          isDisabled={text === null}
-          onPress={() => {
-            if (text === null) return;
-            const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
-            if (clipboard === undefined) {
-              onCopyFailed?.(shell);
-              return;
-            }
-            clipboard.writeText(text).then(
-              () => onCopied?.(text, shell),
-              () => onCopyFailed?.(shell),
-            );
-          }}
+          isDisabled={text === null || isCopyDisabled}
+          onPress={copy}
         >
           Copy
         </Button>

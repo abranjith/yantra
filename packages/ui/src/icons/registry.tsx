@@ -31,6 +31,7 @@ import {
   Minus,
   MonitorOff,
   Pencil,
+  Play,
   Plus,
   RotateCw,
   Search,
@@ -69,6 +70,7 @@ export const ICON_NAMES = [
   'action.search',
   'action.go',
   'action.enter',
+  'action.play',
   'nav.chevronDown',
   'nav.chevronRight',
   'nav.check',
@@ -126,6 +128,7 @@ export const ICON_REGISTRY = {
   'action.go': lucide(ArrowRight),
   // The Enter key, in keyboard hints.
   'action.enter': lucide(CornerDownLeft),
+  'action.play': lucide(Play),
   'nav.chevronDown': lucide(ChevronDown),
   'nav.chevronRight': lucide(ChevronRight),
   'nav.check': lucide(Check),

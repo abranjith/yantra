@@ -185,6 +185,10 @@ export async function collectDoctorResult(
       status: check.status === 'error' ? 'fail' : check.status,
       summary: check.message,
       ...(check.fixHint !== null ? { remediation: check.fixHint } : {}),
+      // The app's engineered fixes match on these (FEAT-073 TASK-013).
+      ...(check.details !== undefined && Object.keys(check.details).length > 0
+        ? { details: { ...check.details } }
+        : {}),
     })),
     overall: checks.some((check) => check.status === 'error')
       ? 'fail'

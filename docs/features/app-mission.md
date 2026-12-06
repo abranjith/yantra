@@ -18,22 +18,63 @@ a shell.
 
 - Mission is the app's start page: opening the app (or `/`) lands on
   `/mission`, and **Mission** is the first link in the top bar.
-- A tab list picks the mode: **Ask**, **Research**, **Do** and **Run**. Each tab
-  keeps what you typed in it.
-- The main input is named for the mode: **Question** (Ask), **Topic**
-  (Research), **Goal** (Do), **Workflow** (Run).
-- **Options (n)** opens the options that command actually honors. They come
-  from the command registry, so the app offers no option the CLI lacks, and
-  output-only options (`--json`, `--open`, `--no-color`) are left out.
-- Under each option is its _effective value_ and where it comes from: `set
-here`, `from <ENV_VAR>`, `from preference <key>`, `from config <key>`, `from
-the schedule`, `from the workflow` or `default`. Yantra's own settings
-  resolver supplies these, so they match what the CLI would use.
+- The page asks **What should Yantra find or do?** above one goal bar, as
+  Interface Study 02 draws it. The bar holds the goal, the mode switch, an
+  **Options** button and **Start**.
+- The mode switch (a radio group, so arrow keys move it and a screen reader
+  announces the choice) picks **Ask**, **Research**, **Do** or **Run**. Each
+  mode keeps what you typed in it, and shows an example goal while empty.
+- Under the bar, one sentence says what the mode does, for example "Ask · A
+  quick answer from a few web sources, returned as a Brief with citations."
+- The goal field is named for the mode for screen readers: **Question** (Ask),
+  **Topic** (Research), **Goal** (Do). In **Run** the bar holds the workflow
+  picker and its parameters instead.
+- **Options** opens the **<Mode> options** panel beside the goal (under it on
+  a narrow window). It is not a dialog: the goal stays editable. Opening it
+  moves focus to its heading; **Esc** or **Close** returns focus to Options.
+  Once you set some options, the button reads **Options · 2 changed**.
+- The panel offers only the options that command actually honors. They come
+  from the command registry, so the app offers no option the CLI lacks.
+  Output-only options (`--json`, `--format`, `--detail`, `--no-color`,
+  `--open`, `--debug`) and known dead controls are left out.
+- Options are grouped in plain words: **Scope** ("Research hops", "Most sources
+  to gather"), **Result** ("Length", "Shape the Brief with a template"),
+  **Sources** ("Search with", "Read pages in the browser"), **Limits** ("Most
+  model calls", "Time limit without a model"), and a collapsed **Model, browser
+  and output** group whose summary line shows its current values. A choice of
+  four values or fewer is a segmented control.
+- Each option says where its value comes from: **Default**, **Your
+  preference**, **From <ENV_VAR>** (for example `From YANTRA_AGENT_MODEL`),
+  **From your settings**, or **Set here** with an Ion dot. Yantra's own
+  settings resolver supplies these, so they match what the CLI would use.
+  Choosing the value that already applies sets nothing.
+- The panel header reads "For this run only. 2 changed"; **Reset** clears
+  everything set here. To change a value for every run, the panel links to
+  **Settings › Preferences**.
+- Hovering or focusing an option shows its flag as the command would carry
+  it, for example `--depth 3`.
 - Values are checked before Start, using the CLI's rules. Durations, for
   example, use the same format as the CLI.
-- **The same command in a terminal** previews the exact command as you type.
+- **The same command in a terminal** is always shown under the bar. Before you
+  type a goal it reads, for example, `yantra ask "…"` with the `"…"` dimmed and
+  Copy off; then it previews the exact command as you type. Options set in the
+  panel follow the goal, highlighted in Ion, in the order the command takes
+  them.
+- **Start**, or **Ctrl+Enter** (**⌘+Enter** on a Mac) anywhere in the bar,
+  starts the run. A second press while the first is being sent is ignored.
 - If a dangerous option is in use, Start first asks **Start with these
   options?** and lists them.
+
+### Picks up where you left off
+
+Below the composer, **Pick up where you left off** shows your three newest runs
+as cards: the outcome (a handoff in Rani), the mode, the goal (a workflow name
+in mono), and when it ran, how long it took and what it cost ("no model" for a
+workflow run). Each card has **Open result** and either **Resume**, when the
+run can resume, or **Run again**, which opens the composer filled in from that
+run. **All runs in the Ledger →** opens the Ledger. With no runs yet, or when
+the list cannot be read, the section is left out and the composer still
+works.
 
 **Do** checks that a model is configured before it can start. If none is, it
 shows `Do needs a model.` with the reason and the command that fixes it.
@@ -65,14 +106,21 @@ reconnects and when you reload the page. Any run can be opened this way,
 including runs started in a terminal or by the scheduler.
 
 On a wide window (Tailwind's `lg` breakpoint and up), the cockpit is a
-fixed-height frame with the live page filling it from edge to edge. The top
-bar and the status line run across the top, **Understood** and **Engine** sit
-as rails on the left and right and scroll on their own, and **Command** runs
-along the bottom. The centre is left clear, so the page the run is acting on
-stays visible. On a narrower window, the live page is a fixed-height view
-under the top bar, and the panels stack below it.
+fixed-height frame with the live page filling it from edge to edge, and the
+panels float over it as Interface Study 02 draws them. The status strip runs
+across the top, 12 px in. **Understood** sits at the left (300 px wide, as tall
+as its content, then it scrolls). **Engine** sits at the right (380 px wide,
+from the strip down to the command bar). The **Command** bar is centred along
+the bottom, at most 680 px wide. The run's status line, with **View result**,
+**Resume** and **Run again** once it ends, sits between the rails under the
+strip. The centre is left clear, so the page the run is acting on stays
+visible. On a narrower window, the live page is a fixed-height view under the
+strip, and the panels stack below it.
 
-- **Top bar:** the mode, the goal, elapsed time, budget gauges and **Stop**.
+- **Status strip:** the Bindu, the mode in the expanded voice, the goal on one
+  line, elapsed time, compact budget gauges (a label, a short bar and the
+  value; a gauge turns Amber at 80% of its limit and red with an icon when it
+  runs out) and **Stop**.
   While the cockpit is open, the status mark (the Bindu) in the app's top bar
   follows the run. Each state has its own shape, so it reads without color:
   - **thinking** (and starting): a small core; it breathes slowly;
@@ -86,14 +134,17 @@ under the top bar, and the panels stack below it.
   With reduced motion, the shapes stay and the motion stops. Screen readers
   hear the state's name (for example `Engine: acting`).
 
-- **Understood:** the task contract Yantra derived (type, conditions, gaps), a
-  ring showing how much of it is met, and the requirements as they are met.
-- **Engine:** the run timeline. Events with no instrument of their own are
-  listed under **Other events**, 50 per page, so nothing recorded is hidden.
-- **Command:** the CLI twin. It is the exact command for your shell (PowerShell
-  on Windows), with tabs for POSIX shells, PowerShell and cmd, and a Copy
-  button. For a run the app did not start, the command is rebuilt from the
-  run's records and labeled as such.
+- **Understood:** what Yantra took the goal to mean, in the agent's italic
+  voice with its revision, then a ring and "4 of 6 met" with what is still in
+  progress, then each requirement with its state.
+- **Engine:** the run timeline, one row per step: the time, its number
+  (`#12`), a status icon, the tool and its detail, in mono. The call still
+  running is tinted Ion. Events with no instrument of their own are listed
+  under **Other events**, 50 per page, so nothing recorded is hidden.
+- **Command:** one row: the palette's key cap (Ctrl K), a shell choice (POSIX
+  shells, PowerShell, cmd; your own shell first, PowerShell on Windows), the
+  exact command, and Copy. For a run the app did not start, the command is
+  rebuilt from the run's records and labeled as such.
 
 ### Watches the task page live
 
@@ -204,8 +255,8 @@ skipped under reduced motion or Solid surfaces.
 1. Run `yantra ui` and stay on **Mission**.
 2. Choose **Research**, type a topic, and (optionally) open **Options** to set,
    say, `--max-sources`.
-3. Press **Start** (everything works by keyboard: arrow keys move between
-   tabs, Tab reaches Start).
+3. Press **Start** or Ctrl+Enter (everything works by keyboard: arrow keys move
+   between modes, Tab reaches Options and Start).
 4. Watch the cockpit; press **Stop** to end early, or wait for it to turn into
    the run result.
 5. To repeat it from a terminal, copy the command from the **Command** panel.
@@ -214,6 +265,9 @@ You can also start from the command palette (**Search or type a command**, or
 Ctrl+K): type the question or goal and choose **Ask “…”**, **Research “…”** or
 **Do “…”**. Mission opens in that mode with the goal filled in
 (`/mission?mode=ask&goal=…`); nothing starts until you press **Start**.
+**Use in a run** on a Library template opens Mission with that template set
+in the Options drawer (`/mission?template=<name>`), in Ask unless the link
+also says `mode=research` or `mode=do`.
 
 ## Inputs and Outputs
 

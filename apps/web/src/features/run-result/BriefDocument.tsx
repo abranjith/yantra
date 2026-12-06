@@ -5,16 +5,25 @@
  * captures, Sources and Also consulted, notices by kind, and the metadata
  * footer. Every word the protocol defines is rendered verbatim; every
  * citation is a chip that opens its evidence.
+ *
+ * Interface Study 02 `Run-result` (FEAT-073 TASK-007): the conditions table
+ * is captioned "Your conditions"; each Source is a row button that shows its
+ * evidence and reads pressed while shown; Also consulted is collapsed under
+ * one line that says how many pages were read but not cited.
  */
 
 import type { Brief, BriefMetadata, BriefNotice, BriefSource, KeyFinding } from '@yantra/protocol';
 import {
   CaptureGallery,
   ConditionTable,
+  Disclosure,
+  DisclosurePanel,
+  DisclosureTrigger,
   Link,
   RequirementList,
   SafeMarkdown,
   Table,
+  cn,
   type TableColumn,
 } from '@yantra/ui';
 import type { ReactNode } from 'react';
@@ -42,7 +51,24 @@ function SectionHeading({ id, children }: { readonly id: string; readonly childr
   );
 }
 
-/** Sources (`cited !== false`) or Also consulted (`cited === false`). */
+function SourceRows({ sources }: { readonly sources: readonly BriefSource[] }): ReactNode {
+  return (
+    <ol className="flex flex-col gap-0.5">
+      {sources.map((source) => (
+        <li key={source.n} data-source={source.n} className="flex flex-wrap items-baseline gap-2">
+          <span className="type-engine w-8 shrink-0 text-ink-2">[{source.n}]</span>
+          <span className="text-ink-2">{source.host}</span>
+          <Link href={source.final_url ?? source.url}>{source.title ?? source.url}</Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * The cited Sources. Inside an evidence provider each row is a button that
+ * shows the source's evidence (pressed while shown); the title is the link.
+ */
 export function SourceList({
   sources,
   heading,
@@ -56,16 +82,66 @@ export function SourceList({
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <SectionHeading id={id}>{heading}</SectionHeading>
-      <ol className="flex flex-col gap-1">
-        {sources.map((source) => (
-          <li key={source.n} data-source={source.n} className="flex flex-wrap items-baseline gap-2">
-            <span className="type-engine text-ink-2">[{source.n}]</span>
-            <span className="text-ink-2">{source.host}</span>
-            <Link href={source.final_url ?? source.url}>{source.title ?? source.url}</Link>
-          </li>
-        ))}
-      </ol>
+      <SelectableSources sources={sources} />
     </section>
+  );
+}
+
+function SelectableSources({ sources }: { readonly sources: readonly BriefSource[] }): ReactNode {
+  const evidence = useEvidence();
+  const shown = evidence.selected?.ref.kind === 'source' ? evidence.selected.ref.n : null;
+  return (
+    <ol className="flex flex-col gap-0.5">
+      {sources.map((source) => {
+        const pressed = shown === source.n;
+        return (
+          <li
+            key={source.n}
+            data-source={source.n}
+            className={cn(
+              'grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-2.5 rounded-control px-2 py-1.5',
+              pressed ? 'bg-accent/12' : null,
+            )}
+          >
+            <button
+              type="button"
+              aria-pressed={pressed}
+              className="type-engine rounded-chip text-start text-accent-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+              onClick={(event) => {
+                evidence.select({ kind: 'source', n: source.n }, event.currentTarget);
+              }}
+            >
+              <span className="sr-only">Evidence for source </span>[{source.n}]
+            </button>
+            <span className="flex min-w-0 flex-col">
+              <Link href={source.final_url ?? source.url}>{source.title ?? source.url}</Link>
+              <span className="type-engine truncate text-caption text-ink-2">{source.host}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Also consulted: pages read but not cited, collapsed under one line. */
+export function ConsultedList({
+  sources,
+}: {
+  readonly sources: readonly BriefSource[];
+}): ReactNode {
+  if (sources.length === 0) return null;
+  const pages =
+    sources.length === 1 ? '1 page that was' : `${String(sources.length)} pages that were`;
+  return (
+    <Disclosure data-part="also-consulted">
+      <DisclosureTrigger headingLevel={2}>
+        Also consulted · {pages} read but not cited
+      </DisclosureTrigger>
+      <DisclosurePanel>
+        <SourceRows sources={sources} />
+      </DisclosurePanel>
+    </Disclosure>
   );
 }
 
@@ -204,6 +280,7 @@ export function BriefDocument({
     <article aria-label={brief.title} className="flex flex-col gap-6" data-document="brief">
       {brief.constraints === undefined || brief.constraints.length === 0 ? null : (
         <ConditionTable
+          caption="Your conditions"
           constraints={brief.constraints}
           getRowId={claimId.condition}
           renderCitations={(citations) => evidence.chips(citations)}
@@ -313,7 +390,7 @@ export function BriefDocument({
       )}
 
       <SourceList sources={cited} heading="Sources" id="sources" />
-      <SourceList sources={consulted} heading="Also consulted" id="also-consulted" />
+      <ConsultedList sources={consulted} />
       <NoticeList notices={brief.notices} />
       <MetadataFooter metadata={brief.metadata} />
     </article>

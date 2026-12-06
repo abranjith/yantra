@@ -8,7 +8,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { CockpitLayout } from '../../../src/features/cockpit/CockpitLayout.js';
+import { COCKPIT_GEOMETRY, CockpitLayout } from '../../../src/features/cockpit/CockpitLayout.js';
 
 function renderLayout() {
   return render(
@@ -70,6 +70,82 @@ describe('the cockpit frame (REV-003)', () => {
     for (const id of ['understood', 'engine', 'command']) {
       const plate = container.querySelector(`[data-panel="${id}"] > div`)!;
       expect(plate.className).toMatch(/\boverflow-y-auto\b/u);
+    }
+  });
+});
+
+describe('the running cockpit as Study 02 draws it (FEAT-073)', () => {
+  it('pins the rails between the strip and the command bar at 300px and 380px', () => {
+    const { container } = renderLayout();
+    const middle = container.querySelector('[data-part="cockpit-middle"]')!;
+
+    expect(middle.className).toContain('lg:grid-cols-[300px_minmax(0,1fr)_380px]');
+    expect(middle.className).toContain(`lg:top-[${COCKPIT_GEOMETRY.railsTop}]`);
+    expect(middle.className).toContain(`lg:bottom-[${COCKPIT_GEOMETRY.railsBottom}]`);
+    expect(middle.className).toMatch(/\blg:absolute\b/u);
+  });
+
+  it('runs the status strip across the top, 12px in', () => {
+    const { container } = renderLayout();
+    const strip = container.querySelector('[data-panel="top-bar"]')!;
+
+    expect(strip.className).toMatch(/\blg:absolute\b/u);
+    expect(strip.className).toMatch(/\blg:inset-x-3\b/u);
+    expect(strip.className).toMatch(/\blg:top-3\b/u);
+  });
+
+  it('centres the command bar at the bottom, at most 680px wide', () => {
+    const { container } = renderLayout();
+    const command = container.querySelector('[data-panel="command"]')!;
+
+    expect(command.className).toMatch(/\blg:left-1\/2\b/u);
+    expect(command.className).toMatch(/\blg:-translate-x-1\/2\b/u);
+    expect(command.className).toContain('lg:w-[min(680px,calc(100%-1.5rem))]');
+    expect(command.className).toMatch(/\blg:bottom-3\b/u);
+    // Its heading is for assistive technology only.
+    expect(command.querySelector('h2')!.className).toContain('sr-only');
+  });
+
+  it('lets Understood size to its content while Engine spans the rail', () => {
+    const { container } = renderLayout();
+    const understood = container.querySelector('[data-panel="understood"]')!;
+    const engine = container.querySelector('[data-panel="engine"]')!;
+
+    expect(understood.className).toMatch(/\blg:self-start\b/u);
+    expect(understood.className).not.toMatch(/\blg:h-full\b/u);
+    expect(engine.className).toMatch(/\blg:h-full\b/u);
+  });
+
+  it('keeps the clear centre click-through and empty', () => {
+    const { container } = renderLayout();
+    const centre = container.querySelector('[data-slot="viewport-window"]')!;
+
+    expect(centre.className).toMatch(/\bpointer-events-none\b/u);
+    expect(centre.childElementCount).toBe(0);
+  });
+
+  it('marks Solid on the frame, which drops the glass blur', () => {
+    const { container } = render(
+      <CockpitLayout
+        topBar={<p>top</p>}
+        understood={<p>u</p>}
+        engine={<p>e</p>}
+        command={<p>c</p>}
+        surfaces="solid"
+      />,
+    );
+
+    expect(container.querySelector('[data-part="cockpit"]')!.getAttribute('data-surfaces')).toBe(
+      'solid',
+    );
+  });
+
+  it('makes each panel’s scroll region keyboard-reachable and named', () => {
+    const { container } = renderLayout();
+    for (const id of ['understood', 'engine', 'command']) {
+      const plate = container.querySelector(`[data-panel="${id}"] > div`)!;
+      expect(plate.getAttribute('tabindex')).toBe('0');
+      expect(plate.getAttribute('aria-labelledby')).toBe(`cockpit-${id}`);
     }
   });
 });

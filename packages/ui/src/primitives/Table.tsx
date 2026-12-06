@@ -58,6 +58,20 @@ interface TableBaseProps<T extends object> {
   readonly rowHeight?: number;
   /** The scroll viewport's height (any CSS length). Default 24rem. */
   readonly height?: string;
+  /**
+   * `single`: click, Enter or Space selects a row (it never navigates); the
+   * selected row shows an Ion bar on a tint. Pair with `selectedKey` and
+   * `onSelectionChange`; `onRowAction` then fires on double click only.
+   */
+  readonly selectionMode?: 'none' | 'single';
+  readonly selectedKey?: string | null;
+  readonly onSelectionChange?: (key: string | null) => void;
+  /**
+   * Rows that head a group (a day): drawn full width by `renderGroupRow`,
+   * never selectable and never an action.
+   */
+  readonly isGroupRow?: (row: T) => boolean;
+  readonly renderGroupRow?: (row: T) => ReactNode;
   readonly className?: string;
 }
 
@@ -137,9 +151,16 @@ export function Table<T extends object>(props: TableProps<T>): ReactNode {
     emptyState,
     rowHeight = 40,
     height = '24rem',
+    selectionMode = 'none',
+    selectedKey = null,
+    onSelectionChange,
+    isGroupRow,
+    renderGroupRow,
     className,
   } = props;
   assertOneRowHeader(columns);
+  const selecting = selectionMode === 'single';
+  const groupKeys = isGroupRow === undefined ? [] : rows.filter(isGroupRow).map(getRowKey);
 
   const label =
     props['aria-label'] === undefined
@@ -156,9 +177,23 @@ export function Table<T extends object>(props: TableProps<T>): ReactNode {
       <Virtualizer layout={TableLayout} layoutOptions={{ rowHeight, headingHeight: rowHeight }}>
         <AriaTable
           {...label}
-          {...(onRowAction === undefined
+          {...(onRowAction === undefined || selecting
             ? {}
             : { onRowAction: (key: Key) => onRowAction(String(key)) })}
+          {...(selecting
+            ? {
+                selectionMode: 'single' as const,
+                selectionBehavior: 'toggle' as const,
+                selectedKeys: selectedKey === null ? [] : [selectedKey],
+                onSelectionChange: (keys: 'all' | Set<Key>) => {
+                  const first = keys === 'all' ? undefined : [...keys][0];
+                  onSelectionChange?.(first === undefined ? null : String(first));
+                },
+              }
+            : {})}
+          {...(groupKeys.length === 0
+            ? {}
+            : { disabledKeys: groupKeys, disabledBehavior: 'all' as const })}
           className="h-full w-full overflow-auto bg-surface text-body"
         >
           <TableHeader columns={columns} className="sticky top-0 z-10 bg-sunken">
@@ -195,33 +230,65 @@ export function Table<T extends object>(props: TableProps<T>): ReactNode {
               </div>
             )}
           >
-            <Collection items={rows} dependencies={[columns]}>
-              {(row) => (
-                <Row
-                  id={getRowKey(row)}
-                  columns={columns}
-                  className={focusRing({
-                    className:
-                      'border-b border-rule hover:bg-sunken selected:bg-sunken -outline-offset-2',
-                  })}
-                >
-                  {(column) => (
+            <Collection items={rows} dependencies={[columns, selectedKey]}>
+              {(row) =>
+                isGroupRow?.(row) === true ? (
+                  <Row
+                    id={getRowKey(row)}
+                    data-group-row="true"
+                    className={focusRing({
+                      className: 'border-b border-rule bg-bg -outline-offset-2',
+                    })}
+                  >
                     <Cell
-                      className={focusRing({
-                        className: cn(
-                          CELL,
-                          // Mono runs wide, so the engine voice is set a step smaller.
-                          column.voice === 'engine' && 'type-engine text-caption',
-                          column.align === 'end' && 'justify-end',
-                          '-outline-offset-2',
-                        ),
-                      })}
+                      colSpan={columns.length}
+                      className="flex h-full items-end px-3 pb-1.5 type-label text-ink-3"
                     >
-                      {column.cell(row)}
+                      {renderGroupRow?.(row) ?? null}
                     </Cell>
-                  )}
-                </Row>
-              )}
+                  </Row>
+                ) : (
+                  <Row
+                    id={getRowKey(row)}
+                    columns={columns}
+                    {...(selecting && onRowAction !== undefined
+                      ? { onDoubleClick: () => onRowAction(getRowKey(row)) }
+                      : {})}
+                    // A virtualized row is a thin box and its cells are placed on their
+                    // own, so hover and selection are painted on the cells.
+                    className={focusRing({
+                      className: cn(
+                        'group/row border-b border-rule -outline-offset-2',
+                        selecting && 'cursor-default',
+                      ),
+                    })}
+                  >
+                    {(column) => (
+                      <Cell
+                        className={focusRing({
+                          className: cn(
+                            CELL,
+                            'group-hover/row:bg-sunken',
+                            selecting
+                              ? 'group-data-[selected]/row:bg-accent/14'
+                              : 'group-data-[selected]/row:bg-sunken',
+                            // The selected row's Ion bar sits on its first cell.
+                            selecting &&
+                              column.id === columns[0]?.id &&
+                              'group-data-[selected]/row:current-bar',
+                            // Mono runs wide, so the engine voice is set a step smaller.
+                            column.voice === 'engine' && 'type-engine text-caption',
+                            column.align === 'end' && 'justify-end',
+                            '-outline-offset-2',
+                          ),
+                        })}
+                      >
+                        {column.cell(row)}
+                      </Cell>
+                    )}
+                  </Row>
+                )
+              }
             </Collection>
             <LoadMoreRow loadState={loadState} onLoadMore={onLoadMore} />
           </TableBody>

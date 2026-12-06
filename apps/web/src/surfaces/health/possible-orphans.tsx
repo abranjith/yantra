@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from '@tanstack/react-router';
 import type { PossibleOrphansResult } from '@yantra/protocol';
-import { Button, linkStyles } from '@yantra/ui';
+import { Button, Icon, linkStyles } from '@yantra/ui';
 import type { ReactNode } from 'react';
 
 import { useRpc } from '../../host/app-rpc.js';
@@ -21,7 +21,24 @@ export function PossibleOrphansPanel(): ReactNode {
   });
 
   const orphans = query.data?.orphans;
-  if (orphans === undefined || orphans.length === 0) return null;
+  if (orphans === undefined) return null;
+  if (orphans.length === 0) {
+    return (
+      <section
+        aria-labelledby="health-possible-orphans-heading"
+        data-testid="health-no-orphans"
+        className="flex flex-col gap-2 rounded-frame border border-rule bg-surface p-4 text-caption"
+      >
+        <h2 id="health-possible-orphans-heading" className="font-medium text-ink">
+          Leftover browsers
+        </h2>
+        <p className="flex items-center gap-2 text-ink-2">
+          <Icon name="nav.check" size={16} className="text-signal-fulfilled-ink" />
+          None found. Every browser Yantra opened has closed.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section

@@ -3,7 +3,7 @@
  * their baselines run to run.
  */
 
-export type FixtureOutcome = 'fulfilled' | 'partial' | 'failed' | 'aborted';
+export type FixtureOutcome = 'fulfilled' | 'partial' | 'handoff' | 'failed' | 'aborted';
 export type FixtureMode = 'ask' | 'research' | 'do' | 'run';
 
 export interface FixtureRun {
@@ -29,6 +29,7 @@ const OUTCOMES: readonly FixtureOutcome[] = [
   'fulfilled',
   'fulfilled',
   'partial',
+  'handoff',
   'failed',
   'aborted',
 ];

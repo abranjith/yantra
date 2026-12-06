@@ -29,6 +29,46 @@ Boundary fixtures live under `src/_lint-fixtures` and the checks run in the core
 - Use `itRequiresLlm` from `@yantra/test-helpers` only for LLM-required tests.
 - Keep critical spine tests `@no-llm`.
 
+## App UI Conformance
+
+The app's screens follow the approved design canvas, Interface Study 02. A UI change is not done until
+its screenshots have been compared with the matching Study 02 artboard. Unit, axe and parity tests
+passing is not visual evidence.
+
+`e2e/app-conformance.spec.ts` renders every screen Study 02 draws from the real app:
+
+1. It seeds a sandboxed `YANTRA_HOME` with the Study 02 example data (`e2e/app-conformance/seed.ts`).
+   The seeders in `e2e/fixtures/app-home.ts` validate each run document against its protocol schema
+   and register schedules, preferences and credential references through the real CLI.
+2. It starts the app host the way `yantra ui` does, with an in-memory keychain that holds account
+   names only, so your own keychain never appears in a screenshot.
+3. For each theme and each route in `e2e/app-conformance/routes.ts`, it opens the route at 1440×900,
+   runs axe, and writes `e2e/app-conformance/.out/<route>--<theme>.png`. The route table names the
+   artboard each route is compared against.
+
+Run it after `pnpm build`:
+
+```bash
+cd e2e && npx vitest run app-conformance.spec.ts
+```
+
+Then open both theme PNGs for each route you changed and compare them with the artboard: layout,
+hierarchy, copy, states and signal colors. Record any intentional difference in the task notes.
+
+Elapsed times and relative dates are marked `data-volatile` in the app, and the harness blanks
+them, so screenshots do not change with the clock.
+
+Pixel baselines live in `e2e/app-conformance/baselines/linux/`. Linux CI compares against them, and a
+missing or changed baseline fails there. Other platforms capture and run axe but skip the pixel
+comparison. When the Linux job fails, CI uploads `e2e/app-conformance/.out/` as the
+`app-conformance-<os>-<provider>` artifact. Review the images against Study 02, then commit the
+correct `.actual.png` files to the baseline folder without the `.actual` suffix. To write baselines
+for the current platform instead of comparing:
+
+```bash
+cd e2e && UPDATE_APP_BASELINES=1 npx vitest run app-conformance.spec.ts
+```
+
 ## Formatting And Pre-Commit
 
 - Prettier config lives in [.prettierrc](.prettierrc).

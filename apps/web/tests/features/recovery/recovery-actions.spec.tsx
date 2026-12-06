@@ -243,13 +243,15 @@ describe('@no-llm recovery actions', () => {
     await renderAt('/mission?from=run-1&settings=prior', rpc);
 
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Do', selected: true })).toBeDefined();
+      expect(screen.getByRole('radio', { name: 'Do', checked: true })).toBeDefined();
     });
     expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Goal/u }).value).toBe(
       'fill the form',
     );
     await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /^Model/u }).value).toBe(
+    // The model sits in the collapsed "Model, browser and output" group.
+    await userEvent.click(screen.getByRole('button', { name: /Model, browser and output/u }));
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /^Model$/u }).value).toBe(
       'claude-old',
     );
   });

@@ -39,10 +39,12 @@ export function DownloadArtifact({
   runId,
   path,
   children,
+  variant = 'secondary',
 }: {
   readonly runId: string;
   readonly path: string;
   readonly children: ReactNode;
+  readonly variant?: 'secondary' | 'quiet';
 }): ReactNode {
   const rpc = useRpc();
   const [failed, setFailed] = useState(false);
@@ -50,7 +52,7 @@ export function DownloadArtifact({
     <span className="inline-flex items-center gap-2">
       <Button
         size="sm"
-        variant="secondary"
+        variant={variant}
         onPress={() => {
           setFailed(false);
           rpc

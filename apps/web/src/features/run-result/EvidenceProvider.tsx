@@ -130,6 +130,35 @@ export function indexSources(sources: readonly BriefSource[]): EvidenceIndex {
   };
 }
 
+/**
+ * The first piece of evidence the document cites, in reading order: the
+ * conditions, the overview, the key findings, the sections, then the
+ * comparison rows. The evidence column opens on it (Interface Study 02).
+ */
+export function firstCitation(brief: Brief, index: EvidenceIndex): CitationRef | null {
+  const source = (n: number | undefined): CitationRef | null =>
+    n !== undefined && index.sources.has(n) ? { kind: 'source', n } : null;
+  for (const condition of brief.constraints ?? []) {
+    for (const n of condition.citations) if (source(n) !== null) return source(n);
+  }
+  for (const match of brief.overview.matchAll(/\[(\d+)\]/gu)) {
+    const found = source(Number(match[1]));
+    if (found !== null) return found;
+  }
+  for (const finding of brief.key_findings) {
+    for (const n of finding.citations) if (source(n) !== null) return source(n);
+    const action = finding.actions?.[0];
+    if (action !== undefined && index.actionTokens) return { kind: 'action', id: action };
+  }
+  for (const section of brief.sections) {
+    for (const n of section.citations) if (source(n) !== null) return source(n);
+  }
+  for (const row of brief.facets?.comparison?.row_citations ?? []) {
+    for (const n of row) if (source(n) !== null) return source(n);
+  }
+  return null;
+}
+
 /** The tooltip preview of a chip. */
 export function previewOf(index: EvidenceIndex, ref: CitationRef): string {
   if (ref.kind === 'source') {
@@ -169,12 +198,17 @@ const EvidenceContext = createContext<EvidenceContextValue | null>(null);
 /** Provides one document's citation context; see the module comment. */
 export function EvidenceProvider({
   index,
+  initialRef = null,
   children,
 }: {
   readonly index: EvidenceIndex;
+  /** Shown first, without taking focus (it has no origin chip). */
+  readonly initialRef?: CitationRef | null;
   readonly children: ReactNode;
 }): ReactNode {
-  const [selected, setSelected] = useState<Selection | null>(null);
+  const [selected, setSelected] = useState<Selection | null>(
+    initialRef === null ? null : { ref: initialRef, origin: null },
+  );
   const [selectedCapture, setSelectedCapture] = useState<string | null>(null);
   const selectedRef = useRef(selected);
   selectedRef.current = selected;

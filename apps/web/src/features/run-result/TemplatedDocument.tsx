@@ -8,7 +8,7 @@ import type { TemplatedReport } from '@yantra/protocol';
 import { SafeMarkdown } from '@yantra/ui';
 import type { ReactNode } from 'react';
 
-import { MetadataFooter, NoticeList, SourceList } from './BriefDocument.js';
+import { ConsultedList, MetadataFooter, NoticeList, SourceList } from './BriefDocument.js';
 import { useEvidence } from './EvidenceProvider.js';
 
 /** See the module comment. */
@@ -27,7 +27,7 @@ export function TemplatedDocument({ report }: { readonly report: TemplatedReport
       </p>
       <SafeMarkdown citations={evidence.citations}>{report.rendered_md}</SafeMarkdown>
       <SourceList sources={cited} heading="Sources" id="sources" />
-      <SourceList sources={consulted} heading="Also consulted" id="also-consulted" />
+      <ConsultedList sources={consulted} />
       <NoticeList notices={report.notices} />
       <MetadataFooter metadata={report.metadata} />
     </article>

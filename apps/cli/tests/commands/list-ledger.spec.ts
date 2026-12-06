@@ -51,6 +51,8 @@ vi.mock('@yantra/core', async (importActual) => ({
 const GOLDENS = join(import.meta.dirname, '__goldens__', 'list-ledger');
 const CAPTURE = process.env.YANTRA_CAPTURE_LIST_GOLDENS === '1';
 const ADDITIVE_KEYS = ['taskType', 'costUsd', 'hasDocument'] as const;
+/** Additive on workflow items (FEAT-073 TASK-009). */
+const WORKFLOW_ADDITIVE_KEYS = ['description'] as const;
 
 const WORKFLOW =
   'version: 1\nname: fixture\ndescription: Ledger fixture\nsecurity_class: public\nparams: {}\nsecrets: []\ncookies: none\nsteps:\n  - id: s1\n    verb: navigate\n    url: https://fixture.example\n    scope: null\noutputs: []\n';
@@ -240,6 +242,7 @@ function stripAdditive(document: unknown): unknown {
     items: (value.items ?? []).map((item) => {
       const copy = { ...item };
       for (const key of ADDITIVE_KEYS) delete copy[key];
+      if (copy.kind === 'workflow') for (const key of WORKFLOW_ADDITIVE_KEYS) delete copy[key];
       return copy;
     }),
   };
@@ -304,6 +307,16 @@ describe.each(['index', 'rebuilt-index', 'no-index'] as const)('yantra list with
 });
 
 describe('additive JSON fields', () => {
+  it('reports each workflow’s description, after every pre-existing key', async () => {
+    await seed('index');
+    const { stdout } = await cli(['list', 'workflows', '--json']);
+    const items = (JSON.parse(stdout) as { items: Record<string, unknown>[] }).items;
+
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ name: 'fixture', description: 'Ledger fixture' });
+    expect(Object.keys(items[0] ?? {}).at(-1)).toBe('description');
+  });
+
   it('reports the mode, cost and document flag on each run', async () => {
     await seed('index');
     const { stdout } = await cli(['list', '--json']);

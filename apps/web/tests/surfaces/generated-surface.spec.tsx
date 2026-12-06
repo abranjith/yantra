@@ -144,20 +144,20 @@ describe('@no-llm Installation', () => {
 });
 
 describe('@no-llm Workflows', () => {
-  it('lists saved workflows through the query read.list accepts', async () => {
-    const rpc = new FakeRpc().answer(
-      'read.list',
-      workflowListAnswer(workflowList('nightly', 'prices')),
-    );
+  it('lists saved workflows through the query read.list accepts, as cards', async () => {
+    const rpc = new FakeRpc()
+      .answer('read.list', (params) =>
+        params.target === 'workflows'
+          ? workflowListAnswer(workflowList('nightly', 'prices'))(params)
+          : { schemaVersion: '0.2', kind: 'list', items: [], next_cursor: null, source: 'index' },
+      )
+      .answer('read.workflow_params', (params) => ({ name: params.name, params: [] }))
+      .answer('read.schedules', readAnswer('SchedulesResult', []));
     await renderAt('/workflows', rpc);
 
-    const table = await screen.findByRole('grid', { name: 'Saved workflows' });
-    expect(within(table).getByRole('rowheader', { name: 'nightly' })).toBeDefined();
-    const headers = within(table)
-      .getAllByRole('columnheader')
-      .map((header) => header.textContent);
-    expect(headers).not.toContain('Kind');
-    expect(rpc.paramsOf('read.list')).toEqual([{ target: 'workflows' }]);
+    expect(await screen.findByRole('heading', { name: 'nightly' })).toBeDefined();
+    expect(screen.queryByRole('grid', { name: 'Saved workflows' })).toBeNull();
+    expect(rpc.paramsOf('read.list')[0]).toEqual({ target: 'workflows' });
   });
 });
 

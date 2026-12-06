@@ -14,7 +14,7 @@ const CANARY = 'CANARY_WEB_SECRET_7744';
 
 function renderCredentials(
   listResult: CredentialListResult,
-  options: { readonly initialKey?: string } = {},
+  options: { readonly addKey?: string } = {},
 ) {
   const rpc = new FakeRpc();
   rpc.answer('secret.list', listResult);
@@ -29,7 +29,7 @@ function renderCredentials(
     <QueryClientProvider client={queryClient}>
       <RpcProvider rpc={rpc}>
         <AppToasts>
-          <CredentialsSurface initialKey={options.initialKey} />
+          <CredentialsSurface addKey={options.addKey} />
         </AppToasts>
       </RpcProvider>
     </QueryClientProvider>,
@@ -39,7 +39,7 @@ function renderCredentials(
 }
 
 describe('@no-llm CredentialsSurface', () => {
-  it('renders credential names, sources, and ProtectedValue references', async () => {
+  it('renders each credential with its purpose and whether a value is saved', async () => {
     const { container } = renderCredentials({
       available: true,
       remedy: null,
@@ -66,11 +66,11 @@ describe('@no-llm CredentialsSurface', () => {
     });
 
     expect(await screen.findByText('tavily.api_key')).toBeDefined();
-    expect(screen.getByText('keychain')).toBeDefined();
-    expect(screen.getByText('env')).toBeDefined();
-    expect(screen.getByText('${secret:tavily.api_key}')).toBeDefined();
-    expect(screen.getByText('${env:ANTHROPIC_API_KEY}')).toBeDefined();
-    expect(container.querySelectorAll('[data-part="protected-value"]')).toHaveLength(2);
+    expect(screen.getByText('Tavily search')).toBeDefined();
+    expect(screen.getByRole('img', { name: 'Protected value for tavily.api_key' })).toBeDefined();
+    expect(screen.getByText('ANTHROPIC_API_KEY')).toBeDefined();
+    expect(screen.getByText(/Your model provider \(anthropic\/claude-opus-4-7\)/u)).toBeDefined();
+    expect(container.querySelectorAll('[data-part="protected-value"]')).toHaveLength(1);
     await expectNoAxeViolations(container);
   });
 
@@ -130,7 +130,7 @@ describe('@no-llm CredentialsSurface', () => {
     });
   });
 
-  it('disables Set and Remove actions and displays remedy when keychain is unavailable', async () => {
+  it('disables Add, Replace and Remove and gives the remedy when the keychain is unavailable', async () => {
     renderCredentials({
       available: false,
       remedy: 'unlock the login keychain, or use a ${env:NAME} reference',
@@ -143,11 +143,11 @@ describe('@no-llm CredentialsSurface', () => {
       ],
     });
 
-    expect(await screen.findByText('OS keychain unavailable')).toBeDefined();
+    expect(await screen.findByText('The system keychain is not available')).toBeDefined();
     expect(screen.getByText(/unlock the login keychain/u)).toBeDefined();
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Set credential' }).disabled).toBe(
-      true,
-    );
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Add a credential' }).disabled,
+    ).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Replace' }).disabled).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Remove' }).disabled).toBe(true);
   });
@@ -162,15 +162,15 @@ describe('@no-llm CredentialsSurface', () => {
         remedy: null,
         rows: [],
       },
-      { initialKey: 'tavily.api_key' },
+      { addKey: 'tavily.api_key' },
     );
 
-    const keyInput = await screen.findByLabelText(/Credential key/u);
+    const keyInput = await screen.findByLabelText(/^Name/u);
     expect((keyInput as HTMLInputElement).value).toBe('tavily.api_key');
 
-    const secretInput = screen.getByLabelText(/Secret value/u);
+    const secretInput = screen.getByLabelText(/^Value/u);
     await user.type(secretInput, CANARY);
-    await user.click(screen.getByRole('button', { name: 'Store credential' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
       expect(
@@ -183,9 +183,9 @@ describe('@no-llm CredentialsSurface', () => {
       ).toBe(true);
     });
 
-    // Dialog closes and toast renders without canary
+    // The panel closes and the toast renders without the canary
     await waitFor(() => {
-      expect(screen.getByText('Stored tavily.api_key.')).toBeDefined();
+      expect(screen.getByText('Saved tavily.api_key.')).toBeDefined();
     });
 
     expect(container.innerHTML).not.toContain(CANARY);

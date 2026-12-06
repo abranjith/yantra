@@ -68,6 +68,16 @@ async function openOptions(): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
 }
 
+/** Opens the collapsed "Model, browser and output" group. */
+async function expandAdvanced(): Promise<void> {
+  await userEvent.click(await screen.findByRole('button', { name: /Model, browser and output/u }));
+}
+
+/** The source tag of the drawer row for `flag`. */
+function sourceOf(flag: string): string | null {
+  return document.querySelector(`[data-field="${flag}"] [data-part="source"]`)?.textContent ?? null;
+}
+
 function shownFlags(): string[] {
   return [...document.querySelectorAll<HTMLElement>('[data-field]')].map(
     (node) => node.dataset.field ?? '',
@@ -80,8 +90,8 @@ describe('@no-llm composer', () => {
     await openOptions();
     expect(shownFlags()).not.toContain('--no-browse');
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Research' }));
-    await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
+    // The options stay open across a mode change and show the new mode's fields.
+    await userEvent.click(screen.getByRole('radio', { name: 'Research' }));
 
     await waitFor(() => {
       expect(shownFlags()).toContain('--no-browse');
@@ -93,18 +103,22 @@ describe('@no-llm composer', () => {
     renderComposer(composerHost());
     await openOptions();
 
+    await expandAdvanced();
+
     await waitFor(() => {
-      expect(screen.getByText('claude-haiku-4-5 · from YANTRA_AGENT_MODEL')).toBeDefined();
+      expect(sourceOf('--model')).toBe('From YANTRA_AGENT_MODEL');
     });
-    expect(screen.getByText('long · from preference defaults.length')).toBeDefined();
+    expect(sourceOf('--length')).toBe('Your preference');
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'long' }).checked).toBe(true);
   });
 
   it('hides the model options when No LLM is switched on', async () => {
     renderComposer(composerHost());
     await openOptions();
+    await expandAdvanced();
     expect(shownFlags()).toContain('--model');
 
-    await userEvent.click(screen.getByRole('switch', { name: 'No LLM' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Work without a model' }));
 
     await waitFor(() => {
       expect(shownFlags()).not.toContain('--model');
@@ -131,7 +145,7 @@ describe('@no-llm composer', () => {
       onSubmit,
     });
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Resume' })).toBeDefined();
+      expect(screen.getByRole('radio', { name: 'Resume' })).toBeDefined();
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -163,14 +177,20 @@ describe('@no-llm composer', () => {
     const onSubmit = vi.fn((_: ComposerSubmission) => Promise.resolve());
     renderComposer(composerHost(), { onSubmit });
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Ask' })).toBeDefined();
+      expect(screen.getByRole('radio', { name: 'Ask' })).toBeDefined();
     });
 
-    await userEvent.tab();
-    await userEvent.tab();
-    await userEvent.keyboard('what is new');
     let guard = 0;
-    while ((document.activeElement as HTMLElement | null)?.textContent !== 'Start' && guard < 30) {
+    while ((document.activeElement as HTMLElement | null)?.tagName !== 'TEXTAREA' && guard < 30) {
+      await userEvent.tab();
+      guard += 1;
+    }
+    await userEvent.keyboard('what is new');
+    guard = 0;
+    while (
+      !(document.activeElement as HTMLElement | null)?.textContent?.startsWith('Start') &&
+      guard < 30
+    ) {
       await userEvent.tab();
       guard += 1;
     }
@@ -187,7 +207,7 @@ describe('@no-llm composer', () => {
     const { container } = renderComposer(composerHost());
     await openOptions();
     await waitFor(() => {
-      expect(screen.getByText('long · from preference defaults.length')).toBeDefined();
+      expect(sourceOf('--length')).toBe('Your preference');
     });
 
     await expectNoAxeViolations(container);
@@ -221,7 +241,7 @@ describe('@no-llm composer drift baseline', () => {
     await userEvent.type(screen.getByRole('textbox', { name: /Question/u }), 'q');
     await openOptions();
 
-    await userEvent.type(screen.getByRole('textbox', { name: /^Max sources/u }), '12');
+    await userEvent.type(screen.getByRole('textbox', { name: /^Most sources to read/u }), '12');
     await userEvent.click(screen.getByRole('button', { name: 'Start' }));
 
     await waitFor(() => {
@@ -257,7 +277,10 @@ describe('@no-llm composer baseline in the resolved mode', () => {
     await userEvent.type(screen.getByRole('textbox', { name: /Question/u }), 'q');
     await openOptions();
 
-    await userEvent.type(await screen.findByRole('textbox', { name: /^Pipeline timeout/u }), '20s');
+    await userEvent.type(
+      await screen.findByRole('textbox', { name: /^Time limit without a model/u }),
+      '20s',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Start' }));
 
     await waitFor(() => {
@@ -279,7 +302,9 @@ describe('@no-llm Mission route', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/mission');
     });
-    expect(screen.getByRole('heading', { name: 'Mission' })).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'What should Yantra find or do?' }),
+    ).toBeDefined();
     expect(
       within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
         name: 'Mission',

@@ -286,6 +286,11 @@ export const ScheduleRow = z
     lastFireAt: z.string().nullable().describe('The last fire, or null.'),
     nextFireAt: z.string().nullable().describe('The next fire, or null when disabled.'),
     pendingConfirmation: z.boolean().describe('A fire is waiting for your confirmation.'),
+    upcoming: z
+      .array(isoTime)
+      .max(50)
+      .optional()
+      .describe('Additive (FEAT-073): its fires in the next 7 days, at most 50; [] when disabled.'),
   })
   .passthrough()
   .describe('One registered schedule.');

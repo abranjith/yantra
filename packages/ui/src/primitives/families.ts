@@ -15,7 +15,7 @@ export const PRIMITIVE_FAMILIES = {
   TextField: ['TextField', 'SecretField'],
   NumberField: ['NumberField'],
   Checkbox: ['Checkbox'],
-  RadioGroup: ['RadioGroup', 'Radio'],
+  RadioGroup: ['RadioGroup', 'Radio', 'SegmentedControl'],
   Switch: ['Switch'],
   Popover: ['Popover', 'PopoverTrigger', 'PopoverDialog'],
   Select: ['Select'],

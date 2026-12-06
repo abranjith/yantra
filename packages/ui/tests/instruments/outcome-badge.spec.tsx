@@ -86,7 +86,7 @@ describe('OutcomeBadge', () => {
   it.each([
     ['fulfilled', 'fulfilled', 'text-signal-fulfilled-ink'],
     ['partial', 'caution', 'text-signal-partial-ink'],
-    ['handoff', 'caution', 'text-signal-partial-ink'],
+    ['handoff', 'attention', 'text-signal-needs-you-ink'],
     ['failed', 'failed', 'text-signal-failed-ink'],
     ['aborted', 'neutral', 'text-ink-2'],
   ] as const)('gives %s the %s tone with an icon and text', (word, tone, className) => {
@@ -96,6 +96,23 @@ describe('OutcomeBadge', () => {
     expect(outcome.className).toContain(className);
     expect(outcome.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(outcome.textContent).toContain(word);
+  });
+
+  it('draws a handoff in the needs-you signal with the unchanged hand glyph', () => {
+    const { container } = render(<OutcomeBadge status="paused" taskOutcome="handoff" />);
+    const outcome = parts(container).outcome!;
+
+    expect(outcome.className).toContain('border-signal-needs-you');
+    expect(outcome.className).not.toMatch(/signal-partial/u);
+    expect(outcome.querySelector('svg use')?.getAttribute('href') ?? outcome.innerHTML).toMatch(
+      /handoff/u,
+    );
+  });
+
+  it('keeps partial in the partial signal', () => {
+    const { container } = render(<OutcomeBadge status="completed" taskOutcome="partial" />);
+
+    expect(parts(container).outcome!.className).toContain('border-signal-partial');
   });
 
   it('uses semantic utilities only', () => {

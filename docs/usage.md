@@ -1132,6 +1132,11 @@ saved a Brief or a templated document), plus `taskType` (`ask`, `research`,
 `do`, or `run` for a saved workflow) when it is known. The fields are additive;
 the human-readable `list` output is unchanged.
 
+Each workflow item in `list workflows --json` also carries `description`: the
+workflow file's description, or `null` when it has none or the file cannot be
+read. A workflow whose file cannot be read is still listed. This field is
+additive too.
+
 Before listing, `list` ends every run whose process died without finishing it
 (a crash, a closed terminal, a killed process), so such a run shows
 `interrupted · failed` or `interrupted · partial` instead of staying `running`

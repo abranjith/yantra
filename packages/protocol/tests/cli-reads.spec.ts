@@ -14,6 +14,7 @@ import {
   LedgerCursor,
   ListResult,
   ListRunItem,
+  ListWorkflowItem,
   ReadListParams,
   RunLedgerPage,
   RunLedgerQuery,
@@ -71,6 +72,21 @@ describe('ListResult', () => {
       ListResult.parse({ schemaVersion: SCHEMA_VERSION, kind: 'list', items: [RUN, workflow] })
         .items,
     ).toHaveLength(2);
+  });
+
+  it('parses workflow items without a description, and round-trips one with it (FEAT-073)', () => {
+    const old = {
+      kind: 'workflow',
+      name: 'fixture',
+      stepCount: 3,
+      securityClass: 'public',
+      modifiedAt: '2026-11-01T00:00:00.000Z',
+    };
+    expect(ListWorkflowItem.parse(old)).toEqual(old);
+    const described = { ...old, description: 'Saves the latest bill as a PDF.' };
+    expect(ListWorkflowItem.parse(described)).toEqual(described);
+    expect(ListWorkflowItem.parse({ ...old, description: null }).description).toBeNull();
+    expect(() => ListWorkflowItem.parse({ ...old, description: 3 })).toThrow();
   });
 
   it('is the schema the list registry entry names', () => {

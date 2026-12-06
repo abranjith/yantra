@@ -116,7 +116,7 @@ function optionTarget(command: string, id: string, flag: string): OptionParity {
       reviewed: REVIEWED,
     };
   if (command === 'doctor' && flag === '--refresh')
-    return { kind: 'adapter_action', label: 'Re-run checks' };
+    return { kind: 'adapter_action', label: 'Check again' };
   if (command === 'doctor' && flag === '--agent-smoke')
     return { kind: 'adapter_action', label: 'Provider smoke test' };
   if (flag === '--print' && command === 'ui')

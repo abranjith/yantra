@@ -45,12 +45,35 @@ export type VisualResult =
   | { readonly status: 'missing'; readonly actualPath: string; readonly baselinePath: string }
   | { readonly status: 'written'; readonly baselinePath: string };
 
-/** The default options: this platform's baselines, `UPDATE_DRSHYA_BASELINES=1` updates. */
-export function defaultVisualOptions(platform: string = process.platform): VisualOptions {
+/** Where a suite keeps its baselines and failure output. */
+export interface BaselineRoot {
+  /** Holds one directory per platform, e.g. `<root>/linux/`. */
+  readonly root: string;
+  /** Where actual and diff images go on a mismatch (uploaded by CI). */
+  readonly outDir: string;
+  /** The environment variable that, set to `1`, writes baselines instead of comparing. */
+  readonly updateEnv: string;
+}
+
+/** The Drshya gallery's baselines (`e2e/drshya/baselines/`). */
+export const DRSHYA_BASELINES: BaselineRoot = {
+  root: BASELINE_ROOT,
+  outDir: OUT_DIR,
+  updateEnv: 'UPDATE_DRSHYA_BASELINES',
+};
+
+/**
+ * This platform's options for a baseline root. With no root it is the Drshya
+ * gallery's: `baselines/<platform>/`, `UPDATE_DRSHYA_BASELINES=1` updates.
+ */
+export function defaultVisualOptions(
+  platform: string = process.platform,
+  baselines: BaselineRoot = DRSHYA_BASELINES,
+): VisualOptions {
   return {
-    baselineDir: join(BASELINE_ROOT, platform),
-    outDir: OUT_DIR,
-    update: process.env.UPDATE_DRSHYA_BASELINES === '1',
+    baselineDir: join(baselines.root, platform),
+    outDir: baselines.outDir,
+    update: process.env[baselines.updateEnv] === '1',
   };
 }
 

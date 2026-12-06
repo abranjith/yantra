@@ -53,6 +53,7 @@ export type ListItem =
       readonly stepCount: number;
       readonly securityClass: string;
       readonly modifiedAt: string;
+      readonly description?: string | null;
     }
   /** A run: the protocol `ListRunItem` (FEAT-066), the app's Ledger row too. */
   | ListRunItem;

@@ -65,7 +65,7 @@ export async function executePalette(
       executor,
       key === undefined
         ? '/settings/credentials'
-        : `/settings/credentials?key=${encodeURIComponent(key)}`,
+        : `/settings/credentials?add=${encodeURIComponent(key)}`,
     );
   }
   if (outcome.command === 'secret list' || outcome.command === 'secret rm') {

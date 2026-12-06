@@ -73,8 +73,9 @@ describe('navigation', () => {
     await renderAt('/templates', rpc);
 
     const main = screen.getByRole('navigation', { name: 'Main' });
+    // Library opens on Workflows, so on Templates its link marks the section.
     expect(within(main).getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe(
-      'page',
+      'true',
     );
     const tabs = screen.getByRole('navigation', { name: 'Library' });
     expect(within(tabs).getByRole('link', { name: 'Templates' }).getAttribute('aria-current')).toBe(
@@ -92,8 +93,9 @@ describe('navigation', () => {
     );
     await renderAt('/settings/data', rpc);
 
+    // Settings opens on Installation, so on Data its link marks the section, not the page.
     expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe(
-      'page',
+      'true',
     );
     const menu = screen.getByRole('navigation', { name: 'Settings' });
     expect(within(menu).getAllByRole('list')).toHaveLength(3);

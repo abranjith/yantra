@@ -1,6 +1,6 @@
 /**
- * Audit (`/runs/<id>/audit`, FEAT-066 TASK-009): the Run result page opened
- * on its Audit tab, the app's `yantra audit <id>`.
+ * Audit (`/runs/<id>/audit`, FEAT-066 TASK-009): the run's header over its
+ * audit (FEAT-073 TASK-007), the app's `yantra audit <id>`.
  */
 
 import { createRoute } from '@tanstack/react-router';
@@ -12,7 +12,7 @@ import { RunPage } from './runs.$runId.js';
 
 function AuditPage(): ReactNode {
   const { runId } = auditRoute.useParams();
-  return <RunPage runId={runId} tab="audit" />;
+  return <RunPage runId={runId} view="audit" />;
 }
 
 /** `/runs/$runId/audit`. */

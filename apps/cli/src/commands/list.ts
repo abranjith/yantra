@@ -135,6 +135,7 @@ export async function buildListJson(
       stepCount: w.step_count,
       securityClass: w.security_class,
       modifiedAt: w.last_modified.toISOString(),
+      description: w.description,
     }));
     return { items, next: null };
   }

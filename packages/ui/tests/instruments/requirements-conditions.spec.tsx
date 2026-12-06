@@ -120,6 +120,12 @@ describe('ConditionTable', () => {
     expect(within(rows[2]!).getByText('violated')).toBeTruthy();
   });
 
+  it('takes a caption ("Your conditions" in the app)', () => {
+    render(<ConditionTable constraints={CONSTRAINTS} caption="Your conditions" />);
+    expect(screen.getByRole('table', { name: 'Your conditions' })).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'Conditions' })).toBeNull();
+  });
+
   it('falls back to literal [n] without a chip renderer', () => {
     render(<ConditionTable constraints={CONSTRAINTS.slice(0, 1)} />);
     expect(screen.getByText('[1] [2]')).toBeTruthy();

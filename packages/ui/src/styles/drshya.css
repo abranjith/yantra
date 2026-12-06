@@ -156,6 +156,19 @@
 }
 
 /*
+ * The one active-state rule (Interface Study 02): where you are is marked by
+ * an Ion stroke plus a weight change, never by color alone. Top-bar links and
+ * tabs carry a 2px underline; side-menu items a 2px left bar.
+ */
+@utility current-underline {
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+@utility current-bar {
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}
+
+/*
  * Reduced motion stops every loop: durations collapse to zero, any animation
  * runs once and instantly, and view transitions do not animate.
  */

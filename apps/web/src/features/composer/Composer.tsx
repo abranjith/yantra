@@ -3,30 +3,22 @@
  * options that command actually honors with their effective values, and
  * submit.
  *
- * - The mode switch is a tab list of CLI command words (Ask, Research, Do,
- *   Run); each mode keeps what was typed in it.
+ * - Goal first (Interface Study 02, FEAT-073): one goal bar holds the goal,
+ *   the mode switch (Ask, Research, Do, Run, a radio group), Options and
+ *   Start; each mode keeps what was typed in it.
  * - The positional input (goal, topic, query) is the user's plain voice.
- * - "Options" holds the generated fields; each shows its effective value and
+ * - "Options" opens the generated fields; each shows its effective value and
  *   where it came from until the user sets it.
- * - The CLI twin previews the exact command; Submit asks first when a
- *   dangerous option is in use.
+ * - The CLI twin is always shown: with no goal yet it ends in a dimmed `"…"`
+ *   and Copy is off. Start (or `Ctrl/⌘+Enter`) asks first when a dangerous
+ *   option is in use.
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EffectiveOptions, MissionContext } from '@yantra/protocol';
-import {
-  Button,
-  Dialog,
-  Disclosure,
-  DisclosurePanel,
-  DisclosureTrigger,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-  TextField,
-} from '@yantra/ui';
+import { Button, Dialog, TextField } from '@yantra/ui';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useRpc } from '../../host/app-rpc.js';
 import { InvocationTwin } from '../cockpit/cli-twin.js';
@@ -42,11 +34,13 @@ import {
   type OptionValue,
 } from './composer-model.js';
 import { DoBlocked, useProviderReadiness } from './do-readiness.js';
-import { FieldRenderer } from './field-renderers.js';
+import { GoalBar, MODE_PLACEHOLDERS } from './GoalBar.js';
+import type { ModeOption } from './ModeSwitch.js';
+import { OptionsDrawer, changedFlags, highlightFlags } from './OptionsDrawer.js';
 import { WorkflowParamsFields, WorkflowPicker } from './run-mode.js';
 
 /** The modes the switch offers, in order; `resume` arrives only through Run again. */
-export const COMPOSER_MODES: readonly { readonly path: ComposerPath; readonly label: string }[] = [
+export const COMPOSER_MODES: readonly ModeOption[] = [
   { path: 'ask', label: 'Ask' },
   { path: 'research', label: 'Research' },
   { path: 'do', label: 'Do' },
@@ -88,6 +82,18 @@ export interface ComposerProps {
   ) => ReactNode;
   /** Why a mode cannot submit now (Do without a provider, TASK-012). */
   readonly blockedReason?: (path: ComposerPath) => ReactNode | null;
+  /** The id of the page heading that names the composer. */
+  readonly labelledBy?: string;
+  /**
+   * Where the Options drawer docks (beside the page's goal column); without
+   * one it opens under the composer.
+   */
+  readonly drawerSlot?: HTMLElement | null;
+}
+
+/** Renders the drawer into its docking slot, or in place. */
+function placeDrawer(drawer: ReactNode, slot: HTMLElement | null): ReactNode {
+  return slot === null ? drawer : createPortal(drawer, slot);
 }
 
 /** The host defaults for composing (home directory, platform). */
@@ -149,7 +155,10 @@ function ComposerBody({
   readonly values: ComposerValues;
   readonly setValues: (next: ComposerValues) => void;
   readonly cwd: string | null;
-  readonly props: ComposerProps;
+  readonly props: ComposerProps & {
+    readonly modes: readonly ModeOption[];
+    readonly onPathChange: (path: ComposerPath) => void;
+  };
 }): ReactNode {
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -160,6 +169,16 @@ function ComposerBody({
   // with the last resolved values, because which options apply depends on the
   // resolved mode (an option hidden in one mode is not in the argv).
   const [known, setKnown] = useState<EffectiveOptions | null>(null);
+  // A mode change starts that mode's form state fresh (what was typed is kept
+  // by the parent). The form is not remounted: the mode switch inside it keeps
+  // keyboard focus while the arrow keys move the choice.
+  const [stateFor, setStateFor] = useState(path);
+  if (stateFor !== path) {
+    setStateFor(path);
+    setSubmitted(false);
+    setConfirming(false);
+    setKnown(null);
+  }
   const probe = useMemo(
     () =>
       composerArgv(
@@ -202,10 +221,6 @@ function ComposerBody({
       )
       .map((error) => [error.field, error.message]),
   );
-  const preview =
-    cwd === null || model.positional.value.trim() === ''
-      ? null
-      : toInvocation(model, { invocationId: 'composer-preview', cwd });
 
   // A ref, not state: two presses in one tick must not both get through.
   const inFlight = useRef(false);
@@ -236,79 +251,97 @@ function ComposerBody({
     else void submit();
   };
 
+  const changedCount = Object.keys(values.options).length;
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const placeholder = model.positional.value.trim() === '';
+  const twin = cwd === null ? null : toInvocation(model, { invocationId: 'composer-preview', cwd });
+
   return (
     <form
       // The composer validates with the CLI's own grammars and words, not the browser's.
       noValidate
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3.5"
       data-composer={path}
       onSubmit={(event) => {
         event.preventDefault();
         press();
       }}
     >
-      {path === 'run' ? (
-        <WorkflowPicker values={values} setValues={setValues} errors={shownErrors} />
-      ) : (
-        <TextField
-          label={POSITIONAL_LABEL[path]}
-          description={model.positional.help === '' ? undefined : model.positional.help}
-          multiline={path !== 'resume'}
-          voice={path === 'resume' ? 'engine' : 'body'}
-          isRequired={model.positional.required}
-          value={values.positional}
-          onChange={(next) => {
-            setValues({ ...values, positional: next });
-          }}
-          {...(positionalError === undefined
-            ? {}
-            : { isInvalid: true, errorMessage: positionalError })}
+      <GoalBar
+        modes={props.modes}
+        path={path}
+        onPathChange={props.onPathChange}
+        changedCount={changedCount}
+        optionsOpen={optionsOpen}
+        onOptions={() => {
+          setOptionsOpen((open) => !open);
+        }}
+        onStart={press}
+        busy={busy}
+        startDisabled={blocked !== null}
+      >
+        {path === 'run' ? (
+          <>
+            <WorkflowPicker values={values} setValues={setValues} errors={shownErrors} />
+            <WorkflowParamsFields values={values} setValues={setValues} errors={shownErrors} />
+          </>
+        ) : (
+          <TextField
+            label={POSITIONAL_LABEL[path]}
+            labelHidden
+            appearance="bare"
+            placeholder={MODE_PLACEHOLDERS[path]}
+            multiline={path !== 'resume'}
+            rows={3}
+            voice={path === 'resume' ? 'engine' : 'body'}
+            isRequired={model.positional.required}
+            value={values.positional}
+            onChange={(next) => {
+              setValues({ ...values, positional: next });
+            }}
+            {...(positionalError === undefined
+              ? {}
+              : { isInvalid: true, errorMessage: positionalError })}
+          />
+        )}
+        {props.renderExtras?.(path, values, setValues)}
+      </GoalBar>
+      {twin === null ? null : (
+        <InvocationTwin
+          invocation={twin}
+          variant="bar"
+          label="The same command in a terminal"
+          placeholderOperand={placeholder}
+          renderCommand={(text) => highlightFlags(text, changedFlags(model))}
         />
       )}
-      {path === 'run' ? (
-        <WorkflowParamsFields values={values} setValues={setValues} errors={shownErrors} />
-      ) : null}
-      {props.renderExtras?.(path, values, setValues)}
-      <Disclosure>
-        <DisclosureTrigger headingLevel={2}>Options ({model.fields.length})</DisclosureTrigger>
-        <DisclosurePanel>
-          <div className="grid gap-4 md:grid-cols-2" data-part="fields">
-            {model.fields.map((field) => {
-              const error = errorFor(field.flag);
-              return (
-                <FieldRenderer
-                  key={field.flag}
-                  field={field}
-                  templates={templates}
-                  onChange={(value) => {
-                    setOption(field.optionName, value);
-                  }}
-                  {...(error === undefined ? {} : { error })}
-                />
-              );
-            })}
-          </div>
-        </DisclosurePanel>
-      </Disclosure>
-      {preview === null ? null : (
-        <InvocationTwin invocation={preview} label="The same command in a terminal" />
-      )}
+      {optionsOpen
+        ? placeDrawer(
+            <OptionsDrawer
+              path={path}
+              modeLabel={props.modes.find((mode) => mode.path === path)?.label ?? path}
+              model={model}
+              templates={templates}
+              errorFor={errorFor}
+              onChange={(field, value) => {
+                setOption(field.optionName, value);
+              }}
+              onReset={() => {
+                setValues({ ...values, options: {} });
+              }}
+              onClose={() => {
+                setOptionsOpen(false);
+              }}
+            />,
+            props.drawerSlot ?? null,
+          )
+        : null}
       {blocked === null ? null : <div data-part="blocked">{blocked}</div>}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="submit"
-          variant="primary"
-          isDisabled={busy || blocked !== null}
-          isPending={busy}
-        >
-          {busy ? 'Starting…' : 'Start'}
-        </Button>
-        {props.submitError === undefined || props.submitError === null ? null : (
-          <p role="alert" className="text-signal-failed-ink">
-            {props.submitError}
-          </p>
-        )}
-      </div>
+      {props.submitError === undefined || props.submitError === null ? null : (
+        <p role="alert" className="text-signal-failed-ink">
+          {props.submitError}
+        </p>
+      )}
       {confirming ? (
         <Dialog
           title="Start with these options?"
@@ -367,37 +400,22 @@ export function Composer(props: ComposerProps): ReactNode {
       ? [...COMPOSER_MODES, { path: 'resume' as const, label: 'Resume' }]
       : COMPOSER_MODES;
   return (
-    <section aria-labelledby="composer-title" className="flex flex-col gap-4" data-part="composer">
-      <h1 id="composer-title" className="text-title font-semibold text-ink">
-        Mission
-      </h1>
-      <Tabs
-        selectedKey={path}
-        onSelectionChange={(key) => {
-          setPath(key as ComposerPath);
+    <section
+      {...(props.labelledBy === undefined
+        ? { 'aria-label': 'Start a run' }
+        : { 'aria-labelledby': props.labelledBy })}
+      className="flex flex-col gap-4"
+      data-part="composer"
+    >
+      <ComposerBody
+        path={path}
+        values={values[path] ?? EMPTY}
+        setValues={(next) => {
+          setValuesFor((all) => ({ ...all, [path]: next }));
         }}
-      >
-        <TabList aria-label="Mode">
-          {modes.map((mode) => (
-            <Tab key={mode.path} id={mode.path}>
-              {mode.label}
-            </Tab>
-          ))}
-        </TabList>
-        {modes.map((mode) => (
-          <TabPanel key={mode.path} id={mode.path} className="pt-4">
-            <ComposerBody
-              path={mode.path}
-              values={values[mode.path] ?? EMPTY}
-              setValues={(next) => {
-                setValuesFor((all) => ({ ...all, [mode.path]: next }));
-              }}
-              cwd={cwd}
-              props={props}
-            />
-          </TabPanel>
-        ))}
-      </Tabs>
+        cwd={cwd}
+        props={{ ...props, modes, onPathChange: setPath }}
+      />
     </section>
   );
 }

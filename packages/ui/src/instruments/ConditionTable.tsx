@@ -17,6 +17,8 @@ export interface ConditionTableProps {
   readonly renderCitations?: (citations: readonly number[]) => ReactNode;
   /** An element id per row, so back-references can scroll to a condition. */
   readonly getRowId?: (index: number) => string;
+  /** The table's name; the run page says "Your conditions". */
+  readonly caption?: string;
   readonly className?: string;
 }
 
@@ -25,12 +27,13 @@ export function ConditionTable({
   constraints,
   renderCitations,
   getRowId,
+  caption = 'Conditions',
   className,
 }: ConditionTableProps): ReactNode {
   if (constraints.length === 0) return null;
   return (
     <table className={cn('w-full border-collapse text-body', className)}>
-      <caption className="type-label pb-2 text-start text-ink-2">Conditions</caption>
+      <caption className="type-label pb-2 text-start text-ink-2">{caption}</caption>
       <thead>
         <tr className="border-b border-rule text-start">
           <th scope="col" className="type-label px-2 py-1 text-start text-ink-2">
