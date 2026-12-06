@@ -24,6 +24,7 @@ import {
   DialogTrigger,
   Tooltip,
   TooltipTrigger,
+  type TwinShell,
 } from '@yantra/ui';
 import { useId, useState, type ReactNode } from 'react';
 
@@ -33,11 +34,12 @@ import { GeneratedForm } from '../../generated/GeneratedForm.js';
 import { readDocument, readFailure } from '../../generated/read-document.js';
 import { invokeCommand } from '../../generated/use-invocation.js';
 import { useRpc } from '../../host/app-rpc.js';
+import { hostShell, twinText } from '../cockpit/cli-twin.js';
 import { formatWhen } from '../format.js';
 
 import { describeCron } from './cron-words.js';
 import { dayDate, dayName, weekStrip, type FireState } from './week-strip.js';
-import { lastRunWords } from './workflow-cards-model.js';
+import { lastRunWords, paramArgs } from './workflow-cards-model.js';
 import { dotFor, OUTCOME_INK, useLastRun, useSchedules } from './WorkflowCards.js';
 
 /** What a schedule is, over the page. */
@@ -57,17 +59,23 @@ export function inputWords(params: Readonly<Record<string, string>>): string {
   return pairs.length === 0 ? 'none' : pairs.join(' ');
 }
 
-function shellWord(value: string): string {
-  return /^[\w@%+=:,./-]+$/u.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`;
-}
-
-/** The row's twin: `yantra schedule <wf> --cron "<expr>" [-p k=v…] [--notify …]`. */
-export function scheduleTwinText(row: ScheduleRow): string {
-  const parts = ['yantra', 'schedule', shellWord(row.workflowName), '--cron', `"${row.cronExpr}"`];
-  for (const [key, value] of Object.entries(row.params))
-    parts.push('-p', shellWord(`${key}=${value}`));
-  if (row.notifyTarget !== 'desktop') parts.push('--notify', shellWord(row.notifyTarget));
-  return parts.join(' ');
+/**
+ * The row's twin: `yantra schedule <wf> --cron <expr> [-p k=v…] [--notify …]`,
+ * for `shell` (the computer's own by default). `--notify` is left out when it
+ * is the default, desktop.
+ */
+export function scheduleTwinText(row: ScheduleRow, shell: TwinShell = hostShell()): string {
+  return twinText(
+    ['schedule'],
+    [
+      row.workflowName,
+      '--cron',
+      row.cronExpr,
+      ...paramArgs(row.params),
+      ...(row.notifyTarget === 'desktop' ? [] : ['--notify', row.notifyTarget]),
+    ],
+    shell,
+  );
 }
 
 const FIRE_DOT: Readonly<Record<FireState, string>> = {

@@ -440,6 +440,12 @@
       "task": "TASK-005"
     },
     {
+      "path": "apps/web/tests/features/cockpit/twin-text.spec.ts",
+      "status": "U",
+      "role": "implement",
+      "task": "REV-003"
+    },
+    {
       "path": "apps/web/tests/features/cockpit/understood-panel.spec.tsx",
       "status": "M",
       "role": "implement",

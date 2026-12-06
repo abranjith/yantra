@@ -12,8 +12,10 @@ import type {
   ListRunItem,
   ScheduleRow,
 } from '@yantra/protocol';
+import { formatInvocation } from '@yantra/protocol/commands';
 import { describe, expect, it } from 'vitest';
 
+import { displayInvocation } from '../../../src/features/cockpit/cli-twin.js';
 import {
   inputWords,
   SCHEDULES_INTRO,
@@ -150,12 +152,30 @@ describe('@no-llm schedule words', () => {
   });
 
   it('writes the twin with params and a non-default alert only', () => {
-    expect(scheduleTwinText(ROWS[0]!)).toBe('yantra schedule price-watch-orbit --cron "0 8 * * *"');
-    expect(scheduleTwinText(ROWS[1]!)).toBe(
-      'yantra schedule monthly-bills --cron "0 9 25 * *" -p account=checking',
+    expect(scheduleTwinText(ROWS[0]!, 'posix')).toBe(
+      "yantra schedule price-watch-orbit --cron '0 8 * * *'",
     );
-    expect(scheduleTwinText(ROWS[2]!)).toBe(
-      'yantra schedule renew-library-books --cron "30 7 * * 1" -p days=7 --notify file',
+    expect(scheduleTwinText(ROWS[1]!, 'posix')).toBe(
+      "yantra schedule monthly-bills --cron '0 9 25 * *' -p account=checking",
+    );
+    expect(scheduleTwinText(ROWS[2]!, 'posix')).toBe(
+      "yantra schedule renew-library-books --cron '30 7 * * 1' -p days=7 --notify file",
+    );
+  });
+
+  it('formats the twin through formatInvocation for each shell (REV-003)', () => {
+    const quoted = { ...ROWS[1]!, params: { note: "it's" } };
+    const invocation = displayInvocation(
+      ['schedule'],
+      ['monthly-bills', '--cron', '0 9 25 * *', '-p', "note=it's"],
+    );
+    for (const shell of ['posix', 'powershell'] as const) {
+      const expected = formatInvocation(invocation, shell);
+      expect(expected.ok).toBe(true);
+      if (expected.ok) expect(scheduleTwinText(quoted, shell)).toBe(expected.text);
+    }
+    expect(scheduleTwinText(quoted, 'powershell')).toBe(
+      `yantra schedule monthly-bills --cron '"0 9 25 * *"' -p '"note=it''s"'`,
     );
   });
 });
@@ -209,7 +229,7 @@ describe('@no-llm Library › Schedules', () => {
   it('carries the twin on each row', async () => {
     await openSchedules();
     expect(item('renew-library-books').querySelector('[data-part="twin"]')!.textContent).toBe(
-      'yantra schedule renew-library-books --cron "30 7 * * 1" -p days=7 --notify file',
+      "yantra schedule renew-library-books --cron '30 7 * * 1' -p days=7 --notify file",
     );
   });
 

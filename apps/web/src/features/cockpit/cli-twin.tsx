@@ -40,21 +40,50 @@ export function browserPlatform(source: {
 }
 
 /**
+ * The ID of every display-only invocation: a valid ULID (so `formatInvocation`
+ * can parse the command when it checks for a secret value) that is never
+ * launched.
+ */
+export const DISPLAY_INVOCATION_ID = '00000000000000000000000000';
+
+/**
  * A display-only invocation for a command the user may run themselves (the
- * waiting-for-you answer): nothing launches it, so it has no real ID or
- * working directory. Commands that take a secret never come through here.
+ * waiting-for-you answer, a row's twin): nothing launches it, so its ID is
+ * {@link DISPLAY_INVOCATION_ID} and its working directory is `/`. A command
+ * that takes a secret may come through here only without the secret's value
+ * (`yantra secret set <name>`); `formatInvocation` refuses one that carries it.
  */
 export function displayInvocation(
   path: readonly [string, ...string[]],
   argv: readonly string[],
 ): CommandInvocation {
   const [first, ...rest] = path;
-  return { invocation_id: 'display-only-twin', path: [first, ...rest], argv: [...argv], cwd: '/' };
+  return {
+    invocation_id: DISPLAY_INVOCATION_ID,
+    path: [first, ...rest],
+    argv: [...argv],
+    cwd: '/',
+  };
 }
 
 /** The shell a copied command targets on this computer. */
 export function hostShell(): TwinShell {
   return defaultShellFor(browserPlatform(typeof navigator === 'undefined' ? {} : navigator));
+}
+
+/**
+ * A display-only command as one line of text for `shell` (the computer's own
+ * by default), for twins drawn as plain text (a row's hover line, a tooltip).
+ * It goes through `formatInvocation` like every other twin; when the shell
+ * cannot carry the command, the text says why instead.
+ */
+export function twinText(
+  path: readonly [string, ...string[]],
+  argv: readonly string[],
+  shell: TwinShell = hostShell(),
+): string {
+  const result = formatInvocation(displayInvocation(path, argv), shell);
+  return result.ok ? result.text : result.detail;
 }
 
 export interface InvocationTwinProps {

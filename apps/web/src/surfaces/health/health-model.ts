@@ -4,6 +4,9 @@
  */
 
 import type { DoctorCheck } from '@yantra/protocol';
+import type { TwinShell } from '@yantra/ui';
+
+import { hostShell, twinText } from '../../features/cockpit/cli-twin.js';
 
 import { resolveRemediations } from './remediations.js';
 
@@ -39,15 +42,19 @@ export function hasFailures(checks: readonly DoctorCheck[]): boolean {
 
 /**
  * The terminal twin of a check's first engineered fix: the command it runs,
- * or `yantra secret set <name>` for a credential it opens. Null without one.
+ * or `yantra secret set <name>` for a credential it opens, for `shell` (the
+ * computer's own by default). Null without one.
  */
-export function remediationTwin(check: DoctorCheck): string | null {
+export function remediationTwin(check: DoctorCheck, shell: TwinShell = hostShell()): string | null {
   for (const item of resolveRemediations(check)) {
     const action = item.action;
-    if (action.kind === 'invoke') return ['yantra', ...action.path, ...action.argv].join(' ');
+    if (action.kind === 'invoke') {
+      const [first, ...rest] = action.path;
+      if (first !== undefined) return twinText([first, ...rest], action.argv, shell);
+    }
     if (action.kind === 'navigate' && action.route === 'settings/credentials') {
       const name = action.params.add;
-      if (name !== undefined) return `yantra secret set ${name}`;
+      if (name !== undefined) return twinText(['secret', 'set'], [name], shell);
     }
   }
   return null;

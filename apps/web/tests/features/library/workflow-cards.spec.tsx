@@ -14,8 +14,10 @@ import type {
   ScheduleRow,
 } from '@yantra/protocol';
 import { ReadListParams } from '@yantra/protocol';
+import { formatInvocation } from '@yantra/protocol/commands';
 import { describe, expect, it } from 'vitest';
 
+import { displayInvocation } from '../../../src/features/cockpit/cli-twin.js';
 import {
   lastRunWords,
   matchesFind,
@@ -157,12 +159,28 @@ async function openWorkflows(rpc = host()) {
 
 describe('@no-llm workflow card words', () => {
   it('writes the Run twin with known params, else bare', () => {
-    expect(runTwinText('price-watch-orbit')).toBe('yantra run price-watch-orbit');
-    expect(runTwinText('monthly-bills', { month: '2026-11', account: 'checking' })).toBe(
+    expect(runTwinText('price-watch-orbit', {}, 'posix')).toBe('yantra run price-watch-orbit');
+    expect(runTwinText('monthly-bills', { month: '2026-11', account: 'checking' }, 'posix')).toBe(
       'yantra run monthly-bills -p month=2026-11 -p account=checking',
     );
-    expect(runTwinText('notes', { title: 'Two words' })).toBe(
+    expect(runTwinText('notes', { title: 'Two words' }, 'posix')).toBe(
       "yantra run notes -p 'title=Two words'",
+    );
+  });
+
+  it('formats the Run twin through formatInvocation for each shell (REV-003)', () => {
+    const invocation = displayInvocation(['run'], ['notes', '-p', "title=it's here"]);
+    for (const shell of ['posix', 'powershell'] as const) {
+      const expected = formatInvocation(invocation, shell);
+      expect(expected.ok).toBe(true);
+      if (expected.ok)
+        expect(runTwinText('notes', { title: "it's here" }, shell)).toBe(expected.text);
+    }
+    expect(runTwinText('notes', { title: "it's here" }, 'powershell')).toBe(
+      `yantra run notes -p '"title=it''s here"'`,
+    );
+    expect(runTwinText('notes', { title: "it's here" }, 'posix')).toBe(
+      "yantra run notes -p 'title=it'\\''s here'",
     );
   });
 
