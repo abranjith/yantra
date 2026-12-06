@@ -224,10 +224,18 @@ describe('the slot invariant', () => {
       ),
     );
 
-    // Assert
+    // Assert. Each child tries once and only the head of the queue is admitted,
+    // so whether the second-oldest item gets the second slot depends on which
+    // child the OS runs first (it is refused when it runs before the oldest).
+    // What never varies: the oldest is admitted, nothing past the two oldest is,
+    // and every reservation a child reports is on disk.
     expect(outcomes.filter((outcome) => outcome.error !== undefined)).toEqual([]);
     const active = (await store.list()).filter((item) => item.state === 'reserved');
-    expect(active).toHaveLength(2);
+    const activeIds = active.map((item) => item.invocation_id);
+    expect(active.length).toBeGreaterThanOrEqual(1);
+    expect(active.length).toBeLessThanOrEqual(2);
+    expect(activeIds).toContain(ids[0]);
+    expect(activeIds.every((id) => id === ids[0] || id === ids[1])).toBe(true);
     expect(outcomes.filter((outcome) => outcome.reserved === true)).toHaveLength(active.length);
   }, 120_000);
 });
