@@ -60,8 +60,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # `pnpm test` with turbo's --continue: one package's failure no longer
+      # stops the rest, so e2e always runs and uploads its screenshots below
+      # (FEAT-073 REV-002). Any failure still fails the step.
       - name: Test
-        run: pnpm test
+        run: pnpm exec turbo run test --concurrency=1 --continue -- --maxWorkers=2
 
       # Drshya visual baselines are required on Linux only (FEAT-061 spec S6).
       # The harness writes actual and diff PNGs here, so a missing or changed
