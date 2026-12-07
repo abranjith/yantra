@@ -76,6 +76,8 @@ jobs:
           name: drshya-gallery-${{ matrix.os }}-${{ matrix.llm-provider }}
           path: e2e/drshya/.out/
           if-no-files-found: ignore
+          # `.out` is a dot-directory: upload-artifact skips it unless told not to.
+          include-hidden-files: true
 
       # App conformance screenshots (FEAT-073): every route drawn in Interface
       # Study 02, in both themes. Linux baselines live in
@@ -87,6 +89,7 @@ jobs:
           name: app-conformance-${{ matrix.os }}-${{ matrix.llm-provider }}
           path: e2e/app-conformance/.out/
           if-no-files-found: ignore
+          include-hidden-files: true
 
   security-static-check:
     name: security-static-check
