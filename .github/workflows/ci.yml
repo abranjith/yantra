@@ -60,8 +60,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # `pnpm test` with turbo's --continue: one package's failure no longer
+      # stops the rest, so e2e always runs and uploads its screenshots below
+      # (FEAT-073 REV-002). Any failure still fails the step.
       - name: Test
-        run: pnpm test
+        run: pnpm exec turbo run test --concurrency=1 --continue -- --maxWorkers=2
 
       # Drshya visual baselines are required on Linux only (FEAT-061 spec S6).
       # The harness writes actual and diff PNGs here, so a missing or changed
@@ -73,6 +76,8 @@ jobs:
           name: drshya-gallery-${{ matrix.os }}-${{ matrix.llm-provider }}
           path: e2e/drshya/.out/
           if-no-files-found: ignore
+          # `.out` is a dot-directory: upload-artifact skips it unless told not to.
+          include-hidden-files: true
 
       # App conformance screenshots (FEAT-073): every route drawn in Interface
       # Study 02, in both themes. Linux baselines live in
@@ -84,6 +89,7 @@ jobs:
           name: app-conformance-${{ matrix.os }}-${{ matrix.llm-provider }}
           path: e2e/app-conformance/.out/
           if-no-files-found: ignore
+          include-hidden-files: true
 
   security-static-check:
     name: security-static-check

@@ -116,4 +116,31 @@ describe('@no-llm ScheduleRow upcoming (FEAT-073)', () => {
     const tooMany = Array.from({ length: 51 }, () => '2026-11-26T08:00:00.000Z');
     expect(() => SchedulesResult.parse([{ ...row, upcoming: tooMany }])).toThrow();
   });
+
+  it('parses rows written before upcomingDays existed (REV-004)', () => {
+    expect(SchedulesResult.parse([row])[0]?.upcomingDays).toBeUndefined();
+  });
+
+  it('round-trips per-day counts and refuses bad ones (REV-004)', () => {
+    const upcomingDays = [
+      { date: '2026-11-25', count: 0 },
+      { date: '2026-11-26', count: 100 },
+    ];
+    expect(SchedulesResult.parse([{ ...row, upcomingDays }])[0]?.upcomingDays).toEqual(
+      upcomingDays,
+    );
+    expect(SchedulesResult.parse([{ ...row, upcomingDays: [] }])[0]?.upcomingDays).toEqual([]);
+    const day = (date: string, count: number) => [{ ...row, upcomingDays: [{ date, count }] }];
+    expect(() => SchedulesResult.parse(day('2026-11-26', 101))).toThrow();
+    expect(() => SchedulesResult.parse(day('2026-11-26', -1))).toThrow();
+    expect(() => SchedulesResult.parse(day('2026-11-26', 1.5))).toThrow();
+    expect(() => SchedulesResult.parse(day('26/11/2026', 1))).toThrow();
+    expect(() =>
+      SchedulesResult.parse([
+        { ...row, upcomingDays: [{ date: '2026-11-26', count: 1, extra: true }] },
+      ]),
+    ).toThrow();
+    const eight = Array.from({ length: 8 }, () => ({ date: '2026-11-26', count: 1 }));
+    expect(() => SchedulesResult.parse([{ ...row, upcomingDays: eight }])).toThrow();
+  });
 });

@@ -4,24 +4,29 @@
  */
 
 import type { ListRunItem, ListWorkflowItem, ScheduleRow } from '@yantra/protocol';
+import type { TwinShell } from '@yantra/ui';
 
+import { hostShell, twinText } from '../cockpit/cli-twin.js';
 import { formatWhen } from '../format.js';
 
 import { describeCron } from './cron-words.js';
 
-/** A value as a POSIX shell word: bare when it is safe, else single-quoted. */
-function shellWord(value: string): string {
-  if (/^[\w@%+=:,./-]+$/u.test(value)) return value;
-  return `'${value.replaceAll("'", `'\\''`)}'`;
+/** `-p k=v` for each param, in order. */
+export function paramArgs(params: Readonly<Record<string, string>>): string[] {
+  return Object.entries(params).flatMap(([key, value]) => ['-p', `${key}=${value}`]);
 }
 
 /**
  * The Run twin: `yantra run <name> -p k=v…`, with the params a run of this
- * workflow is known to take (in their order), else bare.
+ * workflow is known to take (in their order), else bare; for `shell` (the
+ * computer's own by default).
  */
-export function runTwinText(name: string, params: Readonly<Record<string, string>> = {}): string {
-  const pairs = Object.entries(params).map(([key, value]) => `-p ${shellWord(`${key}=${value}`)}`);
-  return ['yantra', 'run', shellWord(name), ...pairs].join(' ');
+export function runTwinText(
+  name: string,
+  params: Readonly<Record<string, string>> = {},
+  shell: TwinShell = hostShell(),
+): string {
+  return twinText(['run'], [name, ...paramArgs(params)], shell);
 }
 
 /** Whether a workflow matches the find field: its name or description, any case. */

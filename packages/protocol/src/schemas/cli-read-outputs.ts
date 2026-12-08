@@ -291,6 +291,28 @@ export const ScheduleRow = z
       .max(50)
       .optional()
       .describe('Additive (FEAT-073): its fires in the next 7 days, at most 50; [] when disabled.'),
+    upcomingDays: z
+      .array(
+        z
+          .object({
+            date: z
+              .string()
+              .regex(/^\d{4}-\d{2}-\d{2}$/u)
+              .describe('A local calendar day, YYYY-MM-DD.'),
+            count: z
+              .number()
+              .int()
+              .nonnegative()
+              .max(100)
+              .describe('Its fires that day, at most 100 (100 means 100 or more).'),
+          })
+          .strict(),
+      )
+      .max(7)
+      .optional()
+      .describe(
+        'Additive (FEAT-073): fires per local day for today and the next 6 days (today counts only fires still to come); [] when disabled.',
+      ),
   })
   .passthrough()
   .describe('One registered schedule.');

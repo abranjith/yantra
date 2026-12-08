@@ -114,8 +114,17 @@ fire, and last status. JSON output includes the stored schedule fields plus a
 `pendingConfirmation` boolean. `nextFireAt` and other persisted times are
 ISO-8601 strings. Each schedule also carries `upcoming`: its fire times in the
 next seven days, in order, at most 50, worked out in this computer's time zone
-(so a daylight-saving change moves no fire off its local time). A disabled
-schedule has `upcoming: []`. The table does not show `upcoming`.
+(so a daylight-saving change moves no fire off its local time). Because a
+frequent schedule fills those 50 within a day or two, it also carries
+`upcomingDays`: one `{ "date": "YYYY-MM-DD", "count": n }` entry for today and
+each of the next six local days, counting the fires on that day (today counts
+only the fires still to come; a day's count stops at 100). A disabled schedule
+has `upcoming: []` and `upcomingDays: []`. The table shows neither.
+
+In the app, Library › Schedules draws **Next 7 days** from these fields. A
+schedule that fires more than three times on some day is shown as one entry
+per day, such as "Every hour · 24×" ("100+×" at the cap), instead of a list of
+times.
 
 Removing an unknown ID exits with a validation error. Removing a schedule stops
 future daemon polling for it; it does not delete existing run artifacts or

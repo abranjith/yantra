@@ -7,8 +7,10 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import type { DoctorCheck, DoctorResult } from '@yantra/protocol';
+import { formatInvocation } from '@yantra/protocol/commands';
 import { describe, expect, it } from 'vitest';
 
+import { displayInvocation } from '../../../src/features/cockpit/cli-twin.js';
 import {
   attentionChecks,
   checkedWords,
@@ -61,9 +63,22 @@ describe('@no-llm health order and words', () => {
   });
 
   it('gives a twin only for an engineered fix', () => {
-    expect(remediationTwin(CHECKS[2]!)).toBe('yantra browser check');
-    expect(remediationTwin(CHECKS[1]!)).toBe('yantra secret set tavily.api_key');
-    expect(remediationTwin(CHECKS[3]!)).toBeNull();
+    expect(remediationTwin(CHECKS[2]!, 'posix')).toBe('yantra browser check');
+    expect(remediationTwin(CHECKS[1]!, 'posix')).toBe('yantra secret set tavily.api_key');
+    expect(remediationTwin(CHECKS[3]!, 'posix')).toBeNull();
+  });
+
+  it('formats each fix twin through formatInvocation for each shell (REV-003)', () => {
+    for (const shell of ['posix', 'powershell', 'cmd'] as const) {
+      const browser = formatInvocation(displayInvocation(['browser', 'check'], []), shell);
+      const secret = formatInvocation(
+        displayInvocation(['secret', 'set'], ['tavily.api_key']),
+        shell,
+      );
+      expect(browser.ok && secret.ok).toBe(true);
+      if (browser.ok) expect(remediationTwin(CHECKS[2]!, shell)).toBe(browser.text);
+      if (secret.ok) expect(remediationTwin(CHECKS[1]!, shell)).toBe(secret.text);
+    }
   });
 
   it('says when it last checked', () => {

@@ -24,6 +24,7 @@ import {
   workflowsRoot,
   FileWorkflowStore,
   firesBetween,
+  firesPerLocalDay,
   nextFireIso,
   type NotifyTarget,
 } from '@yantra/core';
@@ -45,6 +46,9 @@ const NOTIFY_TARGETS: readonly NotifyTarget[] = ['desktop', 'file', 'none'];
 
 /** How far ahead `schedules --json` lists `upcoming` fires: seven days. */
 const UPCOMING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** How many local days `schedules --json` counts in `upcomingDays`: today and the next six. */
+const UPCOMING_DAYS = 7;
 
 interface ScheduleOptions {
   readonly cron?: string;
@@ -213,6 +217,9 @@ export async function schedulesHandler(
       upcoming: s.enabled
         ? firesBetween(s.cronExpr, now, weekAhead).map((fire) => fire.toISOString())
         : [],
+      // FEAT-073 REV-004: per-day counts cover all seven days even when
+      // `upcoming` stops at its cap (an hourly schedule fills it by day three).
+      upcomingDays: s.enabled ? firesPerLocalDay(s.cronExpr, now, UPCOMING_DAYS) : [],
     }));
 
     if (options.json === true) {

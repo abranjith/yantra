@@ -12,13 +12,16 @@ import type {
   ListRunItem,
   ScheduleRow,
 } from '@yantra/protocol';
+import { formatInvocation } from '@yantra/protocol/commands';
 import { describe, expect, it } from 'vitest';
 
+import { displayInvocation } from '../../../src/features/cockpit/cli-twin.js';
 import {
   inputWords,
   SCHEDULES_INTRO,
   scheduleTwinText,
 } from '../../../src/features/library/SchedulesView.js';
+import { localDayKey } from '../../../src/features/library/week-strip.js';
 import { expectNoAxeViolations } from '../../support/axe.js';
 import { readAnswer } from '../../support/cli-documents.js';
 import { FakeRpc, renderAt } from '../../support/fake-rpc.js';
@@ -150,12 +153,30 @@ describe('@no-llm schedule words', () => {
   });
 
   it('writes the twin with params and a non-default alert only', () => {
-    expect(scheduleTwinText(ROWS[0]!)).toBe('yantra schedule price-watch-orbit --cron "0 8 * * *"');
-    expect(scheduleTwinText(ROWS[1]!)).toBe(
-      'yantra schedule monthly-bills --cron "0 9 25 * *" -p account=checking',
+    expect(scheduleTwinText(ROWS[0]!, 'posix')).toBe(
+      "yantra schedule price-watch-orbit --cron '0 8 * * *'",
     );
-    expect(scheduleTwinText(ROWS[2]!)).toBe(
-      'yantra schedule renew-library-books --cron "30 7 * * 1" -p days=7 --notify file',
+    expect(scheduleTwinText(ROWS[1]!, 'posix')).toBe(
+      "yantra schedule monthly-bills --cron '0 9 25 * *' -p account=checking",
+    );
+    expect(scheduleTwinText(ROWS[2]!, 'posix')).toBe(
+      "yantra schedule renew-library-books --cron '30 7 * * 1' -p days=7 --notify file",
+    );
+  });
+
+  it('formats the twin through formatInvocation for each shell (REV-003)', () => {
+    const quoted = { ...ROWS[1]!, params: { note: "it's" } };
+    const invocation = displayInvocation(
+      ['schedule'],
+      ['monthly-bills', '--cron', '0 9 25 * *', '-p', "note=it's"],
+    );
+    for (const shell of ['posix', 'powershell'] as const) {
+      const expected = formatInvocation(invocation, shell);
+      expect(expected.ok).toBe(true);
+      if (expected.ok) expect(scheduleTwinText(quoted, shell)).toBe(expected.text);
+    }
+    expect(scheduleTwinText(quoted, 'powershell')).toBe(
+      `yantra schedule monthly-bills --cron '"0 9 25 * *"' -p '"note=it''s"'`,
     );
   });
 });
@@ -189,6 +210,30 @@ describe('@no-llm Library › Schedules', () => {
     expect(strip.querySelectorAll('[data-state="coming"]').length).toBeGreaterThanOrEqual(1);
   });
 
+  it('draws an hourly schedule as one entry a day, on all seven days (REV-004)', async () => {
+    const hourly = row({
+      id: 'sch-sweep',
+      workflowName: 'inbox-sweep',
+      cronExpr: '0 * * * *',
+      upcoming: Array.from({ length: 50 }, (_, index) => inHours(index + 1)),
+      upcomingDays: Array.from({ length: 7 }, (_, index) => ({
+        date: localDayKey(new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + index)),
+        count: index === 0 ? 5 : 24,
+      })),
+    });
+    await openSchedules(host(true, [...ROWS, hourly]));
+    const strip = document.querySelector<HTMLElement>('[data-part="week-strip"]')!;
+    const repeats = [...strip.querySelectorAll<HTMLElement>('[data-part="repeat"]')];
+    expect(repeats).toHaveLength(7);
+    expect(repeats[0]!.textContent).toBe('Every hour · 5×inbox-sweep, Coming up');
+    expect(repeats[6]!.textContent).toContain('Every hour · 24×');
+    // No per-hour rows: the hourly schedule appears only as its seven repeats.
+    const sweeps = [...strip.querySelectorAll<HTMLElement>('[data-state]')].filter((entry) =>
+      entry.textContent.includes('inbox-sweep'),
+    );
+    expect(sweeps).toHaveLength(7);
+  });
+
   it('shows each row’s cadence, inputs, alerts, last and next', async () => {
     await openSchedules();
     const books = item('renew-library-books');
@@ -209,7 +254,7 @@ describe('@no-llm Library › Schedules', () => {
   it('carries the twin on each row', async () => {
     await openSchedules();
     expect(item('renew-library-books').querySelector('[data-part="twin"]')!.textContent).toBe(
-      'yantra schedule renew-library-books --cron "30 7 * * 1" -p days=7 --notify file',
+      "yantra schedule renew-library-books --cron '30 7 * * 1' -p days=7 --notify file",
     );
   });
 

@@ -7,8 +7,10 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { CommandInvocation, PreferenceRow, ProfileResult } from '@yantra/protocol';
+import { formatInvocation } from '@yantra/protocol/commands';
 import { describe, expect, it } from 'vitest';
 
+import { displayInvocation } from '../../../src/features/cockpit/cli-twin.js';
 import {
   PREFERENCES_INTRO,
   prefsTwinText,
@@ -209,10 +211,30 @@ describe('@no-llm Settings › Preferences', () => {
     expect(row('defaults.length').querySelector('[data-part="twin"]')!.textContent).toBe(
       'yantra prefs set defaults.length long',
     );
-    expect(prefsTwinText('locale.city', 'New York')).toBe(
+    expect(prefsTwinText('locale.city', 'New York', 'posix')).toBe(
       "yantra prefs set locale.city 'New York'",
     );
-    expect(prefsTwinText('agent.thinking', null)).toBe('yantra prefs set agent.thinking null');
+    expect(prefsTwinText('agent.thinking', null, 'posix')).toBe(
+      'yantra prefs set agent.thinking null',
+    );
+  });
+
+  it('formats the twin through formatInvocation for each shell (REV-003)', () => {
+    for (const shell of ['posix', 'powershell'] as const) {
+      const expected = formatInvocation(
+        displayInvocation(['prefs'], ['set', 'locale.city', "Coeur d'Alene"]),
+        shell,
+      );
+      expect(expected.ok).toBe(true);
+      if (expected.ok)
+        expect(prefsTwinText('locale.city', "Coeur d'Alene", shell)).toBe(expected.text);
+    }
+    expect(prefsTwinText('locale.city', "Coeur d'Alene", 'powershell')).toBe(
+      `yantra prefs set locale.city '"Coeur d''Alene"'`,
+    );
+    expect(prefsTwinText('personalization.interests', ['cycling', 'maps'], 'powershell')).toBe(
+      `yantra prefs set personalization.interests '"cycling,maps"'`,
+    );
   });
 
   it('brings the focused preference into view', async () => {

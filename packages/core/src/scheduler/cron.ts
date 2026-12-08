@@ -105,3 +105,68 @@ export function firesBetween(
   }
   return fires;
 }
+
+/** The most fires {@link firesPerLocalDay} counts on one day; a full day reads as this. */
+export const FIRES_PER_DAY_CAP = 100;
+
+/** How many times a schedule fires on one local calendar day. */
+export interface DayFireCount {
+  /** The host's local day, `YYYY-MM-DD`. */
+  readonly date: string;
+  /** Fires that day, at most {@link FIRES_PER_DAY_CAP} (the cap means that many or more). */
+  readonly count: number;
+}
+
+function localDate(time: Date): string {
+  const month = String(time.getMonth() + 1).padStart(2, '0');
+  const day = String(time.getDate()).padStart(2, '0');
+  return `${String(time.getFullYear())}-${month}-${day}`;
+}
+
+/**
+ * How many times `expr` fires on each of `days` local calendar days, starting
+ * with the day of `from` and counting only fires strictly after `from` on that
+ * first day (FEAT-073 review REV-004). The Schedules page's "Next 7 days"
+ * shows a schedule that fires many times a day as one entry per day, which
+ * {@link firesBetween}'s overall cap cannot describe beyond its first days.
+ *
+ * Each day stops counting at `cap` and moves on to the next local midnight,
+ * so the work is bounded by `days * cap` cron steps whatever the expression.
+ * Days are the host's local days, so a daylight-saving change never splits
+ * or merges one.
+ *
+ * @param expr - A cron expression; an invalid one gives `[]`.
+ * @param from - The window's start (exclusive).
+ * @param days - How many local days to count (default 7).
+ * @param cap - The most fires counted on one day (default 100).
+ */
+export function firesPerLocalDay(
+  expr: string,
+  from: Date,
+  days = 7,
+  cap: number = FIRES_PER_DAY_CAP,
+): DayFireCount[] {
+  if (days <= 0 || cap <= 0) return [];
+  let cron: Cron;
+  try {
+    cron = new Cron(expr.trim(), { paused: true });
+  } catch {
+    return [];
+  }
+  const counts: DayFireCount[] = [];
+  for (let index = 0; index < days; index += 1) {
+    const start = new Date(from.getFullYear(), from.getMonth(), from.getDate() + index);
+    const end = new Date(from.getFullYear(), from.getMonth(), from.getDate() + index + 1);
+    // Day 0 counts after `from`; a later day also counts a fire at its own midnight.
+    let cursor = index === 0 ? from : new Date(start.getTime() - 1);
+    let count = 0;
+    while (count < cap) {
+      const next = cron.nextRun(cursor);
+      if (next === null || next.getTime() >= end.getTime()) break;
+      count += 1;
+      cursor = next;
+    }
+    counts.push({ date: localDate(start), count });
+  }
+  return counts;
+}

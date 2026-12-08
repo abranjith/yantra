@@ -6,7 +6,9 @@
  * - The scheduler's state (`yantra daemon status`): running, or not running
  *   in Amber with Start.
  * - **Next 7 days**: each schedule's `upcoming` fires and today's fire by
- *   local day, as ran, waiting for you (linked to the Inbox) or coming up.
+ *   local day, as ran, waiting for you (linked to the Inbox) or coming up. A
+ *   schedule that fires more than three times a day is one entry per day
+ *   ("Every hour · 24×").
  * - **All schedules**: each with its cadence and cron, inputs, alerts, last
  *   and next fire, and Run now, Edit and Unschedule. Hovering or focusing a
  *   row shows `yantra schedule <workflow> --cron "<expr>" …`.
@@ -24,6 +26,7 @@ import {
   DialogTrigger,
   Tooltip,
   TooltipTrigger,
+  type TwinShell,
 } from '@yantra/ui';
 import { useId, useState, type ReactNode } from 'react';
 
@@ -33,11 +36,12 @@ import { GeneratedForm } from '../../generated/GeneratedForm.js';
 import { readDocument, readFailure } from '../../generated/read-document.js';
 import { invokeCommand } from '../../generated/use-invocation.js';
 import { useRpc } from '../../host/app-rpc.js';
+import { hostShell, twinText } from '../cockpit/cli-twin.js';
 import { formatWhen } from '../format.js';
 
 import { describeCron } from './cron-words.js';
-import { dayDate, dayName, weekStrip, type FireState } from './week-strip.js';
-import { lastRunWords } from './workflow-cards-model.js';
+import { dayDate, dayName, repeatWords, weekStrip, type FireState } from './week-strip.js';
+import { lastRunWords, paramArgs } from './workflow-cards-model.js';
 import { dotFor, OUTCOME_INK, useLastRun, useSchedules } from './WorkflowCards.js';
 
 /** What a schedule is, over the page. */
@@ -57,17 +61,23 @@ export function inputWords(params: Readonly<Record<string, string>>): string {
   return pairs.length === 0 ? 'none' : pairs.join(' ');
 }
 
-function shellWord(value: string): string {
-  return /^[\w@%+=:,./-]+$/u.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`;
-}
-
-/** The row's twin: `yantra schedule <wf> --cron "<expr>" [-p k=v…] [--notify …]`. */
-export function scheduleTwinText(row: ScheduleRow): string {
-  const parts = ['yantra', 'schedule', shellWord(row.workflowName), '--cron', `"${row.cronExpr}"`];
-  for (const [key, value] of Object.entries(row.params))
-    parts.push('-p', shellWord(`${key}=${value}`));
-  if (row.notifyTarget !== 'desktop') parts.push('--notify', shellWord(row.notifyTarget));
-  return parts.join(' ');
+/**
+ * The row's twin: `yantra schedule <wf> --cron <expr> [-p k=v…] [--notify …]`,
+ * for `shell` (the computer's own by default). `--notify` is left out when it
+ * is the default, desktop.
+ */
+export function scheduleTwinText(row: ScheduleRow, shell: TwinShell = hostShell()): string {
+  return twinText(
+    ['schedule'],
+    [
+      row.workflowName,
+      '--cron',
+      row.cronExpr,
+      ...paramArgs(row.params),
+      ...(row.notifyTarget === 'desktop' ? [] : ['--notify', row.notifyTarget]),
+    ],
+    shell,
+  );
 }
 
 const FIRE_DOT: Readonly<Record<FireState, string>> = {
@@ -191,7 +201,13 @@ function WeekStrip({ rows }: { readonly rows: readonly ScheduleRow[] }): ReactNo
               )}
             >
               <span className="flex items-baseline gap-1.5">
-                <b className="text-caption font-semibold text-ink">{dayName(day)}</b>
+                {/* A weekday moves with the date; "Today" does not. */}
+                <b
+                  data-volatile={day.today ? undefined : true}
+                  className="text-caption font-semibold text-ink"
+                >
+                  {dayName(day)}
+                </b>
                 <span data-volatile className="type-engine text-micro text-ink-3">
                   {dayDate(day)}
                 </span>
@@ -227,6 +243,23 @@ function WeekStrip({ rows }: { readonly rows: readonly ScheduleRow[] }): ReactNo
                     </li>
                   );
                 })}
+                {day.repeats.map((repeat) => (
+                  <li
+                    key={`${repeat.scheduleId}@repeat`}
+                    data-state="coming"
+                    data-part="repeat"
+                    className="type-engine text-micro text-ink-2"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className={cn('shrink-0', FIRE_DOT.coming)} />
+                      <span data-volatile className="text-ink-3">
+                        {repeatWords(repeat)}
+                      </span>
+                      <span className="truncate">{repeat.workflowName}</span>
+                      <span className="sr-only">, {FIRE_WORDS.coming}</span>
+                    </span>
+                  </li>
+                ))}
               </ul>
             </li>
           ))}

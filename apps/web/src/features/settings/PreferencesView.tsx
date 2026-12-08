@@ -28,13 +28,14 @@ import {
   PREFERENCE_GROUP_LABELS,
   PREFERENCE_GROUPS,
 } from '@yantra/protocol/preferences';
-import { Button, cn, Dialog, DialogTrigger } from '@yantra/ui';
+import { Button, cn, Dialog, DialogTrigger, type TwinShell } from '@yantra/ui';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { PageHeader } from '../../app/shell/PageHeader.js';
 import { GeneratedForm } from '../../generated/GeneratedForm.js';
 import { readDocument, readFailure } from '../../generated/read-document.js';
 import { useRpc, type AppRpc } from '../../host/app-rpc.js';
+import { hostShell, twinText } from '../cockpit/cli-twin.js';
 
 import { PreferenceControl, rawValue } from './preference-controls.js';
 
@@ -55,13 +56,9 @@ export function sourceWords(row: PreferenceRow | undefined, entry: PreferenceCat
   return jsonEqual(row.value, entry.default) ? 'Default' : 'Set by you';
 }
 
-function shellWord(value: string): string {
-  return /^[\w@%+=:,./-]+$/u.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`;
-}
-
-/** The row's twin: `yantra prefs set <key> <value>`. */
-export function prefsTwinText(key: string, value: unknown): string {
-  return `yantra prefs set ${key} ${shellWord(rawValue(value))}`;
+/** The row's twin: `yantra prefs set <key> <value>`, for `shell` (the computer's own by default). */
+export function prefsTwinText(key: string, value: unknown, shell: TwinShell = hostShell()): string {
+  return twinText(['prefs'], ['set', key, rawValue(value)], shell);
 }
 
 /** The sections in page order, each with the preferences it shows here. */

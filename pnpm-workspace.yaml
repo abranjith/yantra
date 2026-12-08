@@ -33,7 +33,9 @@ overrides:
   'brace-expansion@>=4.0.0 <5.0.12': ^5.0.12
   'js-yaml@<3.15.2': ^3.15.2
   'js-yaml@>=4.0.0 <4.3.2': ^4.3.2
-  'ws@>=8.0.0 <8.21.0': ^8.21.0
+  # FEAT-073 REV-005: GHSA-37g9-w4hg-h9qr (unbounded pong responses, fixed in
+  # 8.23.0) reaches runtime through puppeteer-core and @google/genai.
+  'ws@>=8.0.0 <8.23.0': ^8.23.0
   'nanoid@<3.3.18': ^3.3.18
   'postcss@<8.5.23': ^8.5.23
   'source-map-js@>=1.0.0 <1.2.2': ^1.2.2

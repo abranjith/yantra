@@ -10,11 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CliTwin, type TwinFormat, type TwinShell } from '../../src/instruments/CliTwin.js';
 import { expectNoAxeViolations } from '../support/axe.js';
 
-const FORMATTED: Readonly<Record<TwinShell, TwinFormat>> = {
+// `satisfies` keeps each shell's own shape, so `FORMATTED.posix.text` type-checks.
+const FORMATTED = {
   posix: { text: "yantra research 'q'\\''s $x' --no-llm" },
   powershell: { text: "yantra research 'q''s $x' --no-llm" },
   cmd: { unavailable: 'cmd cannot run this command: argument 2 contains a line break' },
-};
+} as const satisfies Readonly<Record<TwinShell, TwinFormat>>;
 
 let writeText: ReturnType<typeof vi.fn>;
 

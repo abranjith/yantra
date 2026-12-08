@@ -13,7 +13,7 @@ overrides:
   brace-expansion@>=4.0.0 <5.0.12: ^5.0.12
   js-yaml@<3.15.2: ^3.15.2
   js-yaml@>=4.0.0 <4.3.2: ^4.3.2
-  ws@>=8.0.0 <8.21.0: ^8.21.0
+  ws@>=8.0.0 <8.23.0: ^8.23.0
   nanoid@<3.3.18: ^3.3.18
   postcss@<8.5.23: ^8.5.23
   source-map-js@>=1.0.0 <1.2.2: ^1.2.2
@@ -122,8 +122,8 @@ importers:
         specifier: ^2.4.2
         version: 2.4.2
       ws:
-        specifier: 8.22.2
-        version: 8.22.2
+        specifier: 8.23.0
+        version: 8.23.0
       yaml:
         specifier: ^2.7.0
         version: 2.9.0
@@ -245,8 +245,8 @@ importers:
         specifier: 25.10.0
         version: 25.10.0
       ws:
-        specifier: 8.22.2
-        version: 8.22.2
+        specifier: 8.23.0
+        version: 8.23.0
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -255,7 +255,7 @@ importers:
     dependencies:
       '@earendil-works/pi-coding-agent':
         specifier: 0.80.6
-        version: 0.80.6(ws@8.22.2)(zod@3.25.76)
+        version: 0.80.6(ws@8.23.0)(zod@3.25.76)
       '@yantra/core':
         specifier: workspace:*
         version: link:../core
@@ -3395,7 +3395,7 @@ packages:
     resolution: {integrity: sha512-zd23dbWTjiJ6sSAX6s0HrCZi41JwTA1bQVs0wLQPZ2/5o2gxOJA5wh7yOAUgwYybfhDXyhwlpeQf7Mlgx8EOCA==}
     hasBin: true
     peerDependencies:
-      ws: ^8.21.0
+      ws: ^8.23.0
       zod: ^3.25 || ^4.0
     peerDependenciesMeta:
       ws:
@@ -4269,20 +4269,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.21.3:
-    resolution: {integrity: sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
-  ws@8.22.2:
-    resolution: {integrity: sha512-/rEZ2ejown2N5gxVTHUu9bVVC7ttu0/Tgzf5hbTOixR3Fs7mbbXgn2DbdbcKgJOmpQMtrIUWivtYuVMnp/W/yA==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4621,9 +4609,9 @@ snapshots:
 
   '@csstools/css-tokenizer@3.0.4': {}
 
-  '@earendil-works/pi-agent-core@0.80.6(ws@8.22.2)(zod@3.25.76)':
+  '@earendil-works/pi-agent-core@0.80.6(ws@8.23.0)(zod@3.25.76)':
     dependencies:
-      '@earendil-works/pi-ai': 0.80.6(ws@8.22.2)(zod@3.25.76)
+      '@earendil-works/pi-ai': 0.80.6(ws@8.23.0)(zod@3.25.76)
       ignore: 7.0.5
       typebox: 1.1.38
       yaml: 2.9.0
@@ -4635,7 +4623,7 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-ai@0.80.6(ws@8.22.2)(zod@3.25.76)':
+  '@earendil-works/pi-ai@0.80.6(ws@8.23.0)(zod@3.25.76)':
     dependencies:
       '@anthropic-ai/sdk': 0.91.1(zod@3.25.76)
       '@aws-sdk/client-bedrock-runtime': 3.1048.0
@@ -4645,7 +4633,7 @@ snapshots:
       '@smithy/node-http-handler': 4.7.3
       http-proxy-agent: 7.0.2
       https-proxy-agent: 7.0.6
-      openai: 6.26.0(ws@8.22.2)(zod@3.25.76)
+      openai: 6.26.0(ws@8.23.0)(zod@3.25.76)
       partial-json: 0.1.7
       typebox: 1.1.38
     transitivePeerDependencies:
@@ -4656,10 +4644,10 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-coding-agent@0.80.6(ws@8.22.2)(zod@3.25.76)':
+  '@earendil-works/pi-coding-agent@0.80.6(ws@8.23.0)(zod@3.25.76)':
     dependencies:
-      '@earendil-works/pi-agent-core': 0.80.6(ws@8.22.2)(zod@3.25.76)
-      '@earendil-works/pi-ai': 0.80.6(ws@8.22.2)(zod@3.25.76)
+      '@earendil-works/pi-agent-core': 0.80.6(ws@8.23.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 0.80.6(ws@8.23.0)(zod@3.25.76)
       '@earendil-works/pi-tui': 0.80.6
       '@silvia-odwyer/photon-node': 0.3.4
       chalk: 5.6.2
@@ -4906,7 +4894,7 @@ snapshots:
       google-auth-library: 10.9.0
       p-retry: 4.6.2
       protobufjs: 7.6.5
-      ws: 8.21.3
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -5008,7 +4996,7 @@ snapshots:
   '@mistralai/mistralai@2.2.6(@opentelemetry/api@1.9.0)':
     dependencies:
       '@opentelemetry/semantic-conventions': 1.43.0
-      ws: 8.21.3
+      ws: 8.23.0
       zod: 3.25.76
       zod-to-json-schema: 3.25.2(zod@3.25.76)
     optionalDependencies:
@@ -6831,7 +6819,7 @@ snapshots:
       whatwg-encoding: 3.1.1
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
-      ws: 8.21.3
+      ws: 8.23.0
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - bufferutil
@@ -7573,9 +7561,9 @@ snapshots:
     dependencies:
       mimic-function: 5.0.1
 
-  openai@6.26.0(ws@8.22.2)(zod@3.25.76):
+  openai@6.26.0(ws@8.23.0)(zod@3.25.76):
     optionalDependencies:
-      ws: 8.22.2
+      ws: 8.23.0
       zod: 3.25.76
 
   optionator@0.9.4:
@@ -7772,7 +7760,7 @@ snapshots:
       devtools-protocol: 0.0.1666840
       typed-query-selector: 2.12.2
       webdriver-bidi-protocol: 0.4.3
-      ws: 8.21.3
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - proxy-agent
@@ -8620,9 +8608,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.21.3: {}
-
-  ws@8.22.2: {}
+  ws@8.23.0: {}
 
   xml-name-validator@5.0.0: {}
 

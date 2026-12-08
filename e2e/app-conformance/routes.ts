@@ -43,6 +43,12 @@ export interface ConformanceRoute {
   readonly ready: string;
   /** Brings the page into the artboard's state after `ready`. */
   readonly setup?: (page: Page) => Promise<void>;
+  /**
+   * Selectors hidden in the capture (`visibility: hidden`, so nothing moves)
+   * because where they land follows the calendar, not the UI (FEAT-073 review
+   * REV-002). Their content is covered by the app's own tests.
+   */
+  readonly hidden?: readonly string[];
 }
 
 /** A generated table that has drawn at least one data row (virtualized rows are not siblings). */
@@ -164,6 +170,10 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
           { timeout: 10_000 },
         );
       },
+      // A weekly or monthly fire moves to another column every day, and
+      // today's daily fire depends on the hour (week-strip.spec.ts and
+      // schedules-view.spec.tsx cover the entries).
+      hidden: ['[data-part="week-strip"] ul'],
     },
     {
       id: 'run-result',

@@ -14,6 +14,12 @@
       "task": "TASK-001"
     },
     {
+      "path": "apps/cli/package.json",
+      "status": "M",
+      "role": "implement",
+      "task": "REV-005"
+    },
+    {
       "path": "apps/cli/src/commands/doctor.ts",
       "status": "M",
       "role": "implement",
@@ -440,6 +446,12 @@
       "task": "TASK-005"
     },
     {
+      "path": "apps/web/tests/features/cockpit/twin-text.spec.ts",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-003"
+    },
+    {
       "path": "apps/web/tests/features/cockpit/understood-panel.spec.tsx",
       "status": "M",
       "role": "implement",
@@ -592,7 +604,8 @@
     {
       "path": "apps/web/tests/generated/table-model.spec.ts",
       "status": "M",
-      "role": "implement"
+      "role": "implement",
+      "task": "REV-001"
     },
     {
       "path": "apps/web/tests/palette/palette-model.spec.ts",
@@ -721,6 +734,150 @@
       "task": "TASK-001"
     },
     {
+      "path": "e2e/app-conformance/baselines/linux/inbox--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/inbox--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/ledger--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/ledger--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-schedules--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-schedules--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-templates--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-templates--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-workflows--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-workflows--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission-composing--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission-composing--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission-run--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission-run--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/run-result--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/run-result--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-credentials--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-credentials--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-health--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-health--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-preferences--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-preferences--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
       "path": "e2e/app-conformance/routes.spec.ts",
       "status": "A",
       "role": "implement",
@@ -737,6 +894,18 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-001"
+    },
+    {
+      "path": "e2e/app-conformance/volatile.spec.ts",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/volatile.ts",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
     },
     {
       "path": "e2e/app-mission.spec.ts",
@@ -787,6 +956,12 @@
       "task": "TASK-001"
     },
     {
+      "path": "e2e/package.json",
+      "status": "M",
+      "role": "implement",
+      "task": "REV-005"
+    },
+    {
       "path": "eslint.config.js",
       "status": "M",
       "role": "implement",
@@ -835,6 +1010,12 @@
       "task": "TASK-009"
     },
     {
+      "path": "packages/core/tests/app-host/invocation-store.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
       "path": "packages/core/tests/interventions/inbox.spec.ts",
       "status": "A",
       "role": "implement",
@@ -851,6 +1032,12 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-011"
+    },
+    {
+      "path": "packages/core/tests/scheduler/fires-per-local-day.spec.ts",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-004"
     },
     {
       "path": "packages/core/tests/workflow/store.spec.ts",
@@ -1091,12 +1278,19 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "M",
+      "role": "implement",
+      "task": "REV-005"
     }
   ],
   "excluded": [
     ".spec-lite/feature-summary.md",
     ".spec-lite/features/FEAT-073-study02_design_conformance/changeset.json",
-    ".spec-lite/features/FEAT-073-study02_design_conformance/spec.md"
+    ".spec-lite/features/FEAT-073-study02_design_conformance/spec.md",
+    "pnpm-lock.yaml"
   ],
   "baseline": {
     "sha": "0f92600eb8c8d6139c4081444b00015cd24b3110",
