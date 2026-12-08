@@ -56,13 +56,20 @@ Then open both theme PNGs for each route you changed and compare them with the a
 hierarchy, copy, states and signal colors. Record any intentional difference in the task notes.
 
 Elapsed times and relative dates are marked `data-volatile` in the app, and the harness blanks
-them, so screenshots do not change with the clock.
+them, so screenshots do not change with the clock. Some text changes between runs without the UI
+changing: dated run IDs, timestamps, the sandbox path, the host PID and the browser version. The
+harness paints it transparent with the patterns in `e2e/app-conformance/volatile.ts`. Where a part's
+position follows the calendar (the week strip's entries), the route lists it under `hidden`.
+Before adding a new kind of run-varying text to a screen, add its pattern and a test in
+`volatile.spec.ts`.
 
 Pixel baselines live in `e2e/app-conformance/baselines/linux/`. Linux CI compares against them, and a
 missing or changed baseline fails there. Other platforms capture and run axe but skip the pixel
 comparison. When the Linux job fails, CI uploads `e2e/app-conformance/.out/` as the
-`app-conformance-<os>-<provider>` artifact. Review the images against Study 02, then commit the
-correct `.actual.png` files to the baseline folder without the `.actual` suffix. To write baselines
+`app-conformance-<os>-<provider>` artifact. Download it from two ubuntu jobs and check that the
+images agree (byte-identical, or well under the 0.1% limit); a difference means some run-varying
+text is not masked yet. Review the images against Study 02, then commit the correct `.actual.png`
+files to the baseline folder without the `.actual` suffix. To write baselines
 for the current platform instead of comparing:
 
 ```bash
