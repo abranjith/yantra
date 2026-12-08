@@ -71,6 +71,19 @@ const VOLATILE_STYLE =
   `::highlight(${VOLATILE_HIGHLIGHT}){color:transparent;text-shadow:none}` +
   '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
 
+/** Hides a route's calendar-bound parts (`ConformanceRoute.hidden`) without moving anything. */
+async function hideCalendarBound(page: Page, selectors: readonly string[]): Promise<void> {
+  if (selectors.length === 0) return;
+  await page.evaluate(
+    (css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    },
+    `${selectors.join(',')}{visibility:hidden!important}`,
+  );
+}
+
 /**
  * Paints the run's volatile text (`app-conformance/volatile.ts`, plus each of
  * `literals`: the sandbox home, the host PID) transparent with the CSS Custom
@@ -203,6 +216,7 @@ describe('@no-llm Study 02 conformance captures', () => {
               }
               await blankVolatile(page);
               await settle(page);
+              await hideCalendarBound(page, route.hidden ?? []);
               await maskVolatileText(page, [sandbox.home, String(process.pid)]);
 
               expect(
