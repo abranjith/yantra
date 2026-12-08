@@ -201,7 +201,13 @@ function WeekStrip({ rows }: { readonly rows: readonly ScheduleRow[] }): ReactNo
               )}
             >
               <span className="flex items-baseline gap-1.5">
-                <b className="text-caption font-semibold text-ink">{dayName(day)}</b>
+                {/* A weekday moves with the date; "Today" does not. */}
+                <b
+                  data-volatile={day.today ? undefined : true}
+                  className="text-caption font-semibold text-ink"
+                >
+                  {dayName(day)}
+                </b>
                 <span data-volatile className="type-engine text-micro text-ink-3">
                   {dayDate(day)}
                 </span>

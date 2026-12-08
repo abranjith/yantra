@@ -18,7 +18,9 @@
  *    as in the Drshya gallery suite.
  *
  * Elapsed and relative times are marked `data-volatile` in the app and blanked
- * here with an injected style; no clock is overridden.
+ * here with an injected style; no clock is overridden. Text that still varies
+ * between runs (dated run IDs, timestamps, the sandbox path, the host PID, the
+ * browser version) is painted transparent by `maskVolatileText`.
  */
 
 import { mkdir, rm, writeFile } from 'node:fs/promises';
@@ -33,6 +35,7 @@ import {
   SAVED_CREDENTIALS,
   type ConformanceSeed,
 } from './app-conformance/seed.js';
+import { volatilePatterns } from './app-conformance/volatile.js';
 import { launchGalleryBrowser } from './drshya/browser.js';
 import { compareToBaseline, defaultVisualOptions, hasBaseline } from './drshya/visual.js';
 import {
@@ -58,11 +61,47 @@ const BASELINES = {
 const THEMES = ['dark', 'light'] as const;
 const ROUTE_TIMEOUT = 90_000;
 
+/** The highlight that {@link maskVolatileText} paints transparent. */
+const VOLATILE_HIGHLIGHT = 'yantra-volatile';
+
 /** Blanks time-dependent text without moving anything. */
 const VOLATILE_STYLE =
   '[data-volatile]{color:transparent!important;text-shadow:none!important;' +
   'caret-color:transparent!important}[data-volatile] *{color:transparent!important}' +
+  `::highlight(${VOLATILE_HIGHLIGHT}){color:transparent;text-shadow:none}` +
   '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
+
+/**
+ * Paints the run's volatile text (`app-conformance/volatile.ts`, plus each of
+ * `literals`: the sandbox home, the host PID) transparent with the CSS Custom
+ * Highlight API: ranges only, so React's DOM is untouched and nothing moves.
+ */
+async function maskVolatileText(page: Page, literals: readonly string[]): Promise<void> {
+  await page.evaluate(
+    (name, sources) => {
+      const patterns = sources.map((source) => new RegExp(source, 'gu'));
+      const ranges: Range[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent ?? '';
+        for (const pattern of patterns) {
+          for (const match of text.matchAll(pattern)) {
+            const range = new Range();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            ranges.push(range);
+          }
+        }
+      }
+      CSS.highlights.set(name, new Highlight(...ranges));
+    },
+    VOLATILE_HIGHLIGHT,
+    volatilePatterns(literals).map((pattern) => pattern.source),
+  );
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+}
 
 const visualOptions = defaultVisualOptions(process.platform, BASELINES);
 const pixelsRequired = process.platform === 'linux';
@@ -164,6 +203,7 @@ describe('@no-llm Study 02 conformance captures', () => {
               }
               await blankVolatile(page);
               await settle(page);
+              await maskVolatileText(page, [sandbox.home, String(process.pid)]);
 
               expect(
                 await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
