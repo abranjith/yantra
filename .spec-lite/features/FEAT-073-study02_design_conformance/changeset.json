@@ -734,6 +734,150 @@
       "task": "TASK-001"
     },
     {
+      "path": "e2e/app-conformance/baselines/linux/inbox--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/inbox--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/ledger--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/ledger--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-schedules--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-schedules--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-templates--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-templates--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-workflows--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/library-workflows--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission-composing--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission-composing--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission-run--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/mission-run--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/run-result--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/run-result--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-credentials--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-credentials--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-health--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-health--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-preferences--dark.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/baselines/linux/settings-preferences--light.png",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
       "path": "e2e/app-conformance/routes.spec.ts",
       "status": "A",
       "role": "implement",
@@ -750,6 +894,18 @@
       "status": "A",
       "role": "implement",
       "task": "TASK-001"
+    },
+    {
+      "path": "e2e/app-conformance/volatile.spec.ts",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
+    },
+    {
+      "path": "e2e/app-conformance/volatile.ts",
+      "status": "A",
+      "role": "implement",
+      "task": "REV-002"
     },
     {
       "path": "e2e/app-mission.spec.ts",
@@ -852,6 +1008,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-009"
+    },
+    {
+      "path": "packages/core/tests/app-host/invocation-store.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "REV-002"
     },
     {
       "path": "packages/core/tests/interventions/inbox.spec.ts",
