@@ -41,6 +41,7 @@ export interface ComboBoxProps
 export function ComboBox({
   label,
   description,
+  labelSize,
   errorMessage,
   options,
   placeholder,
@@ -58,7 +59,9 @@ export function ComboBox({
       allowsEmptyCollection
       className={cn('flex flex-col gap-1.5', className)}
     >
-      <FieldLabel isRequired={props.isRequired === true}>{label}</FieldLabel>
+      <FieldLabel size={labelSize} isRequired={props.isRequired === true}>
+        {label}
+      </FieldLabel>
       <Group className="relative flex items-center">
         <Input
           {...(placeholder === undefined ? {} : { placeholder })}
@@ -68,7 +71,9 @@ export function ComboBox({
           <Icon name="nav.chevronDown" size={16} />
         </AriaButton>
       </Group>
-      {description === undefined ? null : <FieldDescription>{description}</FieldDescription>}
+      {description === undefined ? null : (
+        <FieldDescription size={labelSize}>{description}</FieldDescription>
+      )}
       <FieldErrorText>{errorMessage}</FieldErrorText>
       <Popover>
         <ListBox

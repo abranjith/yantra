@@ -36,8 +36,12 @@ import {
   type OptionValue,
 } from './composer-model.js';
 import { DoBlocked, useProviderReadiness } from './do-readiness.js';
+import { effectiveQuery, PROBE_OPERAND } from './effective-options.js';
 import { GoalBar, MODE_PLACEHOLDERS } from './GoalBar.js';
+import { MODEL_CHOICE_FLAGS, MODEL_CHOICE_OPTIONS } from './model-choice.js';
+import { ModelChoice } from './ModelChoice.js';
 import type { ModeOption } from './ModeSwitch.js';
+import { placementOf } from './option-groups.js';
 import { OptionsDrawer, changedFlags, highlightFlags } from './OptionsDrawer.js';
 import { WorkflowParamsFields, WorkflowPicker } from './run-mode.js';
 
@@ -58,9 +62,6 @@ const POSITIONAL_LABEL: Readonly<Record<ComposerPath, string>> = {
 };
 
 const EMPTY: ComposerValues = { positional: '', options: {} };
-
-/** A stand-in operand, so effective values are not re-read on every keystroke. */
-const PROBE_OPERAND = 'composer-probe';
 
 /** What a submit hands over: the model and the effective values shown right then. */
 export interface ComposerSubmission {
@@ -106,19 +107,6 @@ export function useMissionContext() {
     queryFn: () => rpc.request<MissionContext>('read.mission_context'),
     staleTime: Number.POSITIVE_INFINITY,
   });
-}
-
-function effectiveQuery(
-  rpc: ReturnType<typeof useRpc>,
-  path: ComposerPath,
-  argv: readonly string[],
-  cwd: string | null,
-) {
-  return {
-    queryKey: ['effective-options', path, argv, cwd],
-    queryFn: () =>
-      rpc.request<EffectiveOptions>('read.effective_options', { path: [path], argv, cwd }),
-  };
 }
 
 function useEffectiveOptions(path: ComposerPath, argv: readonly string[], cwd: string | null) {
@@ -246,14 +234,29 @@ function ComposerBody({
       setBusy(false);
     }
   };
+  // A problem with the model choice (e.g. a template with No AI) shows under
+  // the goal bar and holds Start: the CLI refuses that combination outright,
+  // even where the registry words the relation as advice.
+  const modelError = model.errors.find(
+    (error) =>
+      MODEL_CHOICE_FLAGS.includes(error.field) ||
+      (error.related ?? []).some((flag) => MODEL_CHOICE_FLAGS.includes(flag)),
+  )?.message;
   const press = (): void => {
     setSubmitted(true);
-    if (!canSubmit(model) || blocked !== null || busy) return;
+    if (!canSubmit(model) || modelError !== undefined || blocked !== null || busy) return;
     if (model.dangers.length > 0) setConfirming(true);
     else void submit();
   };
 
-  const changedCount = Object.keys(values.options).length;
+  // Only what the drawer places: the model chip's flags show on the chip itself.
+  const changedCount =
+    path === 'resume'
+      ? 0
+      : model.fields.filter(
+          (field) =>
+            field.value !== undefined && placementOf(path, field.optionName, field.flag) !== null,
+        ).length;
   const [optionsOpen, setOptionsOpen] = useState(false);
   const placeholder = model.positional.value.trim() === '';
   const twin = cwd === null ? null : toInvocation(model, { invocationId: 'composer-preview', cwd });
@@ -284,7 +287,11 @@ function ComposerBody({
         // a required param, a valid value); every such reason is an empty
         // required field or an error already shown. Ctrl/⌘+Enter still runs
         // `press()`, which names what is missing.
-        startDisabled={blocked !== null || !canSubmit(model)}
+        startDisabled={blocked !== null || !canSubmit(model) || modelError !== undefined}
+        modelChoice={
+          <ModelChoice path={path} model={model} values={values} setValues={setValues} cwd={cwd} />
+        }
+        modelError={modelError}
       >
         {path === 'run' ? (
           <>
@@ -333,7 +340,13 @@ function ComposerBody({
                 setOption(field.optionName, value);
               }}
               onReset={() => {
-                setValues({ ...values, options: {} });
+                // The drawer resets what it shows; the model choice stays on its chip.
+                const kept = Object.fromEntries(
+                  Object.entries(values.options).filter(([name]) =>
+                    (MODEL_CHOICE_OPTIONS as readonly string[]).includes(name),
+                  ),
+                );
+                setValues({ ...values, options: kept });
               }}
               onClose={() => {
                 setOptionsOpen(false);

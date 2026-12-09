@@ -287,12 +287,26 @@ N/A — no data model changes. Reads the existing `ModelListRow` (`packages/prot
 
 ## 9. State Tracking
 
-- [ ] TASK-001: Choose the model for Ask and Research from the goal bar
-- [ ] TASK-002: Model choice in every mode and every state
-- [ ] TASK-003: Provider, model and No AI leave the Options drawer
-- [ ] TASK-004: A readable type hierarchy in the Options drawer
-- [ ] TASK-005: Collapsible Options groups with summaries
-- [ ] TASK-006: Back, Forward and Reload in the top bar
-- [ ] TASK-007: Conformance harness and baselines match the revised Study 02
+- [x] TASK-001: Choose the model for Ask and Research from the goal bar
+- [x] TASK-002: Model choice in every mode and every state
+- [x] TASK-003: Provider, model and No AI leave the Options drawer
+- [x] TASK-004: A readable type hierarchy in the Options drawer
+- [x] TASK-005: Collapsible Options groups with summaries
+- [x] TASK-006: Back, Forward and Reload in the top bar
+- [/] TASK-007: Conformance harness and baselines match the revised Study 02 (code, routes and local captures done; the 26 Linux baselines are recaptured from the PR's Linux CI artifact, see §10)
 
 Legend: [ ] Not started | [/] In progress | [x] Completed
+
+## 10. Implementation Notes
+
+- DEVIATION (TASK-001): `modelChoiceState` takes a fourth, optional `baseline` (the model that applies with no flag, from an effective-options read with no flags, else the registry's selected row). `pickModel` compares the choice with it, because the host omits `provider`/`model` from the effective read under `--no-llm`, so "the default" cannot be read back from the current values.
+- DEVIATION (TASK-001/002): the chip is shown for Do as well as Ask and Research. `do` registers a live `--no-llm`, so it is excluded from the drawer too, and the chip offers no No AI for Do.
+- DEVIATION (TASK-002): the composer holds Start while a model-choice error shows. The registry marks template + `--no-llm` as advisory, but the CLI run always fails validation for it.
+- DEVIATION (TASK-004): `labelSize` (not `size`) is the field-label size prop, because `Select` already has `size`. The drawer panel keeps `pl-8`, which aligns its fields under the group title, in place of `ps-6`.
+- DEVIATION (files): the composer chip spec is `model-choice-composer.spec.tsx` (the TypeScript project service refuses a `.spec.ts` and a `.spec.tsx` with one basename). `glyph.model` is drawn by Lucide, so the icon test now classifies glyphs by source.
+- DEVIATION (TASK-006, conformance): Back and Forward with nowhere to go draw as faded bare glyphs (`UNAVAILABLE_CLASSES`, important because the Button primitive does not merge classes), as Study 02 draws them, not as the primitive's sunken disabled box.
+- DEVIATION (TASK-007, conformance): the chip uses Study 02's metrics (micro mono label, 11/9px inline padding). At the composer's 760px, Start still wraps under the row. The measured row is 751px against 732px of room, and the artboard's own items add up to about 746px, so the artboard overflows here too.
+- DEVIATION (TASK-007, seed): the default model's key comes from `YANTRA_CONFORMANCE_MODEL_KEY`, which the harness sets for the host. `yantra model list` checks the environment and the OS keychain, never the harness's in-memory keychain. The default is selected with `yantra model default` (it writes `profile.yaml`; `prefs set agent.*` does not), and the Ollama model needs a `--base-url`.
+- PENDING (TASK-007): Linux baselines. CONTRIBUTING.md takes them from the Linux CI `.out` artifact of two ubuntu jobs, not a local capture (a Windows or WSL render differs from the runners). Locally all 26 captures pass and are axe-clean in both themes, and `mission`, `mission-model-open`, `mission-composing` and `ledger` were compared with the artboards by eye. Once the PR's Linux job fails on the changed top bar and the new route, commit its `.actual.png` files as `e2e/app-conformance/baselines/linux/*.png`, then mark TASK-007 `[x]`.
+- DEVIATION (TASK-003, found while documenting): the drawer's own "N changed" header now counts only the options the drawer places, as the Options button does. Its **Reset** keeps the model choice, which stays on the chip. Before this, a model chosen on the chip showed as "1 changed" in a drawer with no such row, and Reset silently undid it.
+- Docs: the per-task documentation updates were made in one Document update at the end of the feature.

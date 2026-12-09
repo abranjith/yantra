@@ -80,10 +80,66 @@ describe('@no-llm option groups', () => {
     expect(placementOf('research', 'browse', '--no-browse')?.inverted).toBe(true);
   });
 
-  it('puts the shared model and browser options in the collapsed group', () => {
-    for (const attribute of ['provider', 'model', 'thinking', 'browser', 'browserPath']) {
-      expect(placementOf('do', attribute, `--${attribute}`)?.group).toBe('advanced');
+  it.each(DRAWER_COMMANDS)(
+    'leaves the model choice’s options out of the %s drawer (FEAT-074)',
+    (command) => {
+      const owned = registryPlaces(command).filter((item) =>
+        ['provider', 'model', 'llm'].includes(item.attribute),
+      );
+
+      for (const { long, place } of owned) {
+        expect({ long, place }).toEqual({
+          long,
+          place: { excluded: 'In the goal bar’s model choice.' },
+        });
+      }
+    },
+  );
+
+  it('the ask, research and do drawers each lose provider, model and --no-llm', () => {
+    const owned = (command: (typeof DRAWER_COMMANDS)[number]) =>
+      registryPlaces(command)
+        .filter((item) => item.place !== null && 'excluded' in item.place)
+        .filter((item) => ['provider', 'model', 'llm'].includes(item.attribute))
+        .map((item) => item.long)
+        .sort();
+
+    expect(owned('ask')).toEqual(['--model', '--no-llm', '--provider']);
+    expect(owned('research')).toEqual(['--model', '--no-llm', '--provider']);
+    expect(owned('do')).toEqual(['--model', '--no-llm', '--provider']);
+  });
+
+  it('puts the shared model and browser options in Model and browser', () => {
+    const groupOf = (command: (typeof DRAWER_COMMANDS)[number]) =>
+      Object.fromEntries(
+        registryPlaces(command).flatMap(({ attribute, place }) =>
+          place !== null && !('excluded' in place) && place.group === 'model'
+            ? [[attribute, place.label]]
+            : [],
+        ),
+      );
+
+    expect(OPTION_GROUP_TITLES.model).toBe('Model and browser');
+    expect(OPTION_GROUP_ORDER.at(-1)).toBe('model');
+    expect(groupOf('ask')).toEqual({
+      thinking: 'Thinking level',
+      authSecret: 'Model key reference',
+      screenshots: 'Take no screenshots',
+      browser: 'Browser',
+      browserPath: 'Browser program',
+      cache: 'Skip the cache',
+    });
+    for (const command of DRAWER_COMMANDS) {
+      for (const label of Object.values(groupOf(command))) {
+        expect([
+          'Thinking level',
+          'Model key reference',
+          'Take no screenshots',
+          'Browser',
+          'Browser program',
+          'Skip the cache',
+        ]).toContain(label);
+      }
     }
-    expect(OPTION_GROUP_TITLES.advanced).toBe('Model, browser and output');
   });
 });

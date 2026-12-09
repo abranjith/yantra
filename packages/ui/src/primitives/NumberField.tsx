@@ -29,19 +29,24 @@ export interface NumberFieldProps
 export function NumberField({
   label,
   description,
+  labelSize,
   errorMessage,
   className,
   ...props
 }: NumberFieldProps): ReactNode {
   return (
     <AriaNumberField {...props} className={cn('flex flex-col gap-1.5', className)}>
-      <FieldLabel isRequired={props.isRequired === true}>{label}</FieldLabel>
+      <FieldLabel size={labelSize} isRequired={props.isRequired === true}>
+        {label}
+      </FieldLabel>
       <Group className="flex items-center gap-2">
         <Button slot="decrement" variant="secondary" icon="field.decrement" aria-label="Decrease" />
         <Input className={fieldInputStyles({ className: 'h-10 w-32 text-end tabular-nums' })} />
         <Button slot="increment" variant="secondary" icon="field.increment" aria-label="Increase" />
       </Group>
-      {description === undefined ? null : <FieldDescription>{description}</FieldDescription>}
+      {description === undefined ? null : (
+        <FieldDescription size={labelSize}>{description}</FieldDescription>
+      )}
       <FieldErrorText>{errorMessage}</FieldErrorText>
     </AriaNumberField>
   );

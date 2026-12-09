@@ -120,7 +120,8 @@ function outsideLiveArea(node: GlyphNode): string[] {
   });
 }
 
-const GLYPH_NAMES = ICON_NAMES.filter((name) => name.startsWith('glyph.'));
+/** The custom Drshya drawings (`glyph.model` is a glyph name drawn by Lucide). */
+const GLYPH_NAMES = ICON_NAMES.filter((name) => ICON_REGISTRY[name].source === 'glyph');
 
 describe('@no-llm Drshya icon registry', () => {
   it('has exactly one record per icon name, in order', () => {
@@ -145,12 +146,18 @@ describe('@no-llm Drshya icon registry', () => {
       'glyph.protected',
       'glyph.provenance',
     ]);
-    expect(GLYPH_NAMES.every((name) => ICON_REGISTRY[name].source === 'glyph')).toBe(true);
     expect(
-      ICON_NAMES.filter((name) => !name.startsWith('glyph.')).every(
+      ICON_NAMES.filter((name) => !GLYPH_NAMES.includes(name)).every(
         (name) => ICON_REGISTRY[name].source === 'lucide',
       ),
     ).toBe(true);
+  });
+
+  it('draws the FEAT-074 icons from Lucide', () => {
+    for (const name of ['nav.back', 'nav.forward', 'action.reload', 'glyph.model'] as const) {
+      expect(ICON_NAMES).toContain(name);
+      expect(ICON_REGISTRY[name].source).toBe('lucide');
+    }
   });
 
   it('keeps every glyph inside the 2..22 live area of the 24 px grid', () => {

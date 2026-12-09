@@ -44,10 +44,10 @@ function host(): FakeRpc {
           source: { kind: 'preference', key: 'defaults.length' },
         },
         {
-          option: 'model',
-          flag: '--model',
-          value: 'claude-haiku-4-5',
-          source: { kind: 'env', name: 'YANTRA_AGENT_MODEL' },
+          option: 'thinking',
+          flag: '--thinking',
+          value: 'medium',
+          source: { kind: 'env', name: 'YANTRA_AGENT_THINKING' },
         },
       ],
     }));
@@ -131,12 +131,12 @@ describe('@no-llm Options drawer', () => {
     expect(within(drawer()).getByText('Research hops')).toBeDefined();
     expect(
       within(drawer())
-        .getByRole('button', { name: /Model, browser and output/u })
+        .getByRole('button', { name: /Model and browser/u })
         .getAttribute('aria-expanded'),
     ).toBe('false');
-    expect(drawer().querySelector('[data-part="advanced-summary"]')?.textContent).toContain(
-      'claude-haiku-4-5',
-    );
+    expect(
+      drawer().querySelector('[data-part="group-summary"][data-group="model"]')?.textContent,
+    ).toContain('Thinking level: medium');
   });
 
   it('tags each value with where it comes from', async () => {
@@ -145,8 +145,8 @@ describe('@no-llm Options drawer', () => {
 
     expect(source('--depth')).toBe('Default');
     expect(source('--length')).toBe('Your preference');
-    await userEvent.click(within(drawer()).getByRole('button', { name: /Model, browser/u }));
-    expect(source('--model')).toBe('From YANTRA_AGENT_MODEL');
+    await userEvent.click(within(drawer()).getByRole('button', { name: /Model and browser/u }));
+    expect(source('--thinking')).toBe('From YANTRA_AGENT_THINKING');
 
     await userEvent.click(within(drawer()).getByRole('radio', { name: '3' }));
 

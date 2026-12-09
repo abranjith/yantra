@@ -8,6 +8,8 @@
  * - `Ctrl+Enter` (`⌘+Enter` on a Mac) anywhere in the bar submits through the
  *   composer's single `press()` path, which ignores a second press while one
  *   is in flight.
+ * - Beside the mode switch, the model chip says which model the run will use
+ *   (FEAT-074); a problem with its flags shows under the bar.
  * - Under the bar, one plain sentence says what the mode does.
  */
 
@@ -68,6 +70,13 @@ export interface GoalBarProps {
   readonly onStart: () => void;
   readonly busy: boolean;
   readonly startDisabled: boolean;
+  /** The model chip (FEAT-074), beside the mode switch; absent in Run and Resume. */
+  readonly modelChoice?: ReactNode;
+  /**
+   * A problem with the model choice's flags, shown under the bar: those flags
+   * have no drawer row to carry it.
+   */
+  readonly modelError?: string | undefined;
 }
 
 /** See the module comment. */
@@ -82,6 +91,8 @@ export function GoalBar({
   onStart,
   busy,
   startDisabled,
+  modelChoice,
+  modelError,
 }: GoalBarProps): ReactNode {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (!isSubmitShortcut(event)) return;
@@ -101,6 +112,7 @@ export function GoalBar({
         </div>
         <div className="flex flex-wrap items-center gap-2.5 pt-2 ps-3.5 pe-3 pb-3">
           <ModeSwitch modes={modes} value={path} onChange={onPathChange} />
+          {modelChoice}
           <div className="flex-1" />
           <Button
             id={OPTIONS_BUTTON_ID}
@@ -130,6 +142,15 @@ export function GoalBar({
           </Button>
         </div>
       </div>
+      {modelError === undefined ? null : (
+        <p
+          role="alert"
+          data-part="model-error"
+          className="px-1 text-caption text-signal-failed-ink"
+        >
+          {modelError}
+        </p>
+      )}
       <p data-part="mode-hint" className="px-1 text-caption text-ink-2">
         <span className="font-semibold text-ink">{label}</span> · {MODE_HINTS[path]}
       </p>

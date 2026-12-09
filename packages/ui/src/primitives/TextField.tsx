@@ -43,6 +43,7 @@ const BARE_INPUT =
 export function TextField({
   label,
   description,
+  labelSize,
   errorMessage,
   multiline = false,
   voice = 'body',
@@ -64,6 +65,7 @@ export function TextField({
       className={cn('flex flex-col', appearance === 'bare' ? 'gap-0' : 'gap-1.5', className)}
     >
       <FieldLabel
+        size={labelSize}
         isRequired={props.isRequired === true}
         {...(labelHidden ? { className: 'sr-only' } : {})}
       >
@@ -78,7 +80,9 @@ export function TextField({
       ) : (
         <Input {...placeholderProp} className={input} />
       )}
-      {description === undefined ? null : <FieldDescription>{description}</FieldDescription>}
+      {description === undefined ? null : (
+        <FieldDescription size={labelSize}>{description}</FieldDescription>
+      )}
       <FieldErrorText>{errorMessage}</FieldErrorText>
     </AriaTextField>
   );

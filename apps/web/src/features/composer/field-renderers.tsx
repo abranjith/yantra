@@ -14,7 +14,7 @@
  */
 
 import type { InputKind } from '@yantra/protocol';
-import { ComboBox, NumberField, Select, Switch, TextField } from '@yantra/ui';
+import { ComboBox, NumberField, Select, Switch, TextField, type FieldLabelSize } from '@yantra/ui';
 import type { Key, ReactNode } from 'react';
 
 import { sourceText, valueText, type ComposerField, type OptionValue } from './composer-model.js';
@@ -48,6 +48,8 @@ export interface FieldRendererProps {
   readonly error?: string;
   /** False where a source tag says where the value comes from (the Options drawer). */
   readonly showEffective?: boolean;
+  /** The label's type step: `caption` in the dense Options drawer (FEAT-074). */
+  readonly labelSize?: FieldLabelSize;
 }
 
 function textVoice(kind: InputKind['kind']): 'body' | 'engine' {
@@ -61,8 +63,10 @@ export function FieldRenderer({
   templates = [],
   error,
   showEffective = true,
+  labelSize = 'body',
 }: FieldRendererProps): ReactNode {
   const input = field.inputKind;
+  const help = labelSize === 'caption' ? 'text-micro text-ink-2' : 'text-caption text-ink-2';
   const description = <FieldHelp field={field} showEffective={showEffective} />;
   const invalid = error === undefined ? {} : { isInvalid: true, errorMessage: error };
   const text = typeof field.value === 'string' ? field.value : '';
@@ -78,7 +82,7 @@ export function FieldRenderer({
         >
           {field.label}
         </Switch>
-        <span className="text-caption text-ink-2">{description}</span>
+        <span className={help}>{description}</span>
       </div>
     );
   }
@@ -88,6 +92,7 @@ export function FieldRenderer({
       <div data-field={field.flag}>
         <TextField
           label={field.label}
+          labelSize={labelSize}
           description={
             <span className="flex flex-col gap-0.5">
               {description}
@@ -112,6 +117,7 @@ export function FieldRenderer({
         <div data-field={field.flag}>
           <Select
             label={field.label}
+            labelSize={labelSize}
             description={description}
             options={input.choices.map((choice) => ({ id: choice, label: choice }))}
             selectedKey={text === '' ? null : text}
@@ -128,6 +134,7 @@ export function FieldRenderer({
         <div data-field={field.flag}>
           <NumberField
             label={field.label}
+            labelSize={labelSize}
             description={description}
             value={text === '' ? Number.NaN : Number(text)}
             {...(input.min === undefined ? {} : { minValue: input.min })}
@@ -146,6 +153,7 @@ export function FieldRenderer({
         <div data-field={field.flag}>
           <ComboBox
             label={field.label}
+            labelSize={labelSize}
             description={description}
             options={templates.map((name) => ({ id: name, label: name }))}
             allowsCustomValue
@@ -162,6 +170,7 @@ export function FieldRenderer({
         <div data-field={field.flag}>
           <TextField
             label={field.label}
+            labelSize={labelSize}
             description={description}
             voice={textVoice(input.kind)}
             value={text}

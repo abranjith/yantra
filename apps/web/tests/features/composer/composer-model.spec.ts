@@ -204,9 +204,26 @@ describe('@no-llm composer model: validation', () => {
         field: '--browser-path',
         message: 'rejected unless --browser is system or absent (resolveBrowserSelectionOverride)',
         blocking: false,
+        related: ['--browser'],
       },
     ]);
     expect(canSubmit(model)).toBe(true);
+  });
+
+  it('names the other flags a relation involves (FEAT-074)', () => {
+    const model = buildComposerModel({
+      path: 'ask',
+      values: values('q', { template: 'weekly', llm: true }),
+      effective: null,
+    });
+
+    expect(model.errors).toContainEqual(
+      expect.objectContaining({
+        field: '--template',
+        message: 'templates require LLM mode; drop --no-llm or drop --template',
+        related: ['--no-llm'],
+      }),
+    );
   });
 
   it('needs every required workflow param', () => {

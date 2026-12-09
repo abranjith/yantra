@@ -38,10 +38,29 @@ function knownPaths(): Set<string> {
 describe('@no-llm conformance route table', () => {
   const routes = conformanceRoutes(SEED);
 
-  it('names every Study 02 artboard exactly once', () => {
-    const artboards = routes.map((route) => route.artboard).sort();
+  it('covers every Study 02 artboard and names no other', () => {
+    const artboards = new Set(routes.map((route) => route.artboard));
 
-    expect(artboards).toEqual([...STUDY02_ARTBOARDS].sort());
+    expect([...artboards].sort()).toEqual([...STUDY02_ARTBOARDS].sort());
+  });
+
+  it('draws each artboard once, except Main, which also has its model choice open', () => {
+    const counts = new Map<string, string[]>();
+    for (const route of routes)
+      counts.set(route.artboard, [...(counts.get(route.artboard) ?? []), route.id]);
+
+    expect(counts.get('Main')).toEqual(['mission', 'mission-model-open']);
+    for (const [artboard, ids] of counts) {
+      if (artboard !== 'Main') expect({ artboard, ids: ids.length }).toEqual({ artboard, ids: 1 });
+    }
+  });
+
+  it('opens the model choice only after the chip names the seeded default', () => {
+    const open = routes.find((route) => route.id === 'mission-model-open');
+
+    expect(open).toMatchObject({ path: '/mission', pattern: '/mission', artboard: 'Main' });
+    expect(open?.setup).toBeTypeOf('function');
+    expect(routes.find((route) => route.id === 'mission')?.setup).toBeTypeOf('function');
   });
 
   it('maps every route to a page the navigation knows', () => {

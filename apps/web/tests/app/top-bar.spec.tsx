@@ -159,3 +159,18 @@ describe('@no-llm the status word', () => {
     expect(word.parentElement?.className).toContain('text-ink-2');
   });
 });
+
+describe('@no-llm the top bar history controls (FEAT-074)', () => {
+  it('puts the History group first, before the wordmark', async () => {
+    await renderMission(0);
+
+    const bar = topBar();
+    const history = within(bar).getByRole('group', { name: 'History' });
+    const wordmark = within(bar).getByRole('link', { name: 'Yantra, go to Mission' });
+    expect(bar.firstElementChild).toBe(history);
+    expect(
+      history.compareDocumentPosition(wordmark) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(history).getAllByRole('button')).toHaveLength(3);
+  });
+});

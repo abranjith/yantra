@@ -20,23 +20,23 @@ import {
 } from '@yantra/protocol/commands';
 
 /** The drawer's sections, in order. */
-export type OptionGroupId = 'scope' | 'result' | 'sources' | 'limits' | 'advanced';
+export type OptionGroupId = 'scope' | 'result' | 'sources' | 'limits' | 'model';
 
 export const OPTION_GROUP_ORDER: readonly OptionGroupId[] = [
   'scope',
   'result',
   'sources',
   'limits',
-  'advanced',
+  'model',
 ];
 
-/** Section headings; `advanced` is the collapsed shared group. */
+/** Section headings (FEAT-074: every group folds; Model and browser starts folded). */
 export const OPTION_GROUP_TITLES: Readonly<Record<OptionGroupId, string>> = {
   scope: 'Scope',
   result: 'Result',
   sources: 'Sources',
   limits: 'Limits',
-  advanced: 'Model, browser and output',
+  model: 'Model and browser',
 };
 
 /** An option placed in the drawer. */
@@ -73,22 +73,26 @@ const OUTPUT_ONLY: OptionExclusion = {
   excluded: 'Output-only: it shapes what a terminal prints, and the app shows the result itself.',
 };
 
+/** The goal bar's model chip owns these (FEAT-074), so the drawer leaves them out. */
+const IN_MODEL_CHOICE: OptionExclusion = { excluded: 'In the goal bar’s model choice.' };
+
 /** Placements shared by every command that has the option. */
 const SHARED: Readonly<Record<string, OptionPlace>> = {
-  // Model, browser and output (collapsed).
-  provider: { group: 'advanced', label: 'Model provider' },
-  model: { group: 'advanced', label: 'Model' },
-  thinking: { group: 'advanced', label: 'Thinking level' },
+  // In the goal bar.
+  provider: IN_MODEL_CHOICE,
+  model: IN_MODEL_CHOICE,
+  llm: IN_MODEL_CHOICE,
+  // Model and browser.
+  thinking: { group: 'model', label: 'Thinking level' },
   authSecret: {
-    group: 'advanced',
+    group: 'model',
     label: 'Model key reference',
     help: 'A saved credential name, never the key itself.',
   },
-  llm: { group: 'advanced', label: 'Work without a model' },
-  screenshots: { group: 'advanced', label: 'Take no screenshots' },
-  browser: { group: 'advanced', label: 'Browser' },
-  browserPath: { group: 'advanced', label: 'Browser program' },
-  cache: { group: 'advanced', label: 'Skip the cache' },
+  screenshots: { group: 'model', label: 'Take no screenshots' },
+  browser: { group: 'model', label: 'Browser' },
+  browserPath: { group: 'model', label: 'Browser program' },
+  cache: { group: 'model', label: 'Skip the cache' },
   // Limits.
   maxDuration: { group: 'limits', label: 'Time limit' },
   maxTokens: { group: 'limits', label: 'Most model tokens' },

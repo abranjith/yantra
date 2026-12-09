@@ -271,12 +271,15 @@ Names are `<category>.<camelCaseName>`:
 | --------- | ------------------------------------------------------------------------------------------------ |
 | `outcome` | `fulfilled` (circle-check), `partial` (half-filled circle), `failed` (circle-x), `aborted` (ban) |
 | `status`  | `needsYou` (hand), `info`                                                                        |
-| `action`  | `stop`, `copy`, `close`, `openExternal`, `retry`                                                 |
-| `nav`     | `chevronDown`, `chevronRight`, `check`                                                           |
+| `action`  | `stop`, `copy`, `close`, `openExternal`, `retry`, `reload` (rotate)                              |
+| `nav`     | `chevronDown`, `chevronRight`, `check`, `back` (arrow left), `forward` (arrow right)             |
 | `field`   | `increment`, `decrement`                                                                         |
-| `glyph`   | `bindu`, `contract`, `capture`, `handoff`, `protected`, `provenance`                             |
+| `glyph`   | `bindu`, `contract`, `capture`, `handoff`, `protected`, `provenance`, `model` (Lucide Sparkles)  |
 
-The six `glyph.*` names are Drshya's own drawings:
+The table lists the main names; `ICON_NAMES` in `src/icons/registry.tsx` is the full list, and the
+`icons` gallery entry shows every registered name. `glyph.model` marks the composer's model choice:
+it is a Lucide drawing kept in the `glyph` namespace because it names a Yantra concept, not an
+action. The other six `glyph.*` names are Drshya's own drawings:
 
 - `bindu`: a square inside a circle around a center point, for engine state;
 - `contract`: a ring of requirement segments around a held center, for the task contract;
@@ -448,6 +451,11 @@ with the input the same way everywhere:
 `FieldLabel`, `FieldDescription`, `FieldErrorText` and `fieldInputStyles` are exported from the
 package root, for building other fields. They are not one of the 18 families.
 
+`labelSize` (type `FieldLabelSize`, exported from the package root) sets the type step of a
+field's label and description. `'body'` (default) is for ordinary forms. `'caption'` is for dense
+panels such as the composer's Options drawer: the label takes the caption step and the description
+the micro step. TextField, NumberField, Select, ComboBox, RadioGroup and SecretField take it.
+
 - **TextField**: single-line, or multi-line with `multiline`. `voice="engine"` sets the value in
   the mono voice.
 - **NumberField**: locale formatting, `minValue`, `maxValue` and `step` come from React Aria.
@@ -495,11 +503,17 @@ heading. Children can be a function that receives `{ close }`.
 defaults to `'first'`), and `placement` defaults to `'bottom start'`. Arrow keys and typeahead move
 between items. Enter fires `onAction` and closes the menu. Disabled items are skipped.
 
-- `MenuItem` takes a text label and an optional `icon`.
+- `MenuItem` takes a text label and an optional `icon`. `description` adds a second line in
+  `caption` size under the label, and `labelClassName` styles the label (for example `type-engine`
+  for an identifier). In a menu or section with a selection mode, the selected item shows a check
+  mark at its end.
 - `tone="destructive"` requires an `icon`, which is drawn in the `signal-failed` color. The label
   stays `ink`, as the glass text rule requires, and the item carries `data-tone="destructive"`.
   Meaning is never color alone.
-- `MenuSection` groups items under a `title` header, and `MenuSeparator` draws a divider.
+- `MenuSection` groups items under an optional `title` header; a section without a title needs an
+  `aria-label`. A section can have its own selection: `selectionMode` (`single` or `multiple`),
+  `selectedKeys`, `defaultSelectedKeys`, `onSelectionChange` and `disallowEmptySelection` come from
+  React Aria. `MenuSeparator` draws a divider.
 - `SubmenuTrigger` nests a menu, and its item shows a chevron.
 
 #### CommandMenu

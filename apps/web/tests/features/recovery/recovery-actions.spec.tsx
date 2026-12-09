@@ -248,12 +248,9 @@ describe('@no-llm recovery actions', () => {
     expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: /Goal/u }).value).toBe(
       'fill the form',
     );
-    await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
-    // The model sits in the collapsed "Model, browser and output" group.
-    await userEvent.click(screen.getByRole('button', { name: /Model, browser and output/u }));
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /^Model$/u }).value).toBe(
-      'claude-old',
-    );
+    // The model is the goal bar's chip (FEAT-074), set here from the earlier run.
+    const chip = await screen.findByRole('button', { name: 'Model for this run: claude-old' });
+    expect(chip.getAttribute('data-set-here')).toBe('true');
   });
 
   it('has no axe violations in the cockpit’s finished state', async () => {

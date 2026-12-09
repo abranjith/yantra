@@ -73,11 +73,6 @@ async function openOptions(): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
 }
 
-/** Opens the collapsed "Model, browser and output" group. */
-async function expandAdvanced(): Promise<void> {
-  await userEvent.click(await screen.findByRole('button', { name: /Model, browser and output/u }));
-}
-
 /** The source tag of the drawer row for `flag`. */
 function sourceOf(flag: string): string | null {
   return document.querySelector(`[data-field="${flag}"] [data-part="source"]`)?.textContent ?? null;
@@ -108,26 +103,28 @@ describe('@no-llm composer', () => {
     renderComposer(composerHost());
     await openOptions();
 
-    await expandAdvanced();
-
     await waitFor(() => {
-      expect(sourceOf('--model')).toBe('From YANTRA_AGENT_MODEL');
+      expect(sourceOf('--length')).toBe('Your preference');
     });
-    expect(sourceOf('--length')).toBe('Your preference');
+    // The model is the goal bar's: its chip names the effective one (FEAT-074).
+    expect(
+      await screen.findByRole('button', { name: 'Model for this run: claude-haiku-4-5' }),
+    ).toBeDefined();
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'long' }).checked).toBe(true);
   });
 
-  it('hides the model options when No LLM is switched on', async () => {
+  it('hides the model-only options when No AI is chosen', async () => {
     renderComposer(composerHost());
-    await openOptions();
-    await expandAdvanced();
-    expect(shownFlags()).toContain('--model');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Model for this run: claude-haiku-4-5' }),
+    );
 
-    await userEvent.click(screen.getByRole('switch', { name: 'Work without a model' }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: /^No AI/u }));
 
     await waitFor(() => {
-      expect(shownFlags()).not.toContain('--model');
+      expect(document.querySelector('[data-part="command"]')?.textContent).toContain('--no-llm');
     });
+    expect(screen.getByRole('button', { name: 'Model for this run: No AI' })).toBeDefined();
   });
 
   it('previews the exact command as a CLI twin', async () => {
@@ -302,6 +299,8 @@ describe('@no-llm composer baseline in the resolved mode', () => {
     renderComposer(rpc, { onSubmit });
     await userEvent.type(screen.getByRole('textbox', { name: /Question/u }), 'q');
     await openOptions();
+    // Limits starts folded (FEAT-074).
+    await userEvent.click(screen.getByRole('button', { name: /^Limits/u }));
 
     await userEvent.type(
       await screen.findByRole('textbox', { name: /^Time limit without a model/u }),

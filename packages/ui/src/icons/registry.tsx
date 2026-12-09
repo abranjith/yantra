@@ -11,6 +11,7 @@
 
 import {
   AppWindow,
+  ArrowLeft,
   ArrowRight,
   Ban,
   Check,
@@ -36,6 +37,7 @@ import {
   RotateCw,
   Search,
   Settings2,
+  Sparkles,
   SquareTerminal,
   X,
   type IconNode,
@@ -71,10 +73,13 @@ export const ICON_NAMES = [
   'action.go',
   'action.enter',
   'action.play',
+  'action.reload',
   'nav.chevronDown',
   'nav.chevronRight',
   'nav.check',
   'nav.settings',
+  'nav.back',
+  'nav.forward',
   'field.increment',
   'field.decrement',
   'liveView.headed',
@@ -86,6 +91,7 @@ export const ICON_NAMES = [
   'glyph.handoff',
   'glyph.protected',
   'glyph.provenance',
+  'glyph.model',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -129,10 +135,14 @@ export const ICON_REGISTRY = {
   // The Enter key, in keyboard hints.
   'action.enter': lucide(CornerDownLeft),
   'action.play': lucide(Play),
+  // FEAT-074: the app window draws its own history controls (no browser chrome).
+  'action.reload': lucide(RotateCw),
   'nav.chevronDown': lucide(ChevronDown),
   'nav.chevronRight': lucide(ChevronRight),
   'nav.check': lucide(Check),
   'nav.settings': lucide(Settings2),
+  'nav.back': lucide(ArrowLeft),
+  'nav.forward': lucide(ArrowRight),
   'field.increment': lucide(Plus),
   'field.decrement': lucide(Minus),
   // FEAT-069 live view states; `glyph.protected` covers the protected screen.
@@ -145,4 +155,7 @@ export const ICON_REGISTRY = {
   'glyph.handoff': glyph('drshya-handoff', HANDOFF),
   'glyph.protected': glyph('drshya-protected', PROTECTED),
   'glyph.provenance': glyph('drshya-provenance', PROVENANCE),
+  // FEAT-074: the goal bar's model choice. A Lucide drawing under the glyph
+  // namespace: it names a Yantra concept (the model), not an action.
+  'glyph.model': lucide(Sparkles),
 } as const satisfies Record<IconName, IconRecord>;
