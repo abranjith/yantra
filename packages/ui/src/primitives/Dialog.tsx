@@ -5,13 +5,14 @@
  * sits on paper, brainstorm rule 1), never glass.
  */
 
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import {
   Dialog as AriaDialog,
   DialogTrigger as AriaDialogTrigger,
   Heading,
   Modal,
   ModalOverlay,
+  OverlayTriggerStateContext,
   type DialogTriggerProps as AriaDialogTriggerProps,
   type ModalOverlayProps,
 } from 'react-aria-components';
@@ -24,6 +25,19 @@ export function DialogTrigger(props: AriaDialogTriggerProps): ReactNode {
 }
 
 export type DialogTriggerProps = AriaDialogTriggerProps;
+
+/**
+ * Closes the {@link Dialog} the caller is rendered in, as its own close
+ * button would; null when the caller is not inside one (an inline form).
+ */
+export function useCloseDialog(): (() => void) | null {
+  const state = useContext(OverlayTriggerStateContext);
+  return state === null
+    ? null
+    : () => {
+        state.close();
+      };
+}
 
 export interface DialogProps extends Omit<
   ModalOverlayProps,

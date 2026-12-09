@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- The Yantra mark (TopBar `Mark`) as the window and tab icon. Colors are
+       Drshya fog-95 / fog-05 ink and Ion fill, by the system color scheme. -->
+  <style>
+    .ink { stroke: oklch(0.165 0.008 255); }
+    .ion { fill: oklch(0.54 0.097 218); }
+    @media (prefers-color-scheme: dark) {
+      .ink { stroke: oklch(0.975 0.004 255); }
+    }
+  </style>
+  <circle class="ink" cx="12" cy="12" r="10.5" stroke-width="1.5" />
+  <path class="ink" d="M12 3.2 20.8 12 12 20.8 3.2 12Z" stroke-width="1.5" />
+  <circle class="ion" cx="12" cy="12" r="2.2" />
+</svg>

@@ -215,3 +215,54 @@ describe('@no-llm Drshya Disclosure', () => {
     expect(chevron?.className).toContain('duration-(--duration-quick)');
   });
 });
+
+describe('@no-llm Drshya Disclosure trigger layout (fix app-ui-defects)', () => {
+  // A trigger label with a second line (the Options drawer's summary) once kept
+  // the button's one fixed-height, never-shrinking line and spilled out of its
+  // panel. jsdom does no layout, so the merged utilities are the evidence.
+  function trigger(): HTMLElement {
+    render(
+      <Disclosure>
+        <DisclosureTrigger headingLevel={3}>
+          <span>Model, browser and output</span>
+          <span>Work without a model: off · Take no screenshots: on · Browser: auto</span>
+        </DisclosureTrigger>
+        <DisclosurePanel>Rows</DisclosurePanel>
+      </Disclosure>,
+    );
+    return screen.getByRole('button', { name: /Model, browser and output/u });
+  }
+
+  it('wraps a long label instead of keeping it on one line', () => {
+    const classes = trigger().classList;
+    expect(classes.contains('whitespace-normal')).toBe(true);
+    expect(classes.contains('whitespace-nowrap')).toBe(false);
+  });
+
+  it('grows with a second line instead of keeping the button height', () => {
+    const classes = trigger().classList;
+    expect(classes.contains('h-auto')).toBe(true);
+    expect(classes.contains('min-h-10')).toBe(true);
+    expect(classes.contains('h-10')).toBe(false);
+  });
+
+  it('shrinks to its container instead of overflowing it', () => {
+    const classes = trigger().classList;
+    expect(classes.contains('shrink')).toBe(true);
+    expect(classes.contains('shrink-0')).toBe(false);
+    expect(classes.contains('min-w-0')).toBe(true);
+    expect(classes.contains('max-w-full')).toBe(true);
+  });
+
+  it('keeps a caller class and the chevron from shrinking', () => {
+    render(
+      <Disclosure>
+        <DisclosureTrigger className="text-caption">Also consulted</DisclosureTrigger>
+        <DisclosurePanel>Two pages</DisclosurePanel>
+      </Disclosure>,
+    );
+    const button = screen.getByRole('button', { name: 'Also consulted' });
+    expect(button.classList.contains('text-caption')).toBe(true);
+    expect(button.querySelector('span')?.classList.contains('shrink-0')).toBe(true);
+  });
+});

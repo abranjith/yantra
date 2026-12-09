@@ -27,6 +27,7 @@ export { prepareStrictCsp, REACT_ARIA_PRESSABLE_STYLE_ID } from './csp.js';
 export * from './primitives/index.js';
 export { buttonStyles } from './primitives/Button.js';
 export { classifyHref, linkStyles } from './primitives/Link.js';
+export { useCloseDialog } from './primitives/Dialog.js';
 export { tabStyles } from './primitives/Tabs.js';
 export { createToastQueue, TOAST_TIMEOUT_MS, TOAST_TONES } from './primitives/Toast.js';
 export { assertOneRowHeader, TableContractError } from './primitives/Table.js';

@@ -172,3 +172,19 @@ describe('accessibility', () => {
     await expectNoAxeViolations(container);
   });
 });
+
+describe('@no-llm source references point like links (fix app-ui-defects)', () => {
+  // jsdom computes no Tailwind CSS, so the cursor utility is the evidence.
+  it('every citation chip, Sources number and source title points', async () => {
+    await open(brief());
+    const chips = within(article()).queryAllByRole('button', { name: /^(Source|Action) /u });
+    const numbers = [...article().querySelectorAll<HTMLElement>('[data-source] button')];
+    const titles = [...article().querySelectorAll<HTMLElement>('[data-source] a')];
+    expect(chips.length).toBeGreaterThan(0);
+    expect(numbers.length).toBeGreaterThan(0);
+    expect(titles.length).toBeGreaterThan(0);
+    for (const control of [...chips, ...numbers, ...titles]) {
+      expect(control.classList.contains('cursor-pointer')).toBe(true);
+    }
+  });
+});

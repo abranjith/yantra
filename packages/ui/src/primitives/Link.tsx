@@ -40,7 +40,7 @@ export function classifyHref(href: string): HrefKind {
 
 export const linkStyles = tv({
   extend: focusRing,
-  base: 'inline-flex items-baseline gap-1 rounded-chip text-accent-ink underline underline-offset-2 hover:decoration-2',
+  base: 'inline-flex cursor-pointer items-baseline gap-1 rounded-chip text-accent-ink underline underline-offset-2 hover:decoration-2',
 });
 
 export interface LinkProps {

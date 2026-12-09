@@ -10,8 +10,10 @@
  * - "Options" opens the generated fields; each shows its effective value and
  *   where it came from until the user sets it.
  * - The CLI twin is always shown: with no goal yet it ends in a dimmed `"…"`
- *   and Copy is off. Start (or `Ctrl/⌘+Enter`) asks first when a dangerous
- *   option is in use.
+ *   and Copy is off. Start is off until the command can run (a goal is
+ *   entered, a workflow and its required params are given, no value is
+ *   invalid); `Ctrl/⌘+Enter` then says what is missing. Start asks first when
+ *   a dangerous option is in use.
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -278,7 +280,11 @@ function ComposerBody({
         }}
         onStart={press}
         busy={busy}
-        startDisabled={blocked !== null}
+        // Start waits for what only the user can supply (the goal, a workflow,
+        // a required param, a valid value); every such reason is an empty
+        // required field or an error already shown. Ctrl/⌘+Enter still runs
+        // `press()`, which names what is missing.
+        startDisabled={blocked !== null || !canSubmit(model)}
       >
         {path === 'run' ? (
           <>

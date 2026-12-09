@@ -30,6 +30,14 @@ export interface DisclosureTriggerProps {
 }
 
 /**
+ * What a trigger changes from a quiet button: a button is one line of fixed
+ * height that never shrinks, but a trigger label may be long or carry a
+ * second line (a summary), so it wraps, grows and stays inside its container.
+ */
+export const DISCLOSURE_TRIGGER_LAYOUT =
+  'h-auto min-h-10 max-w-full min-w-0 shrink justify-start px-2 py-2 text-start whitespace-normal';
+
+/**
  * The trigger: a quiet Drshya button with a chevron that turns when expanded.
  * The turn is a transition at `--duration-quick`, removed under reduced motion.
  */
@@ -44,10 +52,10 @@ export function DisclosureTrigger({
       className={buttonStyles({
         variant: 'quiet',
         size: 'md',
-        className: cn('justify-start px-2', className),
+        className: cn(DISCLOSURE_TRIGGER_LAYOUT, className),
       })}
     >
-      <span className="inline-flex transition-transform duration-(--duration-quick) group-expanded:rotate-90">
+      <span className="inline-flex shrink-0 transition-transform duration-(--duration-quick) group-expanded:rotate-90">
         <Icon name="nav.chevronRight" size={16} />
       </span>
       {children}

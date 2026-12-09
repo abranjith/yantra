@@ -46,7 +46,8 @@ export function CitationChip({
       onPress={(event) => {
         onPress(event.target as HTMLElement);
       }}
-      className={cn('type-engine mx-0.5 h-6 px-1.5 align-baseline', className)}
+      // A citation reads as a link in running text, so it points like one.
+      className={cn('type-engine mx-0.5 h-6 cursor-pointer px-1.5 align-baseline', className)}
     >
       {kind === 'source' ? `[${id}]` : id}
     </Button>
