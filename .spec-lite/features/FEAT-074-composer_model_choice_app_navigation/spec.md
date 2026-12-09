@@ -292,7 +292,7 @@ N/A — no data model changes. Reads the existing `ModelListRow` (`packages/prot
 - [x] TASK-003: Provider, model and No AI leave the Options drawer
 - [x] TASK-004: A readable type hierarchy in the Options drawer
 - [x] TASK-005: Collapsible Options groups with summaries
-- [ ] TASK-006: Back, Forward and Reload in the top bar
+- [x] TASK-006: Back, Forward and Reload in the top bar
 - [ ] TASK-007: Conformance harness and baselines match the revised Study 02
 
 Legend: [ ] Not started | [/] In progress | [x] Completed

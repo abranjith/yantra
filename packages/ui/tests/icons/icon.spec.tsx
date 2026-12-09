@@ -153,9 +153,11 @@ describe('@no-llm Drshya icon registry', () => {
     ).toBe(true);
   });
 
-  it('draws the model glyph from Lucide (FEAT-074)', () => {
-    expect(ICON_NAMES).toContain('glyph.model');
-    expect(ICON_REGISTRY['glyph.model'].source).toBe('lucide');
+  it('draws the FEAT-074 icons from Lucide', () => {
+    for (const name of ['nav.back', 'nav.forward', 'action.reload', 'glyph.model'] as const) {
+      expect(ICON_NAMES).toContain(name);
+      expect(ICON_REGISTRY[name].source).toBe('lucide');
+    }
   });
 
   it('keeps every glyph inside the 2..22 live area of the 24 px grid', () => {

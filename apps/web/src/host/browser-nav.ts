@@ -7,4 +7,11 @@ export const browserNav = {
   assign(url: string): void {
     window.location.assign(url);
   },
+  /**
+   * Reloads the app (the top bar's Reload, FEAT-074). The session resumes
+   * through the short-lived `sessionStorage` resume code (`session.ts`).
+   */
+  reload(): void {
+    window.location.reload();
+  },
 };

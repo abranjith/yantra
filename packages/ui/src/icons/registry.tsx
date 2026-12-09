@@ -11,6 +11,7 @@
 
 import {
   AppWindow,
+  ArrowLeft,
   ArrowRight,
   Ban,
   Check,
@@ -72,10 +73,13 @@ export const ICON_NAMES = [
   'action.go',
   'action.enter',
   'action.play',
+  'action.reload',
   'nav.chevronDown',
   'nav.chevronRight',
   'nav.check',
   'nav.settings',
+  'nav.back',
+  'nav.forward',
   'field.increment',
   'field.decrement',
   'liveView.headed',
@@ -131,10 +135,14 @@ export const ICON_REGISTRY = {
   // The Enter key, in keyboard hints.
   'action.enter': lucide(CornerDownLeft),
   'action.play': lucide(Play),
+  // FEAT-074: the app window draws its own history controls (no browser chrome).
+  'action.reload': lucide(RotateCw),
   'nav.chevronDown': lucide(ChevronDown),
   'nav.chevronRight': lucide(ChevronRight),
   'nav.check': lucide(Check),
   'nav.settings': lucide(Settings2),
+  'nav.back': lucide(ArrowLeft),
+  'nav.forward': lucide(ArrowRight),
   'field.increment': lucide(Plus),
   'field.decrement': lucide(Minus),
   // FEAT-069 live view states; `glyph.protected` covers the protected screen.

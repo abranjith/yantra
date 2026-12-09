@@ -7,6 +7,7 @@ import { CommandPalette } from '../../palette/CommandPalette.js';
 import { locate, MAIN_SECTIONS, SETTINGS_SECTION, type SectionId } from '../navigation.js';
 
 import { useShellBindu, type ShellBindu } from './bindu-store.js';
+import { HistoryControls } from './HistoryControls.js';
 
 /** The route the Inbox badge belongs to. */
 export const INBOX_PATH = '/inbox';
@@ -171,7 +172,8 @@ export interface TopBarProps {
 }
 
 /**
- * The app's top bar (Interface Study 02): the wordmark, the four
+ * The app's top bar (Interface Study 02): Back, Forward and Reload (FEAT-074),
+ * the wordmark, the four
  * destinations, the command palette, the Bindu with its state in a word, and
  * Settings. The Bindu shows the shell's store (the cockpit drives it while a
  * run is on screen) unless the Inbox has open items; the Inbox link carries
@@ -182,6 +184,7 @@ export function TopBar({ live = true }: TopBarProps): ReactNode {
   const bindu = topBarBindu(useShellBindu(), openItems);
   return (
     <header className="flex min-h-14 flex-wrap items-center gap-x-7 gap-y-2.5 border-b border-rule bg-bg ps-6 pe-5">
+      {live ? <HistoryControls /> : null}
       {live ? (
         // `/` opens Mission; the wordmark is a way home, never where you are.
         <Link

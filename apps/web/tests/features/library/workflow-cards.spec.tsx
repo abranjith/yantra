@@ -298,10 +298,13 @@ describe('@no-llm Library › Workflows cards', () => {
     const runButton = within(card('monthly-bills')).getByRole('button', { name: 'Run' });
     await user.tab();
     runButton.focus();
-    const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip.textContent).toBe(
-      'yantra run monthly-bills -p month=2026-11 -p account=checking',
-    );
+    // The first Tab lands in the top bar (History, FEAT-074), whose tooltip
+    // closes after its delay; then only the Run twin is left.
+    await waitFor(() => {
+      expect(screen.getByRole('tooltip').textContent).toBe(
+        'yantra run monthly-bills -p month=2026-11 -p account=checking',
+      );
+    });
   });
 
   it('opens Mission in Run mode with the workflow', async () => {

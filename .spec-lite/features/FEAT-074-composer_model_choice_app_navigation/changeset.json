@@ -2,6 +2,18 @@
   "vcs": "git",
   "files": [
     {
+      "path": "apps/web/src/app/shell/HistoryControls.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/src/app/shell/TopBar.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
       "path": "apps/web/src/features/composer/composer-model.ts",
       "status": "M",
       "role": "implement",
@@ -56,6 +68,24 @@
       "task": "TASK-003"
     },
     {
+      "path": "apps/web/src/host/browser-nav.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/tests/app/history-controls.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
+      "path": "apps/web/tests/app/top-bar.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
       "path": "apps/web/tests/features/composer/composer-model.spec.ts",
       "status": "M",
       "role": "implement",
@@ -93,7 +123,7 @@
     },
     {
       "path": "apps/web/tests/features/composer/options-drawer-groups.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-005"
     },
@@ -104,10 +134,22 @@
       "task": "TASK-003"
     },
     {
+      "path": "apps/web/tests/features/library/workflow-cards.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-006"
+    },
+    {
       "path": "apps/web/tests/features/mission/model-choice-route.spec.tsx",
       "status": "A",
       "role": "implement",
       "task": "TASK-002"
+    },
+    {
+      "path": "apps/web/tests/features/recovery/recovery-actions.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-006"
     },
     {
       "path": "apps/web/tests/support/model-host.tsx",
