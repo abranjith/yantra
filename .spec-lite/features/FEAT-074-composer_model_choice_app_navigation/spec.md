@@ -287,7 +287,7 @@ N/A — no data model changes. Reads the existing `ModelListRow` (`packages/prot
 
 ## 9. State Tracking
 
-- [ ] TASK-001: Choose the model for Ask and Research from the goal bar
+- [x] TASK-001: Choose the model for Ask and Research from the goal bar
 - [ ] TASK-002: Model choice in every mode and every state
 - [ ] TASK-003: Provider, model and No AI leave the Options drawer
 - [ ] TASK-004: A readable type hierarchy in the Options drawer

@@ -89,6 +89,8 @@ export interface ComposerError {
   readonly message: string;
   /** False for an advisory relation the command checks more precisely itself. */
   readonly blocking: boolean;
+  /** For a relation: the other flags it involves (`--no-llm` for `--template`). */
+  readonly related?: readonly string[];
 }
 
 /** See the module comment. */
@@ -220,12 +222,14 @@ function relationErrors(
         message: relation.note ?? `${relation.option} cannot be used with ${clash.join(', ')}.`,
         // A note means the command checks a narrower rule itself; the composer only advises.
         blocking: relation.note === undefined,
+        related: clash,
       });
     } else if (!relation.with.some((flag) => set.has(flag))) {
       errors.push({
         field: relation.option,
         message: relation.note ?? `${relation.option} needs ${relation.with.join(' or ')}.`,
         blocking: relation.note === undefined,
+        related: relation.with,
       });
     }
   }

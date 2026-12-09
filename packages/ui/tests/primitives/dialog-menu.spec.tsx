@@ -252,3 +252,101 @@ describe('@no-llm Drshya Menu', () => {
     expect(screen.getByRole('separator')).toBeDefined();
   });
 });
+
+describe('@no-llm Drshya Menu: descriptions and section selection (FEAT-074)', () => {
+  function Choice({
+    selected,
+    onChange,
+    onAction,
+  }: {
+    readonly selected: string;
+    readonly onChange: (key: string) => void;
+    readonly onAction?: (key: unknown) => void;
+  }) {
+    return (
+      <MenuTrigger>
+        <Button>Model</Button>
+        <Menu aria-label="Model" {...(onAction === undefined ? {} : { onAction })}>
+          <MenuSection
+            title="Model for this run"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[selected]}
+            onSelectionChange={(keys) => {
+              if (keys !== 'all') onChange(String([...keys][0]));
+            }}
+          >
+            <MenuItem id="a" labelClassName="type-engine" description="anthropic · your default">
+              model-a
+            </MenuItem>
+            <MenuItem id="b" description="ollama">
+              model-b
+            </MenuItem>
+          </MenuSection>
+          <MenuSeparator />
+          <MenuSection aria-label="More">
+            <MenuItem id="add" icon="action.add">
+              Add a model
+            </MenuItem>
+          </MenuSection>
+        </Menu>
+      </MenuTrigger>
+    );
+  }
+
+  it('draws a second line under the label and keeps the label as the text value', async () => {
+    render(<Choice selected="a" onChange={() => undefined} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Model' }));
+    const item = screen.getByRole('menuitemradio', { name: /model-a/u });
+
+    expect(item.querySelector('[data-part="description"]')?.textContent).toBe(
+      'anthropic · your default',
+    );
+    expect(item.querySelector('.type-engine')?.textContent).toBe('model-a');
+  });
+
+  it('checks the selected item of a selecting section, and only that one', async () => {
+    render(<Choice selected="b" onChange={() => undefined} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Model' }));
+
+    expect(
+      screen.getByRole('menuitemradio', { name: /model-b/u }).getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(
+      screen.getByRole('menuitemradio', { name: /model-a/u }).getAttribute('aria-checked'),
+    ).toBe('false');
+    expect(
+      screen.getByRole('menuitemradio', { name: /model-b/u }).querySelector('[data-icon]'),
+    ).not.toBeNull();
+    // An action item outside the selection draws no check slot.
+    expect(screen.getByRole('menuitem', { name: 'Add a model' })).toBeDefined();
+  });
+
+  it('reports a new selection, and an action item stays an action', async () => {
+    const onChange = vi.fn();
+    const onAction = vi.fn();
+    render(<Choice selected="a" onChange={onChange} onAction={onAction} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Model' }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /model-b/u }));
+
+    expect(onChange).toHaveBeenCalledWith('b');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Model' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Add a model' }));
+
+    // The menu's onAction sees every item; only the selecting section changes the choice.
+    expect(onAction.mock.calls.map(([key]) => key)).toEqual(['b', 'add']);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('a section without a title renders no header', async () => {
+    render(<Choice selected="a" onChange={() => undefined} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Model' }));
+
+    expect(screen.getAllByText('Model for this run')).toHaveLength(1);
+  });
+});

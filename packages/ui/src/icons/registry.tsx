@@ -36,6 +36,7 @@ import {
   RotateCw,
   Search,
   Settings2,
+  Sparkles,
   SquareTerminal,
   X,
   type IconNode,
@@ -86,6 +87,7 @@ export const ICON_NAMES = [
   'glyph.handoff',
   'glyph.protected',
   'glyph.provenance',
+  'glyph.model',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -145,4 +147,7 @@ export const ICON_REGISTRY = {
   'glyph.handoff': glyph('drshya-handoff', HANDOFF),
   'glyph.protected': glyph('drshya-protected', PROTECTED),
   'glyph.provenance': glyph('drshya-provenance', PROVENANCE),
+  // FEAT-074: the goal bar's model choice. A Lucide drawing under the glyph
+  // namespace: it names a Yantra concept (the model), not an action.
+  'glyph.model': lucide(Sparkles),
 } as const satisfies Record<IconName, IconRecord>;

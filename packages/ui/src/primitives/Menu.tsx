@@ -18,6 +18,7 @@ import {
   SubmenuTrigger as AriaSubmenuTrigger,
   type MenuItemProps as AriaMenuItemProps,
   type MenuProps as AriaMenuProps,
+  type MenuSectionProps as AriaMenuSectionProps,
   type MenuTriggerProps as AriaMenuTriggerProps,
   type SubmenuTriggerProps as AriaSubmenuTriggerProps,
 } from 'react-aria-components';
@@ -69,6 +70,10 @@ interface MenuItemBase extends Omit<
 > {
   readonly children: string;
   readonly className?: string;
+  /** A second line under the label (`text-caption`), e.g. where a choice comes from. */
+  readonly description?: ReactNode;
+  /** Classes for the label, e.g. `type-engine` for an identifier. */
+  readonly labelClassName?: string;
 }
 
 /** A menu item, optionally with an icon. */
@@ -85,11 +90,17 @@ export interface DestructiveMenuItemProps extends MenuItemBase {
 
 export type MenuItemProps = StandardMenuItemProps | DestructiveMenuItemProps;
 
+/**
+ * A menu item, optionally with an icon and a second line. In a section or
+ * menu with a selection mode, the selected item carries a check at its end.
+ */
 export function MenuItem({
   children,
   icon,
   tone = 'default',
   className,
+  description,
+  labelClassName,
   ...props
 }: MenuItemProps): ReactNode {
   const destructive = tone === 'destructive';
@@ -98,16 +109,32 @@ export function MenuItem({
       {...props}
       textValue={children}
       data-tone={tone}
-      className={optionStyles({ className: cn('pr-3', className) })}
+      className={optionStyles({
+        className: cn('pr-3', description === undefined ? null : 'items-start', className),
+      })}
     >
-      {({ hasSubmenu }) => (
+      {({ hasSubmenu, isSelected, selectionMode }) => (
         <>
           <span
             className={cn('inline-flex size-4', destructive ? 'text-signal-failed' : 'text-ink-2')}
           >
             {icon === undefined ? null : <Icon name={icon} size={16} />}
           </span>
-          <span className="min-w-0 flex-1 truncate">{children}</span>
+          {description === undefined ? (
+            <span className={cn('min-w-0 flex-1 truncate', labelClassName)}>{children}</span>
+          ) : (
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className={cn('truncate', labelClassName)}>{children}</span>
+              <span data-part="description" className="text-caption font-normal text-ink-2">
+                {description}
+              </span>
+            </span>
+          )}
+          {selectionMode === 'none' ? null : (
+            <span className="inline-flex size-4 text-accent-ink">
+              {isSelected ? <Icon name="nav.check" size={16} /> : null}
+            </span>
+          )}
           {hasSubmenu ? <Icon name="nav.chevronRight" size={16} className="text-ink-2" /> : null}
         </>
       )}
@@ -115,16 +142,27 @@ export function MenuItem({
   );
 }
 
-export interface MenuSectionProps {
-  readonly title: string;
+export interface MenuSectionProps extends Pick<
+  AriaMenuSectionProps<object>,
+  | 'selectionMode'
+  | 'selectedKeys'
+  | 'defaultSelectedKeys'
+  | 'onSelectionChange'
+  | 'disallowEmptySelection'
+> {
+  /** The section's visible heading; without one, give it an `aria-label`. */
+  readonly title?: string;
+  readonly 'aria-label'?: string;
   readonly children: ReactNode;
 }
 
-/** A labelled group of items. */
-export function MenuSection({ title, children }: MenuSectionProps): ReactNode {
+/** A group of items, optionally labelled, with its own selection (React Aria). */
+export function MenuSection({ title, children, ...props }: MenuSectionProps): ReactNode {
   return (
-    <AriaMenuSection className="flex flex-col">
-      <Header className="type-label px-2 pt-2 pb-1 text-ink-2">{title}</Header>
+    <AriaMenuSection {...props} className="flex flex-col">
+      {title === undefined ? null : (
+        <Header className="type-label px-2 pt-2 pb-1 text-ink-2">{title}</Header>
+      )}
       {children}
     </AriaMenuSection>
   );
