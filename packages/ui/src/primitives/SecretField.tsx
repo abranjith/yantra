@@ -47,6 +47,7 @@ export interface SecretFieldProps extends FieldChromeProps {
 export function SecretField({
   label,
   description = SECRET_FIELD_DESCRIPTION,
+  labelSize,
   errorMessage,
   id,
   name,
@@ -98,7 +99,9 @@ export function SecretField({
       type="password"
       className={cn('flex flex-col gap-1.5', className)}
     >
-      <FieldLabel isRequired={isRequired === true}>{label}</FieldLabel>
+      <FieldLabel size={labelSize} isRequired={isRequired === true}>
+        {label}
+      </FieldLabel>
       <InputContext.Consumer>
         {(ctx) => {
           const {
@@ -121,7 +124,9 @@ export function SecretField({
           );
         }}
       </InputContext.Consumer>
-      {description === undefined ? null : <FieldDescription>{description}</FieldDescription>}
+      {description === undefined ? null : (
+        <FieldDescription size={labelSize}>{description}</FieldDescription>
+      )}
       <FieldErrorText>{errorMessage}</FieldErrorText>
     </AriaTextField>
   );

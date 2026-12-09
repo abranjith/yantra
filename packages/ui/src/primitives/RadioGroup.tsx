@@ -35,6 +35,7 @@ export interface RadioGroupProps
 export function RadioGroup({
   label,
   description,
+  labelSize,
   errorMessage,
   children,
   className,
@@ -42,9 +43,13 @@ export function RadioGroup({
 }: RadioGroupProps): ReactNode {
   return (
     <AriaRadioGroup {...props} className={cn('flex flex-col gap-2', className)}>
-      <FieldLabel isRequired={props.isRequired === true}>{label}</FieldLabel>
+      <FieldLabel size={labelSize} isRequired={props.isRequired === true}>
+        {label}
+      </FieldLabel>
       <div className="flex flex-col gap-2">{children}</div>
-      {description === undefined ? null : <FieldDescription>{description}</FieldDescription>}
+      {description === undefined ? null : (
+        <FieldDescription size={labelSize}>{description}</FieldDescription>
+      )}
       <FieldErrorText>{errorMessage}</FieldErrorText>
     </AriaRadioGroup>
   );

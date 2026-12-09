@@ -243,11 +243,11 @@ function Row({ model, field, placement, templates, error, onChange }: RowProps):
     control = (
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-0.5">
-          <span id={labelId} className="font-semibold text-ink">
+          <span id={labelId} className="text-caption font-semibold text-ink">
             {placement.label}
           </span>
           {placement.help === undefined ? null : (
-            <span className="text-caption text-ink-2">{placement.help}</span>
+            <span className="text-micro text-ink-2">{placement.help}</span>
           )}
           <SourceTagView field={field} />
         </div>
@@ -270,11 +270,11 @@ function Row({ model, field, placement, templates, error, onChange }: RowProps):
     control = (
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-0.5">
-          <span id={labelId} className="font-semibold text-ink">
+          <span id={labelId} className="text-caption font-semibold text-ink">
             {placement.label}
           </span>
           {placement.help === undefined ? null : (
-            <span className="text-caption text-ink-2">{placement.help}</span>
+            <span className="text-micro text-ink-2">{placement.help}</span>
           )}
           <SourceTagView field={field} />
         </div>
@@ -297,6 +297,7 @@ function Row({ model, field, placement, templates, error, onChange }: RowProps):
           field={shown}
           templates={templates}
           showEffective={false}
+          labelSize="caption"
           onChange={onChange}
           {...(error === undefined ? {} : { error })}
         />
@@ -465,7 +466,11 @@ export function OptionsDrawer({
             aria-labelledby={`${headingId}-${group}`}
             className="flex flex-col gap-4"
           >
-            <h3 id={`${headingId}-${group}`} className="type-label text-ink-3">
+            <h3
+              id={`${headingId}-${group}`}
+              data-part="group-title"
+              className="text-body font-semibold text-ink"
+            >
               {OPTION_GROUP_TITLES[group]}
             </h3>
             {rows(items)}

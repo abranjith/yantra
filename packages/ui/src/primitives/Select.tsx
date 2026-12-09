@@ -51,6 +51,7 @@ export interface SelectProps
 export function Select({
   label,
   description,
+  labelSize,
   errorMessage,
   options,
   placeholder = 'Select…',
@@ -70,6 +71,7 @@ export function Select({
       className={cn('flex flex-col gap-1.5', className)}
     >
       <FieldLabel
+        size={labelSize}
         isRequired={props.isRequired === true}
         {...(labelHidden ? { className: 'sr-only' } : {})}
       >
@@ -86,7 +88,9 @@ export function Select({
         <SelectValue className="truncate placeholder-shown:text-ink-2" />
         <Icon name="nav.chevronDown" size={16} className="text-ink-2" />
       </AriaButton>
-      {description === undefined ? null : <FieldDescription>{description}</FieldDescription>}
+      {description === undefined ? null : (
+        <FieldDescription size={labelSize}>{description}</FieldDescription>
+      )}
       <FieldErrorText>{errorMessage}</FieldErrorText>
       <Popover>
         <ListBox items={options} className="outline-hidden">

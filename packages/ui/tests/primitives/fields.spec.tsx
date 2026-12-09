@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Checkbox } from '../../src/primitives/Checkbox.js';
 import { NumberField } from '../../src/primitives/NumberField.js';
+import { Select } from '../../src/primitives/Select.js';
 import { Switch } from '../../src/primitives/Switch.js';
 import { TextField } from '../../src/primitives/TextField.js';
 import { CONTRAST_PAIRINGS } from '../../src/tokens/pairings.js';
@@ -240,5 +241,42 @@ describe('@no-llm Drshya Switch', () => {
 
     const track = document.querySelector('[data-focus-indicator]');
     expect(track?.className).toContain('duration-(--duration-quick)');
+  });
+});
+
+describe('@no-llm Drshya field label sizes (FEAT-074)', () => {
+  function labelOf(name: string): HTMLElement {
+    return screen.getByText(name, { selector: 'label, span' });
+  }
+
+  it('sets label and help in the body/caption steps by default', () => {
+    render(<TextField label="Goal" description="What to do." />);
+
+    expect(labelOf('Goal').className).toMatch(/\btype-body\b/u);
+    expect(screen.getByText('What to do.').className).toMatch(/\btext-caption\b/u);
+  });
+
+  it.each([
+    ['TextField', () => <TextField label="Most" description="Help." labelSize="caption" />],
+    ['NumberField', () => <NumberField label="Most" description="Help." labelSize="caption" />],
+    [
+      'Select',
+      () => (
+        <Select
+          label="Most"
+          description="Help."
+          labelSize="caption"
+          options={[{ id: 'a', label: 'a' }]}
+        />
+      ),
+    ],
+  ])('%s takes the caption step for its label and micro for its help', (_name, draw) => {
+    render(draw());
+
+    const label = labelOf('Most');
+    expect(label.className).toMatch(/\btext-caption\b/u);
+    expect(label.className).not.toMatch(/\btype-body\b/u);
+    expect(label.className).toMatch(/\bfont-semibold\b/u);
+    expect(screen.getByText('Help.').className).toMatch(/\btext-micro\b/u);
   });
 });

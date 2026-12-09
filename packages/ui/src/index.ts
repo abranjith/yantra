@@ -37,6 +37,7 @@ export {
   FieldLabel,
   fieldInputStyles,
   type FieldChromeProps,
+  type FieldLabelSize,
   type FieldLabelProps,
 } from './primitives/field.js';
 export { checkboxBoxStyles, checkboxChipStyles } from './primitives/Checkbox.js';
