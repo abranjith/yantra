@@ -399,7 +399,7 @@ export function OptionsDrawer({
   };
   const changed = model.fields.filter((field) => field.value !== undefined).length;
   const groups = groupFields(path, model);
-  const advanced = groups.get('advanced') ?? [];
+  const advanced = groups.get('model') ?? [];
   const summary = advanced
     .filter(({ field }) => field.effective !== null && field.effective.value !== null)
     .slice(0, 3)
@@ -456,7 +456,7 @@ export function OptionsDrawer({
         </Button>
       </div>
 
-      {OPTION_GROUP_ORDER.filter((group) => group !== 'advanced').map((group) => {
+      {OPTION_GROUP_ORDER.filter((group) => group !== 'model').map((group) => {
         const items = groups.get(group) ?? [];
         if (items.length === 0) return null;
         return (
@@ -477,10 +477,11 @@ export function OptionsDrawer({
         <Disclosure>
           <DisclosureTrigger headingLevel={3}>
             <span className="flex min-w-0 flex-col items-start gap-0.5 text-start">
-              <span>{OPTION_GROUP_TITLES.advanced}</span>
+              <span>{OPTION_GROUP_TITLES.model}</span>
               {summary === '' ? null : (
                 <span
-                  data-part="advanced-summary"
+                  data-part="group-summary"
+                  data-group="model"
                   className="text-caption font-normal wrap-break-word text-ink-2"
                 >
                   {summary}

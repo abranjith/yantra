@@ -102,6 +102,49 @@ describe('@no-llm composer: model choice (FEAT-074)', () => {
     });
   });
 
+  it('keeps the chip’s flags out of the Options count', async () => {
+    renderComposer(modelHost());
+    await chip('Model for this run: claude-haiku-4-5');
+
+    await choose(/^claude-sonnet-4-5/u);
+
+    await waitFor(() => {
+      expect(twinText()).toContain('--model');
+    });
+    expect(screen.getByRole('button', { name: /^Options/u }).textContent).toBe('Options');
+  });
+
+  it('counts drawer options but not the chip’s', async () => {
+    renderComposer(modelHost());
+    await chip('Model for this run: claude-haiku-4-5');
+    await choose(/^No AI/u);
+    await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'short' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Options/u }).textContent).toBe(
+        'Options · 1 changed',
+      );
+    });
+  });
+
+  it('never offers the model rows in the drawer', async () => {
+    renderComposer(modelHost());
+    await chip('Model for this run: claude-haiku-4-5');
+    await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-field="--length"]')).not.toBeNull();
+    });
+    for (const flag of ['--provider', '--model', '--no-llm']) {
+      expect(document.querySelector(`[data-field="${flag}"]`)).toBeNull();
+    }
+    for (const label of ['Model provider', 'Model', 'Work without a model']) {
+      expect(screen.queryByText(label, { exact: true })).toBeNull();
+    }
+  });
+
   it('is fully keyboard-operable', async () => {
     renderComposer(modelHost());
     const trigger = await chip('Model for this run: claude-haiku-4-5');

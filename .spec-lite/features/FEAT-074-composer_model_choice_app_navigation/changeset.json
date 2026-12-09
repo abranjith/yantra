@@ -38,10 +38,28 @@
       "task": "TASK-001"
     },
     {
+      "path": "apps/web/src/features/composer/option-groups.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/src/features/composer/OptionsDrawer.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
       "path": "apps/web/tests/features/composer/composer-model.spec.ts",
       "status": "M",
       "role": "implement",
       "task": "TASK-001"
+    },
+    {
+      "path": "apps/web/tests/features/composer/composer.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
     },
     {
       "path": "apps/web/tests/features/composer/model-choice-composer.spec.tsx",
@@ -56,8 +74,20 @@
       "task": "TASK-001"
     },
     {
+      "path": "apps/web/tests/features/composer/option-groups-completeness.spec.ts",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/tests/features/composer/options-drawer.spec.tsx",
+      "status": "M",
+      "role": "implement",
+      "task": "TASK-003"
+    },
+    {
       "path": "apps/web/tests/features/mission/model-choice-route.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-002"
     },
