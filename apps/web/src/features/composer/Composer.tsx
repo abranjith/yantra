@@ -234,9 +234,17 @@ function ComposerBody({
       setBusy(false);
     }
   };
+  // A problem with the model choice (e.g. a template with No AI) shows under
+  // the goal bar and holds Start: the CLI refuses that combination outright,
+  // even where the registry words the relation as advice.
+  const modelError = model.errors.find(
+    (error) =>
+      MODEL_CHOICE_FLAGS.includes(error.field) ||
+      (error.related ?? []).some((flag) => MODEL_CHOICE_FLAGS.includes(flag)),
+  )?.message;
   const press = (): void => {
     setSubmitted(true);
-    if (!canSubmit(model) || blocked !== null || busy) return;
+    if (!canSubmit(model) || modelError !== undefined || blocked !== null || busy) return;
     if (model.dangers.length > 0) setConfirming(true);
     else void submit();
   };
@@ -249,11 +257,6 @@ function ComposerBody({
           (field) =>
             field.value !== undefined && placementOf(path, field.optionName, field.flag) !== null,
         ).length;
-  const modelError = model.errors.find(
-    (error) =>
-      MODEL_CHOICE_FLAGS.includes(error.field) ||
-      (error.related ?? []).some((flag) => MODEL_CHOICE_FLAGS.includes(flag)),
-  )?.message;
   const [optionsOpen, setOptionsOpen] = useState(false);
   const placeholder = model.positional.value.trim() === '';
   const twin = cwd === null ? null : toInvocation(model, { invocationId: 'composer-preview', cwd });
@@ -284,7 +287,7 @@ function ComposerBody({
         // a required param, a valid value); every such reason is an empty
         // required field or an error already shown. Ctrl/⌘+Enter still runs
         // `press()`, which names what is missing.
-        startDisabled={blocked !== null || !canSubmit(model)}
+        startDisabled={blocked !== null || !canSubmit(model) || modelError !== undefined}
         modelChoice={
           <ModelChoice path={path} model={model} values={values} setValues={setValues} cwd={cwd} />
         }

@@ -15,7 +15,7 @@
     },
     {
       "path": "apps/web/src/features/composer/effective-options.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-001"
     },
@@ -27,13 +27,13 @@
     },
     {
       "path": "apps/web/src/features/composer/model-choice.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-001"
     },
     {
       "path": "apps/web/src/features/composer/ModelChoice.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-001"
     },
@@ -45,19 +45,25 @@
     },
     {
       "path": "apps/web/tests/features/composer/model-choice-composer.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-001"
     },
     {
       "path": "apps/web/tests/features/composer/model-choice.spec.ts",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-001"
     },
     {
-      "path": "apps/web/tests/support/model-host.tsx",
+      "path": "apps/web/tests/features/mission/model-choice-route.spec.tsx",
       "status": "U",
+      "role": "implement",
+      "task": "TASK-002"
+    },
+    {
+      "path": "apps/web/tests/support/model-host.tsx",
+      "status": "A",
       "role": "implement",
       "task": "TASK-001"
     },
