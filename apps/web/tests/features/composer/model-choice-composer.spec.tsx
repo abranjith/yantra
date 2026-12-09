@@ -142,6 +142,31 @@ describe('@no-llm composer: model choice (FEAT-074)', () => {
     });
   });
 
+  it('leaves the chip’s choice out of the drawer’s count and its Reset', async () => {
+    renderComposer(modelHost());
+    await chip('Model for this run: claude-haiku-4-5');
+    await choose(/^claude-sonnet-4-5/u);
+    await userEvent.click(screen.getByRole('button', { name: /^Options/u }));
+
+    const drawer = await screen.findByRole('complementary');
+    expect(within(drawer).getByText('0 changed')).toBeDefined();
+    expect(within(drawer).getByRole('button', { name: 'Reset' })).toHaveProperty('disabled', true);
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'short' }));
+    await waitFor(() => {
+      expect(within(drawer).getByText('1 changed')).toBeDefined();
+    });
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Reset' }));
+
+    await waitFor(() => {
+      expect(twinText()).not.toContain('short');
+    });
+    expect(twinText()).toContain('--provider anthropic --model claude-sonnet-4-5');
+    expect(
+      (await chip('Model for this run: claude-sonnet-4-5')).getAttribute('data-set-here'),
+    ).toBe('true');
+  });
+
   it('never offers the model rows in the drawer', async () => {
     renderComposer(modelHost());
     await chip('Model for this run: claude-haiku-4-5');

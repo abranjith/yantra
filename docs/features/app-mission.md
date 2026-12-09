@@ -19,8 +19,8 @@ a shell.
 - Mission is the app's start page: opening the app (or `/`) lands on
   `/mission`, and **Mission** is the first link in the top bar.
 - The page asks **What should Yantra find or do?** above one goal bar, as
-  Interface Study 02 draws it. The bar holds the goal, the mode switch, an
-  **Options** button and **Start**.
+  Interface Study 02 draws it. The bar holds the goal, the mode switch, the
+  model chip (Ask, Research and Do), an **Options** button and **Start**.
 - The mode switch (a radio group, so arrow keys move it and a screen reader
   announces the choice) picks **Ask**, **Research**, **Do** or **Run**. Each
   mode keeps what you typed in it, and shows an example goal while empty.
@@ -29,27 +29,60 @@ a shell.
 - The goal field is named for the mode for screen readers: **Question** (Ask),
   **Topic** (Research), **Goal** (Do). In **Run** the bar holds the workflow
   picker and its parameters instead.
+- The **model chip** beside the mode switch (Ask, Research and Do only) names
+  the model this run will use: the one that applies with nothing set (your
+  default) until you choose another, **No AI** when that is chosen, or
+  **Default model** while it is not known yet. Its menu, **Model for this
+  run**, lists:
+  - each registered model, with its provider and, where it applies, "your
+    default" or "no key saved"; a model that applies but is not registered
+    (for example the built-in default, or one from an environment variable)
+    is listed too, with where it comes from;
+  - **No AI** ("Search and extract only, no model"), in Ask and Research only;
+  - **Add a model in Settings › Models**, which opens the Add form there.
+- Choosing a model adds `--provider` and `--model` to the command (and drops
+  `--no-llm`); choosing **No AI** adds `--no-llm` (and drops `--provider` and
+  `--model`). Choosing the model that applies anyway, your default, sets
+  nothing and clears those flags, so the command stays as short as it can be.
+  While a choice is set here, the chip takes the Ion "set here" look.
+- A problem with the model choice (for example a template with No AI) is
+  shown under the goal bar and holds Start until it is fixed.
+- If the model list cannot be read, the chip still names the model that
+  applies, the menu says "The model list could not be read." with the reason,
+  and you can still compose and start.
 - **Options** opens the **<Mode> options** panel beside the goal (under it on
   a narrow window). It is not a dialog: the goal stays editable. Opening it
   moves focus to its heading; **Esc** or **Close** returns focus to Options.
-  Once you set some options, the button reads **Options · 2 changed**.
+  Once you set some options in the panel, the button reads **Options · 2
+  changed**; the count covers panel options only, since the model choice shows
+  on its chip.
 - The panel offers only the options that command actually honors. They come
   from the command registry, so the app offers no option the CLI lacks.
   Output-only options (`--json`, `--format`, `--detail`, `--no-color`,
-  `--open`, `--debug`) and known dead controls are left out.
+  `--open`, `--debug`) and known dead controls are left out. Provider, model
+  and No AI (`--provider`, `--model`, `--no-llm`) are not in the panel either;
+  they are chosen on the model chip.
 - Options are grouped in plain words: **Scope** ("Research hops", "Most sources
   to gather"), **Result** ("Length", "Shape the Brief with a template"),
   **Sources** ("Search with", "Read pages in the browser"), **Limits** ("Most
-  model calls", "Time limit without a model"), and a collapsed **Model, browser
-  and output** group whose summary line shows its current values. A choice of
-  four values or fewer is a segmented control.
+  model calls", "Time limit without a model"), and **Model and browser**
+  ("Thinking level", "Browser"). A choice of four values or fewer is a
+  segmented control.
+- Every group folds and unfolds. When the panel opens, **Scope** and
+  **Result** are open, along with any group holding a value set here; the
+  rest are folded. A folded group shows a one-line summary of its first
+  current values (for example "Thinking level: medium · Browser: managed"),
+  and a group with values set here shows an Ion **N set** badge. What you fold
+  or unfold stays that way while the panel is open, including after
+  **Reset**; switching modes starts again from the defaults.
 - Each option says where its value comes from: **Default**, **Your
   preference**, **From <ENV_VAR>** (for example `From YANTRA_AGENT_MODEL`),
   **From your settings**, or **Set here** with an Ion dot. Yantra's own
   settings resolver supplies these, so they match what the CLI would use.
   Choosing the value that already applies sets nothing.
-- The panel header reads "For this run only. 2 changed"; **Reset** clears
-  everything set here. To change a value for every run, the panel links to
+- The panel header reads "For this run only. 2 changed", counting the panel's
+  options only. **Reset** clears every panel option set here and keeps the
+  model choice, which stays on its chip. To change a value for every run, the panel links to
   **Settings › Preferences**.
 - Hovering or focusing an option shows its flag as the command would carry
   it, for example `--depth 3`.
@@ -257,8 +290,8 @@ skipped under reduced motion or Solid surfaces.
 ## How to Use It
 
 1. Run `yantra ui` and stay on **Mission**.
-2. Choose **Research**, type a topic, and (optionally) open **Options** to set,
-   say, `--max-sources`.
+2. Choose **Research**, type a topic, and (optionally) pick a model on the
+   model chip, or open **Options** to set, say, `--max-sources`.
 3. Press **Start** or Ctrl+Enter (everything works by keyboard: arrow keys move
    between modes, Tab reaches Options and Start).
 4. Watch the cockpit; press **Stop** to end early, or wait for it to turn into

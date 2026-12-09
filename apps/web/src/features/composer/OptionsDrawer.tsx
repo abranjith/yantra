@@ -502,8 +502,10 @@ export function OptionsDrawer({
     event.stopPropagation();
     close();
   };
-  const changed = model.fields.filter((field) => field.value !== undefined).length;
   const groups = groupFields(path, model);
+  // What the drawer places, as the Options button counts: the model chip's
+  // flags show on the chip itself.
+  const changed = [...groups.values()].reduce((sum, items) => sum + setCount(items), 0);
   // Opened once per drawer and per mode; after that the person's toggles win.
   // Values changing (or Reset) never fold or unfold a group.
   const [expansion, setExpansion] = useState(() => initialExpansion(groups));

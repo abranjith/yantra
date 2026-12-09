@@ -3691,7 +3691,11 @@ the app (`createToastQueue()`) rather than a module singleton, and `Table` throw
 `TableContractError` when a row has no row header. Icons come only from the semantic registry in
 `src/icons/registry.tsx` (`<Icon name="outcome.fulfilled">`), the single file allowed to import
 `lucide-react`; it wraps Lucide icons and six custom path-data glyphs with Lucide's own
-`createLucideIcon`, so every icon shares one SVG contract.
+`createLucideIcon`, so every icon shares one SVG contract. FEAT-074 added `glyph.model`,
+`nav.back`, `nav.forward` and `action.reload`, a `description` line on `MenuItem` (with selection
+marks when a `MenuSection` sets a selection mode), and a `labelSize` prop on every field primitive
+(TextField, NumberField, Select, ComboBox, RadioGroup, SecretField) so a dense form can set its
+labels in caption size.
 
 **Instruments.** `src/instruments/` holds product components built from the primitives and
 protocol types. FEAT-065 added the Bindu, and FEAT-066 adds the run-results set. Each takes data
@@ -3761,7 +3765,27 @@ embedded into the CLI as `dist/web`, and it talks only to the host that served i
   `interventions.subscribe`, sends `attendance.heartbeat` every 10 s on every page, refreshes
   `inbox.list` on each `intervention.event`, and answers through `intervention.answer`. The top
   bar's Inbox badge reads its open-item count, and the Bindu turns Rani while that count is above
-  zero (`topBarBindu`); the Inbox page answers through the same store.
+  zero (`topBarBindu`); the Inbox page answers through the same store. While the session is live,
+  the top bar starts with `HistoryControls` (FEAT-074), because the `yantra ui` window is an
+  `--app` window with no browser chrome: Back follows the router history, Forward is disabled only
+  when the Navigation API reports nothing ahead (it stays enabled where that API is absent), and
+  Reload calls `browserNav.reload()` (`host/browser-nav.ts`), after which the session resumes
+  through its resume code or shows "Session ended". The controls add no key handlers; the window's
+  own Alt+Left, Alt+Right and F5 already work, and the tooltips only name them.
+- **Mission composer** (`features/composer/`). The goal bar (`GoalBar.tsx`) has a slot for the
+  model chip after the mode switch (FEAT-074). `ModelChoice.tsx` lists the models from
+  `read.model.list`, validated with `APP_READ_SCHEMAS.ModelListResult` under the `['models']`
+  query key. It reads the baseline model from `read.effective_options` with no flags, through the
+  `effectiveQuery` helper in `effective-options.ts`, which the composer's own probe also uses, so
+  both share one cache entry while nothing is set. The pure `model-choice.ts` (`modelChoiceState`,
+  `pickModel`, `pickNone`, `baselineOf`) turns a choice into composer values. Choosing the
+  baseline clears `--provider` and `--model`, choosing another model sets them, and No AI (Ask and
+  Research only) sets `--no-llm`. `Composer.tsx` shows errors on those flags
+  (`MODEL_CHOICE_FLAGS`) under the goal bar instead of in the drawer. `option-groups.ts` excludes
+  `provider`, `model` and `llm` from the Options drawer and names its last group `model` ("Model
+  and browser"). `OptionsDrawer.tsx` draws each group as a Drshya Disclosure (Scope and Result
+  open by default) with a folded one-line summary (`data-part="group-summary"`) and an "N set"
+  badge.
 - **Cockpit** (`features/cockpit/CockpitLayout.tsx`). A fixed-height frame whose backdrop, the
   live browser view, fills all of it; the top bar and status banner sit across the top, the
   Understood and Engine panels are side rails that scroll on their own, Command runs along the

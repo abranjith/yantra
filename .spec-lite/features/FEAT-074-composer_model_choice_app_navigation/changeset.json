@@ -158,6 +158,31 @@
       "task": "TASK-001"
     },
     {
+      "path": "CONTRIBUTING.md",
+      "status": "M",
+      "role": "implement"
+    },
+    {
+      "path": "docs/architecture.md",
+      "status": "M",
+      "role": "implement"
+    },
+    {
+      "path": "docs/features/app-mission.md",
+      "status": "M",
+      "role": "implement"
+    },
+    {
+      "path": "docs/features/drshya-design-system.md",
+      "status": "M",
+      "role": "implement"
+    },
+    {
+      "path": "docs/features/yantra-app.md",
+      "status": "M",
+      "role": "implement"
+    },
+    {
       "path": "e2e/app-conformance.spec.ts",
       "status": "M",
       "role": "implement",
@@ -261,6 +286,7 @@
     }
   ],
   "excluded": [
+    ".spec-lite/feature-summary.md",
     ".spec-lite/features/FEAT-074-composer_model_choice_app_navigation/changeset.json",
     ".spec-lite/features/FEAT-074-composer_model_choice_app_navigation/spec.md"
   ],

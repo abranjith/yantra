@@ -38,7 +38,7 @@ import {
 import { DoBlocked, useProviderReadiness } from './do-readiness.js';
 import { effectiveQuery, PROBE_OPERAND } from './effective-options.js';
 import { GoalBar, MODE_PLACEHOLDERS } from './GoalBar.js';
-import { MODEL_CHOICE_FLAGS } from './model-choice.js';
+import { MODEL_CHOICE_FLAGS, MODEL_CHOICE_OPTIONS } from './model-choice.js';
 import { ModelChoice } from './ModelChoice.js';
 import type { ModeOption } from './ModeSwitch.js';
 import { placementOf } from './option-groups.js';
@@ -340,7 +340,13 @@ function ComposerBody({
                 setOption(field.optionName, value);
               }}
               onReset={() => {
-                setValues({ ...values, options: {} });
+                // The drawer resets what it shows; the model choice stays on its chip.
+                const kept = Object.fromEntries(
+                  Object.entries(values.options).filter(([name]) =>
+                    (MODEL_CHOICE_OPTIONS as readonly string[]).includes(name),
+                  ),
+                );
+                setValues({ ...values, options: kept });
               }}
               onClose={() => {
                 setOptionsOpen(false);
