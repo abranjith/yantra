@@ -39,6 +39,12 @@ export const ADD_MODEL_HREF = '/settings/models?do=model%20add';
 
 const ADD_KEY = 'add';
 
+/**
+ * Study 02's chip is narrower than a small button, so the goal bar's row
+ * still holds the modes, the chip, Options and Start at the composer's width.
+ */
+export const CHIP_CLASSES = 'ps-2.75 pe-2.25';
+
 /** The set-here look shared with the Options button's changed state. */
 export const SET_HERE_CLASSES = 'border-accent bg-accent/12 text-accent-ink';
 
@@ -146,10 +152,10 @@ export function ModelChoice({ path, model, values, setValues, cwd }: ModelChoice
         data-part="model-choice"
         data-set-here={state.setHere ? 'true' : undefined}
         aria-label={`Model for this run: ${label}`}
-        {...(state.setHere ? { className: SET_HERE_CLASSES } : {})}
+        className={state.setHere ? `${CHIP_CLASSES} ${SET_HERE_CLASSES}` : CHIP_CLASSES}
       >
         <Icon name="glyph.model" size={16} />
-        <span className="type-engine text-caption font-medium">{label}</span>
+        <span className="type-engine text-micro font-medium">{label}</span>
         <Icon name="nav.chevronDown" size={16} />
       </Button>
       <Menu

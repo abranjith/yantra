@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '../../src/app/shell/AppShell.js';
 import {
   HISTORY_TOOLTIPS,
+  UNAVAILABLE_CLASSES,
   canGoForward,
   currentNavigation,
 } from '../../src/app/shell/HistoryControls.js';
@@ -169,6 +170,18 @@ describe('@no-llm history controls (FEAT-074)', () => {
     await renderAt('/mission', host());
 
     expect(isOff(control('Forward'))).toBe(false);
+  });
+
+  it('draws a direction with nowhere to go as a faded bare glyph, as Study 02 does', async () => {
+    await renderAt('/mission', host());
+    const back = control('Back');
+
+    expect(isOff(back)).toBe(true);
+    for (const name of UNAVAILABLE_CLASSES.split(' ')) expect(back.classList).toContain(name);
+    // Important, so they win over the primitive's sunken disabled box.
+    expect(UNAVAILABLE_CLASSES).toMatch(/disabled:bg-transparent!/u);
+    expect(UNAVAILABLE_CLASSES).toMatch(/disabled:border-transparent!/u);
+    expect(isOff(control('Reload'))).toBe(false);
   });
 
   it('Reload reloads the window once', async () => {

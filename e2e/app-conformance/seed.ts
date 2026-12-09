@@ -27,6 +27,7 @@ import { agenticManifest, workflowManifest } from '@yantra/test-helpers/run-dirs
 
 import {
   appendRunLines,
+  runCli,
   seedCredentialRef,
   seedProfile,
   seedRun,
@@ -517,6 +518,13 @@ export const TEMPLATES: readonly { readonly name: string; readonly markdown: str
   },
 ];
 
+/**
+ * The environment variable the seeded default model's key is read from. The
+ * host's model list checks the environment (and the OS keychain, never the
+ * harness's in-memory one), so the harness sets it for the host it starts.
+ */
+export const MODEL_KEY_ENV = 'YANTRA_CONFORMANCE_MODEL_KEY';
+
 /** Keychain account names the conformance host's in-memory keychain holds. */
 export const SAVED_CREDENTIALS = ['model.api_key', 'bank.password', 'cyclehub.password'] as const;
 
@@ -581,12 +589,27 @@ async function liveLease(runId: string, claimedAt: string): Promise<string> {
 /** Seeds the whole data set into `home` (the active sandbox). */
 export async function seedConformance(home: string, now = new Date()): Promise<ConformanceSeed> {
   // --- Installation and preferences (config first: Mission opens onboarding without it).
-  await seedCredentialRef(home, {
-    kind: 'model',
-    provider: 'anthropic',
-    id: 'claude-opus-4-7',
-    key: 'model.api_key',
-  });
+  // Two registered models feed the goal bar's model choice: the selected
+  // default, its key from the environment, and a local one with no key.
+  await runCli(home, [
+    'model',
+    'add',
+    'claude-haiku-4-5',
+    '--provider',
+    'anthropic',
+    '--api-key-ref',
+    `\${env:${MODEL_KEY_ENV}}`,
+  ]);
+  await runCli(home, [
+    'model',
+    'add',
+    'llama3.1:8b',
+    '--provider',
+    'ollama',
+    '--base-url',
+    'http://127.0.0.1:11434',
+  ]);
+  await runCli(home, ['model', 'default', 'claude-haiku-4-5']);
   await seedCredentialRef(home, { kind: 'search', provider: 'tavily' });
   await seedCredentialRef(home, { kind: 'search', provider: 'brave' });
   await seedProfile(home, 'defaults.length', 'medium');

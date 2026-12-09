@@ -76,6 +76,21 @@ async function clickButtonStartingWith(page: Page, prefix: string): Promise<void
   }, prefix);
 }
 
+/** The goal bar's model choice trigger (FEAT-074). */
+const MODEL_CHOICE = '[data-part="model-choice"]';
+
+/** Waits until the model choice names the seeded default model. */
+async function waitForModelChoice(page: Page): Promise<void> {
+  await page.waitForFunction(
+    (selector) =>
+      (document.querySelector(selector)?.getAttribute('aria-label') ?? '').includes(
+        'claude-haiku-4-5',
+      ),
+    { timeout: 10_000 },
+    MODEL_CHOICE,
+  );
+}
+
 /** The route table for a seeded home. */
 export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRoute[] {
   return [
@@ -86,6 +101,26 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
       artboard: 'Main',
       // The recent-run cards load from their own read, after the composer.
       ready: '[aria-labelledby="recent-runs"] article',
+      setup: waitForModelChoice,
+    },
+    {
+      id: 'mission-model-open',
+      path: '/mission',
+      pattern: '/mission',
+      artboard: 'Main',
+      ready: '[aria-labelledby="recent-runs"] article',
+      // The goal bar's model choice open, listing both seeded models (FEAT-074).
+      setup: async (page) => {
+        await waitForModelChoice(page);
+        await page.click(MODEL_CHOICE);
+        await page.waitForFunction(
+          () =>
+            [...document.querySelectorAll('[role="menu"] [role^="menuitem"]')].some((item) =>
+              (item.textContent ?? '').includes('llama3.1:8b'),
+            ),
+          { timeout: 10_000 },
+        );
+      },
     },
     {
       id: 'mission-composing',
@@ -106,6 +141,8 @@ export function conformanceRoutes(seed: ConformanceSeed): readonly ConformanceRo
           three?.click();
         });
         await page.waitForSelector('[data-part="changed-flag"]');
+        // Folded groups draw their one-line summary once the drawer has settled.
+        await page.waitForSelector('[data-part="group-summary"][data-group="sources"]');
       },
     },
     {

@@ -4,6 +4,7 @@ import type { ProviderReadiness } from '@yantra/protocol';
 import { describe, expect, it, vi } from 'vitest';
 
 import { valuesFromArgv } from '../../../src/features/composer/composer-model.js';
+import { CHIP_CLASSES } from '../../../src/features/composer/ModelChoice.js';
 import { expectNoAxeViolations } from '../../support/axe.js';
 import { chip, MODEL_ROWS, modelHost, renderComposer, twinText } from '../../support/model-host.js';
 
@@ -27,6 +28,18 @@ describe('@no-llm composer: model choice (FEAT-074)', () => {
 
     expect(trigger.textContent).toContain('claude-haiku-4-5');
     expect(trigger.getAttribute('data-set-here')).toBeNull();
+  });
+
+  it('draws at Study 02’s narrow size, set here or not, so Start stays on the row', async () => {
+    renderComposer(modelHost());
+    const trigger = await chip('Model for this run: claude-haiku-4-5');
+
+    for (const name of CHIP_CLASSES.split(' ')) expect(trigger.classList).toContain(name);
+    expect(trigger.querySelector('.type-engine')?.classList).toContain('text-micro');
+
+    await choose(/^claude-sonnet-4-5/u);
+    const set = await chip('Model for this run: claude-sonnet-4-5');
+    for (const name of CHIP_CLASSES.split(' ')) expect(set.classList).toContain(name);
   });
 
   it('lists every registered model with its facts, No AI, and Add a model', async () => {

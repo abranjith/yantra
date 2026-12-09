@@ -71,11 +71,20 @@ function Control({
         aria-label={label}
         isDisabled={isDisabled}
         onPress={onPress}
+        className={UNAVAILABLE_CLASSES}
       />
       <Tooltip>{tooltip}</Tooltip>
     </TooltipTrigger>
   );
 }
+
+/**
+ * Study 02 draws a direction with nowhere to go as a faded bare glyph, not the
+ * sunken box a disabled form button gets. Important, because the primitive's
+ * own disabled classes are not merged away.
+ */
+export const UNAVAILABLE_CLASSES =
+  'disabled:border-transparent! disabled:bg-transparent! disabled:opacity-45';
 
 /** Whether Back and Forward can go anywhere now. */
 function historyState(history: RouterHistory): {

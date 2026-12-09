@@ -31,6 +31,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { conformanceRoutes } from './app-conformance/routes.js';
 import {
+  MODEL_KEY_ENV,
   seedConformance,
   SAVED_CREDENTIALS,
   type ConformanceSeed,
@@ -127,6 +128,8 @@ let browser: Browser;
 beforeAll(async () => {
   sandbox = createSandboxHome('yantra-e2e-conformance-');
   seed = await seedConformance(sandbox.home);
+  // The seeded default model's key, read by name only (never shown).
+  process.env[MODEL_KEY_ENV] = 'conformance-placeholder';
   host = await startInProcessHost(sandbox, namesOnlyKeychain(SAVED_CREDENTIALS));
   browser = await launchGalleryBrowser();
   await mkdir(CONFORMANCE_OUT, { recursive: true });
@@ -146,6 +149,7 @@ afterAll(async () => {
   // on it; the sandbox is disposable either way.
   await bounded(host?.stop(), 20_000);
   sandbox?.dispose();
+  delete process.env[MODEL_KEY_ENV];
 }, 60_000);
 
 /**
