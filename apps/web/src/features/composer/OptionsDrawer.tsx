@@ -6,9 +6,12 @@
  * - A docked complementary panel, never modal: the goal stays editable.
  *   Opening moves focus to its heading; Esc or Close closes it and returns
  *   focus to the Options button.
- * - Groups and labels come from `option-groups.ts`; the shared model, browser
- *   and output options sit collapsed under "Model, browser and output" with a
- *   one-line summary of their effective values.
+ * - Groups and labels come from `option-groups.ts`. Every group folds
+ *   (FEAT-074): Scope and Result start open, Sources, Limits, and Model and
+ *   browser folded, and a group holding a value set here opens with the
+ *   drawer. A folded group shows a one-line summary of its first three
+ *   effective values; a group with values set here carries an "N set" badge.
+ * - The model itself is chosen in the goal bar, never here.
  * - Each row's source tag: "Default", "Your preference", "From <ENV>", or
  *   "Set here" with an Ion dot.
  * - Hover or focus on a row shows that option's flag as the command would
@@ -29,7 +32,7 @@ import {
   Switch,
   type TwinShell,
 } from '@yantra/ui';
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { displayInvocation, hostShell } from '../cockpit/cli-twin.js';
 
@@ -362,8 +365,8 @@ export interface OptionsDrawerProps {
 export function groupFields(
   path: ComposerPath,
   model: ComposerModel,
-): ReadonlyMap<OptionGroupId, readonly { field: ComposerField; placement: OptionPlacement }[]> {
-  const groups = new Map<OptionGroupId, { field: ComposerField; placement: OptionPlacement }[]>();
+): ReadonlyMap<OptionGroupId, readonly PlacedField[]> {
+  const groups = new Map<OptionGroupId, PlacedField[]>();
   if (path === 'resume') return groups;
   for (const field of model.fields) {
     const placement = placementOf(path, field.optionName, field.flag);
@@ -371,6 +374,107 @@ export function groupFields(
     groups.set(placement.group, [...(groups.get(placement.group) ?? []), { field, placement }]);
   }
   return groups;
+}
+
+/** One placed field and where it sits. */
+export interface PlacedField {
+  readonly field: ComposerField;
+  readonly placement: OptionPlacement;
+}
+
+/** The groups open when the drawer opens with nothing set (FEAT-074). */
+export const OPEN_BY_DEFAULT: ReadonlySet<OptionGroupId> = new Set(['scope', 'result']);
+
+/** How many of `items` are set here. */
+export function setCount(items: readonly PlacedField[]): number {
+  return items.filter(({ field }) => field.value !== undefined).length;
+}
+
+/**
+ * Which groups are open when the drawer opens (or the mode changes): Scope and
+ * Result, plus any group holding a value set here.
+ */
+export function initialExpansion(
+  groups: ReadonlyMap<OptionGroupId, readonly PlacedField[]>,
+): Readonly<Record<OptionGroupId, boolean>> {
+  const open = {} as Record<OptionGroupId, boolean>;
+  for (const group of OPTION_GROUP_ORDER) {
+    open[group] = OPEN_BY_DEFAULT.has(group) || setCount(groups.get(group) ?? []) > 0;
+  }
+  return open;
+}
+
+/**
+ * A folded group's one-line summary: the first three effective values, e.g.
+ * "Thinking level: medium · Browser: managed".
+ */
+export function groupSummary(items: readonly PlacedField[]): string {
+  return items
+    .filter(({ field }) => field.effective !== null && field.effective.value !== null)
+    .slice(0, 3)
+    .map(
+      ({ field, placement }) =>
+        `${placement.label}: ${valueText(field, field.effective?.value ?? null)}`,
+    )
+    .join(' · ');
+}
+
+/**
+ * One collapsible group (Interface Study 02 `Mission-composing`): its title,
+ * a one-line summary while folded, and an Ion "N set" badge.
+ */
+function OptionGroup({
+  group,
+  items,
+  isExpanded,
+  onExpandedChange,
+  children,
+}: {
+  readonly group: OptionGroupId;
+  readonly items: readonly PlacedField[];
+  readonly isExpanded: boolean;
+  readonly onExpandedChange: (open: boolean) => void;
+  readonly children: ReactNode;
+}): ReactNode {
+  const set = setCount(items);
+  const summary = groupSummary(items);
+  return (
+    <Disclosure
+      id={group}
+      data-group={group}
+      isExpanded={isExpanded}
+      onExpandedChange={onExpandedChange}
+      className="gap-0 border-b border-rule py-2"
+    >
+      <DisclosureTrigger headingLevel={3} className="w-full items-start">
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
+          <span data-part="group-title" className="text-body font-semibold text-ink">
+            {OPTION_GROUP_TITLES[group]}
+          </span>
+          {isExpanded || summary === '' ? null : (
+            <span
+              data-part="group-summary"
+              data-group={group}
+              className="w-full truncate text-caption font-normal text-ink-3"
+            >
+              {summary}
+            </span>
+          )}
+        </span>
+        {set === 0 ? null : (
+          <span
+            data-part="group-set"
+            className="shrink-0 rounded-full bg-accent/12 px-2 text-micro font-semibold text-accent-ink"
+          >
+            {set} set
+          </span>
+        )}
+      </DisclosureTrigger>
+      <DisclosurePanel>
+        <div className="flex flex-col gap-4 pt-2 pb-3">{children}</div>
+      </DisclosurePanel>
+    </Disclosure>
+  );
 }
 
 /** See the module comment. */
@@ -400,16 +504,15 @@ export function OptionsDrawer({
   };
   const changed = model.fields.filter((field) => field.value !== undefined).length;
   const groups = groupFields(path, model);
-  const advanced = groups.get('model') ?? [];
-  const summary = advanced
-    .filter(({ field }) => field.effective !== null && field.effective.value !== null)
-    .slice(0, 3)
-    .map(
-      ({ field, placement }) =>
-        `${placement.label}: ${valueText(field, field.effective?.value ?? null)}`,
-    )
-    .join(' · ');
-  const rows = (items: readonly { field: ComposerField; placement: OptionPlacement }[]) =>
+  // Opened once per drawer and per mode; after that the person's toggles win.
+  // Values changing (or Reset) never fold or unfold a group.
+  const [expansion, setExpansion] = useState(() => initialExpansion(groups));
+  const [expansionFor, setExpansionFor] = useState(path);
+  if (expansionFor !== path) {
+    setExpansionFor(path);
+    setExpansion(initialExpansion(groups));
+  }
+  const rows = (items: readonly PlacedField[]) =>
     items.map(({ field, placement }) => (
       <Row
         key={field.flag}
@@ -430,9 +533,9 @@ export function OptionsDrawer({
       aria-labelledby={headingId}
       data-part="options-drawer"
       onKeyDown={onKeyDown}
-      className="flex min-w-0 flex-col gap-6 border-rule bg-surface px-6 py-6 lg:border-s"
+      className="flex min-w-0 flex-col gap-4 border-rule bg-surface px-6 py-6 lg:border-s"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 border-b border-rule pb-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2
             ref={heading}
@@ -457,48 +560,25 @@ export function OptionsDrawer({
         </Button>
       </div>
 
-      {OPTION_GROUP_ORDER.filter((group) => group !== 'model').map((group) => {
-        const items = groups.get(group) ?? [];
-        if (items.length === 0) return null;
-        return (
-          <section
-            key={group}
-            aria-labelledby={`${headingId}-${group}`}
-            className="flex flex-col gap-4"
-          >
-            <h3
-              id={`${headingId}-${group}`}
-              data-part="group-title"
-              className="text-body font-semibold text-ink"
+      <div className="-mt-4 flex flex-col">
+        {OPTION_GROUP_ORDER.map((group) => {
+          const items = groups.get(group) ?? [];
+          if (items.length === 0) return null;
+          return (
+            <OptionGroup
+              key={group}
+              group={group}
+              items={items}
+              isExpanded={expansion[group]}
+              onExpandedChange={(open) => {
+                setExpansion((current) => ({ ...current, [group]: open }));
+              }}
             >
-              {OPTION_GROUP_TITLES[group]}
-            </h3>
-            {rows(items)}
-          </section>
-        );
-      })}
-
-      {advanced.length === 0 ? null : (
-        <Disclosure>
-          <DisclosureTrigger headingLevel={3}>
-            <span className="flex min-w-0 flex-col items-start gap-0.5 text-start">
-              <span>{OPTION_GROUP_TITLES.model}</span>
-              {summary === '' ? null : (
-                <span
-                  data-part="group-summary"
-                  data-group="model"
-                  className="text-caption font-normal wrap-break-word text-ink-2"
-                >
-                  {summary}
-                </span>
-              )}
-            </span>
-          </DisclosureTrigger>
-          <DisclosurePanel>
-            <div className="flex flex-col gap-4 pt-3">{rows(advanced)}</div>
-          </DisclosurePanel>
-        </Disclosure>
-      )}
+              {rows(items)}
+            </OptionGroup>
+          );
+        })}
+      </div>
 
       <p className="text-caption text-ink-2">
         To change these for every run, use <PreferencesLink />.

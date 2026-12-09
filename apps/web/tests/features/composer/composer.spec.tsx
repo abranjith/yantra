@@ -299,6 +299,8 @@ describe('@no-llm composer baseline in the resolved mode', () => {
     renderComposer(rpc, { onSubmit });
     await userEvent.type(screen.getByRole('textbox', { name: /Question/u }), 'q');
     await openOptions();
+    // Limits starts folded (FEAT-074).
+    await userEvent.click(screen.getByRole('button', { name: /^Limits/u }));
 
     await userEvent.type(
       await screen.findByRole('textbox', { name: /^Time limit without a model/u }),

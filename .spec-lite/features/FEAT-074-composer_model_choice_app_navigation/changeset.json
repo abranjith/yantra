@@ -69,7 +69,7 @@
     },
     {
       "path": "apps/web/tests/features/composer/drawer-type-steps.spec.tsx",
-      "status": "U",
+      "status": "A",
       "role": "implement",
       "task": "TASK-004"
     },
@@ -90,6 +90,12 @@
       "status": "M",
       "role": "implement",
       "task": "TASK-003"
+    },
+    {
+      "path": "apps/web/tests/features/composer/options-drawer-groups.spec.tsx",
+      "status": "U",
+      "role": "implement",
+      "task": "TASK-005"
     },
     {
       "path": "apps/web/tests/features/composer/options-drawer.spec.tsx",
