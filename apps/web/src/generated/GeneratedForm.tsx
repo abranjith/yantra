@@ -1,10 +1,13 @@
-import type { InvocationSummary, LeafEntry } from '@yantra/protocol';
-import { Button, Dialog, Select, Switch, TextField } from '@yantra/ui';
+import { useQueryClient } from '@tanstack/react-query';
+import type { LeafEntry } from '@yantra/protocol';
+import { Button, Dialog, Select, Switch, TextField, useCloseDialog } from '@yantra/ui';
 import { useMemo, useState, type Key, type ReactNode } from 'react';
 
+import { useToasts } from '../app/shell/toasts.js';
 import { InvocationTwin } from '../features/cockpit/cli-twin.js';
 import { useRpc } from '../host/app-rpc.js';
 
+import { invokeAndFollow } from './follow-invocation.js';
 import {
   buildInvocation,
   deriveFields,
@@ -13,22 +16,35 @@ import {
   validateDraft,
   type FormValues,
 } from './form-model.js';
-import { invokeCommand } from './use-invocation.js';
 
 export interface GeneratedFormProps {
   readonly command: LeafEntry;
   readonly cwd: string;
   readonly initialValues?: FormValues;
-  readonly onSubmitted?: (summary: InvocationSummary) => void;
 }
 
-export function GeneratedForm({
-  command,
-  cwd,
-  initialValues = {},
-  onSubmitted,
-}: GeneratedFormProps): ReactNode {
+/** Where a submitted command is; `idle` before Run and after it ends. */
+type RunPhase = 'idle' | 'submitting' | 'queued' | 'running';
+
+const PHASE_WORDS: Readonly<Record<RunPhase, string>> = {
+  idle: '',
+  submitting: 'Submitting…',
+  queued: 'Waiting for another command to finish…',
+  running: 'Running…',
+};
+
+/**
+ * A command's generated form. Run sends it and follows it to its end: on
+ * success the shown reads are re-read, a toast says it is done and the
+ * enclosing dialog closes; a failure stays in the form, in its own words; an
+ * invocation that waits on the user (needs review) says so.
+ */
+export function GeneratedForm({ command, cwd, initialValues = {} }: GeneratedFormProps): ReactNode {
   const rpc = useRpc();
+  const queryClient = useQueryClient();
+  const toasts = useToasts();
+  // The dialog this form sits in, if any (a form may also be inline).
+  const closeDialog = useCloseDialog();
   const fieldResult = useMemo(() => {
     try {
       return { fields: deriveFields(command), error: null } as const;
@@ -44,7 +60,9 @@ export function GeneratedForm({
   const [confirming, setConfirming] = useState(false);
   const [consenting, setConsenting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [phase, setPhase] = useState<RunPhase>('idle');
+  const busy = phase !== 'idle';
   const consent =
     command.path.join(' ') === 'browser install' || command.path.join(' ') === 'browser update';
   const visible = fields.filter((field) => !(consent && field.flag === '--yes'));
@@ -60,16 +78,29 @@ export function GeneratedForm({
     }
     const nextValues = withConsent ? { ...values, yes: true } : values;
     const next = buildInvocation(command, nextValues, cwd);
-    setBusy(true);
+    setPhase('submitting');
     setProblem(null);
-    try {
-      const summary = await invokeCommand(rpc, next);
-      onSubmitted?.(summary);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : String(error));
-    } finally {
-      setBusy(false);
+    setNotice(null);
+    const outcome = await invokeAndFollow(rpc, next, {
+      onState: (state) => {
+        setPhase(state === 'queued' ? 'queued' : 'running');
+      },
+    });
+    setPhase('idle');
+    if (outcome.kind === 'failed') {
+      setProblem(outcome.problem);
+      return;
     }
+    if (outcome.kind === 'held') {
+      setNotice(outcome.message);
+      return;
+    }
+    // What the page shows may have changed; re-read it.
+    void queryClient.invalidateQueries();
+    const done = `yantra ${command.path.join(' ')} finished.`;
+    toasts?.add({ title: 'Done', description: done, tone: 'fulfilled' });
+    if (closeDialog === null) setNotice(done);
+    else closeDialog();
   };
   const submit = (): void => {
     if (command.danger.level === 'confirm') {
@@ -140,11 +171,11 @@ export function GeneratedForm({
           {problem}
         </p>
       )}
-      <div aria-live="polite" className="text-ink-2">
-        {busy ? 'Submitting…' : ''}
+      <div aria-live="polite" className="text-ink-2" data-part="run-status">
+        {busy ? PHASE_WORDS[phase] : (notice ?? '')}
       </div>
-      <Button type="submit" isDisabled={busy}>
-        {busy ? 'Submitting…' : 'Run'}
+      <Button type="submit" isDisabled={busy} isPending={busy}>
+        {busy ? 'Running…' : 'Run'}
       </Button>
       {confirming ? (
         <Dialog

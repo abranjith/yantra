@@ -69,3 +69,19 @@ describe('@no-llm Drshya Link', () => {
     },
   );
 });
+
+describe('@no-llm Drshya Link pointer (fix app-ui-defects)', () => {
+  it.each([
+    ['https://x.test/page', 'external'],
+    ['/runs/1', 'internal'],
+  ])('points like a link for an %s href (%s)', (href) => {
+    render(<Link href={href}>Source title</Link>);
+    expect(screen.getByRole('link').classList.contains('cursor-pointer')).toBe(true);
+  });
+
+  it('never points at an unsafe href, which is plain text', () => {
+    render(<Link href="javascript:alert(1)">Unsafe</Link>);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByText('Unsafe').classList.contains('cursor-pointer')).toBe(false);
+  });
+});

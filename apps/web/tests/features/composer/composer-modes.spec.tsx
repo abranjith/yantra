@@ -151,18 +151,35 @@ describe('@no-llm Run mode', () => {
     expect(screen.getByText('string, e.g. Pune')).toBeDefined();
   });
 
+  it('keeps Start off until a workflow is chosen', async () => {
+    renderComposer(host(NOT_READY));
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Run' }));
+
+    const start = screen.getByRole('button', { name: 'Start' });
+    expect(start.hasAttribute('disabled') || start.getAttribute('data-disabled') === 'true').toBe(
+      true,
+    );
+  });
+
   it('blocks Start until a required param has a value, then sends --params in declared order', async () => {
     const onSubmit = renderComposer(host(NOT_READY));
     await pick('nightly');
     await screen.findByRole('textbox', { name: /^city/u });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
-    expect(await screen.findByText('Enter city; the workflow needs it.')).toBeDefined();
+    const start = (): HTMLElement => screen.getByRole('button', { name: 'Start' });
+    const off = (): boolean =>
+      start().hasAttribute('disabled') || start().getAttribute('data-disabled') === 'true';
+    expect(off()).toBe(true);
+    await userEvent.click(start());
     expect(onSubmit).not.toHaveBeenCalled();
 
+    // An optional param alone does not turn Start on; the required one does.
     await userEvent.type(screen.getByRole('textbox', { name: /^limit/u }), '5');
+    expect(off()).toBe(true);
     await userEvent.type(screen.getByRole('textbox', { name: /^city/u }), 'Pune');
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(off()).toBe(false);
+    await userEvent.click(start());
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledTimes(1);

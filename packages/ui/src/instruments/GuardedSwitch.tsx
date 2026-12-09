@@ -147,7 +147,7 @@ export function GuardedSwitch({
             <button
               type="button"
               disabled={blocked || expired}
-              className="text-caption text-accent-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+              className="cursor-pointer text-caption text-accent-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-50"
               onClick={() => setReview(true)}
             >
               Confirm without holding…

@@ -54,6 +54,11 @@ function composerHost(): FakeRpc {
     });
 }
 
+/** Whether a React Aria button is disabled. */
+function isOff(button: HTMLElement): boolean {
+  return button.hasAttribute('disabled') || button.getAttribute('data-disabled') === 'true';
+}
+
 function renderComposer(rpc: FakeRpc, props: ComposerProps = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrap = (children: ReactNode) => (
@@ -162,15 +167,36 @@ describe('@no-llm composer', () => {
     ).toBe(true);
   });
 
-  it('says what is missing only after a submit attempt', async () => {
+  it('keeps Start off until there is something to do, without scolding first', async () => {
     const onSubmit = vi.fn(() => Promise.resolve());
     renderComposer(composerHost(), { onSubmit });
+    const start = screen.getByRole('button', { name: 'Start' });
+    expect(isOff(start)).toBe(true);
     expect(screen.queryByText('Enter a query.')).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await userEvent.click(start);
 
-    expect(await screen.findByText('Enter a query.')).toBeDefined();
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.queryByText('Enter a query.')).toBeNull();
+  });
+
+  it('turns Start on once the goal has text, and off again when it is cleared', async () => {
+    renderComposer(composerHost());
+    const goal = screen.getByRole('textbox', { name: /Query|Question/u });
+
+    await userEvent.type(goal, 'q');
+    expect(isOff(screen.getByRole('button', { name: 'Start' }))).toBe(false);
+
+    await userEvent.clear(goal);
+    expect(isOff(screen.getByRole('button', { name: 'Start' }))).toBe(true);
+  });
+
+  it('keeps Start off for a goal of only spaces', async () => {
+    renderComposer(composerHost());
+
+    await userEvent.type(screen.getByRole('textbox', { name: /Query|Question/u }), '   ');
+
+    expect(isOff(screen.getByRole('button', { name: 'Start' }))).toBe(true);
   });
 
   it('can be completed with the keyboard alone', async () => {

@@ -65,3 +65,30 @@ describe('CitationChip', () => {
     await expectNoAxeViolations(container);
   });
 });
+
+describe('@no-llm CitationChip pointer (fix app-ui-defects)', () => {
+  // jsdom computes no Tailwind CSS, so the utility that sets the cursor is the evidence.
+  it('points like a link when hovered, not with the default button cursor', () => {
+    render(<CitationChip kind="source" id="2" onPress={() => undefined} />);
+    const chip = screen.getByRole('button', { name: 'Source 2' });
+    expect(chip.classList.contains('cursor-pointer')).toBe(true);
+    expect(chip.classList.contains('cursor-default')).toBe(false);
+  });
+
+  it('points with or without a preview tooltip, and for an action chip', () => {
+    render(
+      <>
+        <CitationChip
+          kind="source"
+          id="4"
+          preview="example.com — Title"
+          onPress={() => undefined}
+        />
+        <CitationChip kind="action" id="A1" onPress={() => undefined} />
+      </>,
+    );
+    for (const name of ['Source 4', 'Action A1']) {
+      expect(screen.getByRole('button', { name }).classList.contains('cursor-pointer')).toBe(true);
+    }
+  });
+});

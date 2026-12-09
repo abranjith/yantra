@@ -476,10 +476,13 @@ export function OptionsDrawer({
       {advanced.length === 0 ? null : (
         <Disclosure>
           <DisclosureTrigger headingLevel={3}>
-            <span className="flex flex-col items-start gap-0.5 text-start">
+            <span className="flex min-w-0 flex-col items-start gap-0.5 text-start">
               <span>{OPTION_GROUP_TITLES.advanced}</span>
               {summary === '' ? null : (
-                <span data-part="advanced-summary" className="text-caption font-normal text-ink-2">
+                <span
+                  data-part="advanced-summary"
+                  className="text-caption font-normal wrap-break-word text-ink-2"
+                >
                   {summary}
                 </span>
               )}

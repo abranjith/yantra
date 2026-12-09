@@ -62,6 +62,10 @@ a shell.
   them.
 - **Start**, or **Ctrl+Enter** (**⌘+Enter** on a Mac) anywhere in the bar,
   starts the run. A second press while the first is being sent is ignored.
+- Start stays off until there is something to run: a goal (spaces alone do
+  not count), or in Run mode a workflow and every required parameter. It is
+  also off while a value is invalid or, in Do, while no model is set up.
+  Ctrl+Enter on an incomplete form says what is missing.
 - If a dangerous option is in use, Start first asks **Start with these
   options?** and lists them.
 

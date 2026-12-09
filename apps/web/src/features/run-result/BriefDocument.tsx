@@ -106,7 +106,7 @@ function SelectableSources({ sources }: { readonly sources: readonly BriefSource
             <button
               type="button"
               aria-pressed={pressed}
-              className="type-engine rounded-chip text-start text-accent-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
+              className="type-engine cursor-pointer rounded-chip text-start text-accent-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
               onClick={(event) => {
                 evidence.select({ kind: 'source', n: source.n }, event.currentTarget);
               }}

@@ -103,3 +103,12 @@ describe('GuardedSwitch', () => {
     await expectNoAxeViolations(document.body);
   });
 });
+
+describe('@no-llm GuardedSwitch review link pointer (fix app-ui-defects)', () => {
+  it('points like the link it looks like', () => {
+    control();
+    const link = screen.getByRole('button', { name: 'Confirm without holding…' });
+    expect(link.classList.contains('cursor-pointer')).toBe(true);
+    expect(link.classList.contains('disabled:cursor-default')).toBe(true);
+  });
+});
