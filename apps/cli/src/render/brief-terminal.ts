@@ -80,7 +80,7 @@ export function renderBriefTerminal(brief: Brief, options: BriefTerminalOptions 
     }
     const comparison = brief.facets?.comparison ?? null;
     if (comparison !== null && comparison.rows.length > 0) {
-      blocks.push(comparisonBlock(comparison, c, color, width));
+      blocks.push(comparisonBlock(comparison, c, width));
     }
   }
 
@@ -176,7 +176,6 @@ function findingText(text: string, citations: readonly number[], c: ChalkInstanc
 function comparisonBlock(
   comparison: NonNullable<NonNullable<Brief['facets']>['comparison']>,
   c: ChalkInstance,
-  color: boolean,
   width: number,
 ): string {
   const columns = [
@@ -184,12 +183,13 @@ function comparisonBlock(
     ...(comparison.row_citations === undefined ? [] : ['Src']),
   ];
   const table = new Table({
-    head: columns,
+    // Header color comes from the leveled chalk instance, never cli-table3's
+    // `style.head`: that path styles through `@colors/colors`, which detects
+    // the TTY itself and drops color off a terminal even in color mode.
+    head: columns.map((column) => c.cyan(column)),
     colWidths: distributeWidth(width, columns.length),
     wordWrap: true,
-    // Colors are applied via the label + surrounding blocks, not here, so the
-    // table stays free of `@colors/colors` TTY-detection nondeterminism.
-    style: { head: color ? ['cyan'] : [], border: [] },
+    style: { head: [], border: [] },
   });
   comparison.rows.forEach((row, i) =>
     table.push([

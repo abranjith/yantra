@@ -53,15 +53,16 @@ function launchFor(argv: readonly string[], path: readonly string[] = ['research
   };
 }
 
-async function commandLineOf(pid: number): Promise<string> {
+/**
+ * The worker's command line as the OS shows it. Windows PowerShell 5.1 can read
+ * another process's command line only through WMI, which stalls for tens of
+ * seconds on a cold machine (the GitHub Windows runner), so there the worker
+ * reports the argv its command line was built from instead.
+ */
+async function commandLineOf(pid: number, selfReport: string): Promise<string> {
   if (process.platform === 'win32') {
-    const { stdout } = await run('powershell', [
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
-    ]);
-    return stdout.trim();
+    await waitFor(() => existsSync(selfReport), 10_000);
+    return (JSON.parse(await readFile(selfReport, 'utf8')) as string[]).join(' ');
   }
   if (process.platform === 'linux') {
     return readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0').join(' ');
@@ -160,7 +161,15 @@ describe('@no-llm spawnDetachedWorker options', () => {
 describe.skipIf(!BUILT)('@no-llm spawnDetachedWorker with real processes', () => {
   it('keeps goal text and option values out of the worker command line', async () => {
     const sleeper = join(dir, 'sleeper.mjs');
-    await writeFile(sleeper, 'setTimeout(() => {}, 15000);\n');
+    const selfReport = join(dir, 'argv.json');
+    await writeFile(
+      sleeper,
+      [
+        `import { writeFileSync } from 'node:fs';`,
+        `writeFileSync(${JSON.stringify(selfReport)}, JSON.stringify([...process.execArgv, ...process.argv]));`,
+        `setTimeout(() => {}, 15000);`,
+      ].join('\n'),
+    );
     const goal = 'compare-espresso-grinders-under-200-canary';
     const spawned = await spawnDetachedWorker({
       launch: launchFor(['--no-llm', '--length', 'short', goal]),
@@ -170,7 +179,7 @@ describe.skipIf(!BUILT)('@no-llm spawnDetachedWorker with real processes', () =>
       trampolinePath: TRAMPOLINE,
     });
     pids.push(spawned.pid);
-    const commandLine = await commandLineOf(spawned.pid);
+    const commandLine = await commandLineOf(spawned.pid, selfReport);
     expect(commandLine).toContain('--launch');
     expect(commandLine).toContain(spawned.launchPath);
     expect(commandLine).not.toContain(goal);

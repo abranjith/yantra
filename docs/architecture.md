@@ -683,7 +683,11 @@ update between resolution and reservation would otherwise leave a claim on a tre
 an orphan. Liveness is judged by process creation identity rather than age: the OS reuses PIDs, a
 stale record could otherwise point at an unrelated live process, and "cannot tell" is kept
 distinct from "safe to reclaim" so an uncertain owner fails conservatively in the direction of
-not deleting.
+not deleting. The identity is the process start time: `/proc/<pid>/stat` on Linux, `ps -o lstart`
+on macOS, and on Windows `Get-Process` StartTime truncated to whole microseconds, which is
+byte-identical to the WMI `CreationDate` earlier versions recorded. WMI is queried only for a
+process whose StartTime the user may not read, because a cold WMI query can stall for many
+seconds and would turn every verdict into "unknown".
 
 `BrowserProcessSupervisor` owns a browser child from spawn to verified exit. A polite close is
 given a bounded grace period, then escalation terminates the process tree — `taskkill /T /F` on

@@ -1,5 +1,5 @@
 {
-  "stdout": "{\"schemaVersion\":\"0.2\",\"kind\":\"template_new\",\"name\":\"fixture\",\"path\":\"<home>\\\\data\\\\templates\\\\fixture.md\",\"tags\":[]}\n",
+  "stdout": "{\"schemaVersion\":\"0.2\",\"kind\":\"template_new\",\"name\":\"fixture\",\"path\":\"<home>/data/templates/fixture.md\",\"tags\":[]}\n",
   "stderr": "",
   "exitCode": 0,
   "tree": {

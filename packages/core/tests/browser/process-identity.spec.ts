@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -7,9 +8,12 @@ import {
   UNKNOWN_START_TOKEN,
   currentProcessIdentity,
   identifyProcess,
+  parseWindowsStartTimes,
   processExists,
   readStartToken,
+  readStartTokens,
   resetCurrentProcessIdentity,
+  windowsStartTimeArgs,
 } from '../../src/browser/process-identity.js';
 
 /** A real child that lives until it is killed, for liveness assertions. */
@@ -99,5 +103,69 @@ describe('@no-llm process identity', () => {
   it('falls back to an existence test on an unrecognized platform', async () => {
     await expect(readStartToken(process.pid, 'aix')).resolves.toBe(UNKNOWN_START_TOKEN);
     await expect(readStartToken(4_194_305, 'aix')).resolves.toBeNull();
+  });
+});
+
+describe('@no-llm Windows start tokens', () => {
+  it('truncates process-table ticks to the microseconds WMI reports', () => {
+    const parsed = parseWindowsStartTimes('4242 134413471542616961\r\n17 134413471542616960\r\n');
+
+    expect(parsed.get(4242)).toBe('134413471542616960');
+    expect(parsed.get(17)).toBe('134413471542616960');
+  });
+
+  it('keeps every digit of a FILETIME beyond double precision', () => {
+    // 2^53 + 19: a Number round-trip would change the last digits.
+    const parsed = parseWindowsStartTimes('9 9007199254741011');
+
+    expect(parsed.get(9)).toBe('9007199254741010');
+  });
+
+  it('ignores lines that are not a pid and a tick count', () => {
+    const parsed = parseWindowsStartTimes(
+      ['', 'Get-Process : Cannot find a process', '12 ', 'x 134413471542616961', '  8 100  '].join(
+        '\n',
+      ),
+    );
+
+    expect([...parsed]).toEqual([[8, '100']]);
+  });
+
+  it('queries the process table first and reaches WMI only as a fallback', () => {
+    const script = windowsStartTimeArgs([12, 34]).at(-1)!;
+
+    expect(script).toContain('@(12,34)');
+    // A gone PID fails Get-Process; that must not fail the whole query.
+    expect(script.trimEnd()).toMatch(/; exit 0$/u);
+    expect(script.indexOf('Get-Process')).toBeGreaterThanOrEqual(0);
+    expect(script.indexOf('Get-CimInstance')).toBeGreaterThan(script.indexOf('$null -eq $t'));
+  });
+
+  describe.skipIf(process.platform !== 'win32')('on a real Windows host', () => {
+    it('answers the same token for one pid and for a batch', async () => {
+      const single = await readStartToken(process.pid);
+      const batch = await readStartTokens([process.pid, 4_194_305]);
+
+      expect(single).toMatch(/^win32:\d+0$/u);
+      expect(batch.get(process.pid)).toBe(single);
+      expect(batch.get(4_194_305)).toBeNull();
+    });
+
+    // Identities recorded before the switch came from WMI; they must still
+    // match. Skipped on CI, whose WMI is the stall this change avoids.
+    it.skipIf(process.env.CI !== undefined)(
+      'matches the token WMI produced for the same process',
+      async () => {
+        const { stdout } = await promisify(execFile)('powershell', [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `(Get-CimInstance Win32_Process -Filter "ProcessId=${process.pid}").CreationDate.ToFileTimeUtc()`,
+        ]);
+
+        await expect(readStartToken(process.pid)).resolves.toBe(`win32:${stdout.trim()}`);
+      },
+      20_000,
+    );
   });
 });

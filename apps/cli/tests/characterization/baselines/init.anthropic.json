@@ -1,5 +1,5 @@
 {
-  "stdout": "{\"schemaVersion\":\"0.2\",\"kind\":\"init\",\"status\":\"written\",\"configPath\":\"<home>\\\\config.yaml\",\"provider\":\"anthropic\",\"searchKey\":\"skipped\"}\n",
+  "stdout": "{\"schemaVersion\":\"0.2\",\"kind\":\"init\",\"status\":\"written\",\"configPath\":\"<home>/config.yaml\",\"provider\":\"anthropic\",\"searchKey\":\"skipped\"}\n",
   "stderr": "",
   "exitCode": 0,
   "tree": {
