@@ -10,6 +10,7 @@ import { walkCommandTree } from '../registry/walk-tree.js';
 
 import {
   normalize,
+  normalizeSeparators,
   runTerminalScenario,
   runTerminalProcessScenario,
   snapshotTree,
@@ -73,6 +74,47 @@ describe('@no-llm pre-migration terminal characterization', () => {
     const missing = join(process.cwd(), 'missing.md');
     expect(normalize(missing, '/fixture-home')).toBe('<cwd>/missing.md');
     expect(normalize(JSON.stringify(missing), '/fixture-home')).toBe('"<cwd>/missing.md"');
+  });
+
+  it('normalizes every separator under the home path, plain and JSON-escaped', () => {
+    const home = join(tmpdir(), 'yantra-sep-home');
+    const nested = join(home, 'data', 'templates', 'fixture.md');
+    expect(normalize(nested, home)).toBe('<home>/data/templates/fixture.md');
+    expect(normalize(JSON.stringify({ path: nested }), home)).toBe(
+      '{"path":"<home>/data/templates/fixture.md"}',
+    );
+  });
+
+  describe('normalizeSeparators', () => {
+    it.each([
+      ['plain Windows path', '<home>\\data\\runs', '<home>/data/runs'],
+      ['JSON-escaped Windows path', '"<home>\\\\data\\\\index.db"', '"<home>/data/index.db"'],
+      ['checkout path', '<cwd>\\src\\a.ts', '<cwd>/src/a.ts'],
+      ['bare root', '{"path":"<home>"}', '{"path":"<home>"}'],
+      [
+        'path ending at a quote',
+        '"<home>\\\\config.yaml","x":"a\\\\b"',
+        '"<home>/config.yaml","x":"a\\\\b"',
+      ],
+      [
+        'path ending at whitespace',
+        'at <home>\\a.md and C:\\other',
+        'at <home>/a.md and C:\\other',
+      ],
+    ])('spells a %s with forward slashes on win32', (_name, input, expected) => {
+      expect(normalizeSeparators(input, 'win32')).toBe(expected);
+    });
+
+    it.each(['linux', 'darwin'] as const)('leaves backslash escapes alone on %s', (platform) => {
+      const value = '{"message":"wrote <home>/config.yaml\\nnext"}';
+      expect(normalizeSeparators(value, platform)).toBe(value);
+    });
+
+    it('makes a Windows-recorded baseline equal POSIX output', () => {
+      const windows = '{"rows":[{"path":"<home>\\\\data\\\\runs"}]}';
+      const posix = '{"rows":[{"path":"<home>/data/runs"}]}';
+      expect(normalizeSeparators(windows, 'win32')).toBe(normalizeSeparators(posix, 'linux'));
+    });
   });
 
   it.concurrent.each(actionScenarios)(

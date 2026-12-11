@@ -14,16 +14,43 @@ export interface ScenarioResult {
   readonly tree: Readonly<Record<string, string>>;
 }
 
+/**
+ * A path under a `<cwd>`/`<home>` placeholder: its separators, plain (`\`) or
+ * JSON-escaped (`\\`), up to the first quote, whitespace or separator-free end.
+ */
+const WINDOWS_ROOTED_PATH = /<(cwd|home)>((?:(?:\\\\|\\|\/)[^\\/"'\s]+)+)/gu;
+
+/**
+ * Spells every separator of a placeholder-rooted path as `/`, so a baseline
+ * recorded on Windows matches POSIX output byte for byte. Only Windows writes
+ * backslash separators; on POSIX a backslash after a path is an escape (`\n`)
+ * and must be left alone.
+ */
+export function normalizeSeparators(
+  value: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  if (platform !== 'win32') return value;
+  return value.replace(
+    WINDOWS_ROOTED_PATH,
+    (_match, root: string, rest: string) => `<${root}>${rest.replace(/\\\\|\\/gu, '/')}`,
+  );
+}
+
 /** Remove invocation identities while preserving the actual output and file structure. */
-export function normalize(value: string, home: string): string {
-  return value
+export function normalize(
+  value: string,
+  home: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  const rooted = value
     .replaceAll(JSON.stringify(process.cwd()).slice(1, -1), '<cwd>')
     .replaceAll(process.cwd(), '<cwd>')
     .replaceAll(process.cwd().replaceAll('\\', '/'), '<cwd>')
-    .replace(/<cwd>(?:\\\\|\\|\/)/gu, '<cwd>/')
     .replaceAll(JSON.stringify(home).slice(1, -1), '<home>')
     .replaceAll(home, '<home>')
-    .replaceAll(home.replaceAll('\\', '/'), '<home>')
+    .replaceAll(home.replaceAll('\\', '/'), '<home>');
+  return normalizeSeparators(rooted, platform)
     .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, '<time>')
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<id>')
     .replace(/\(node:\d+\)/g, '(node:<pid>)')

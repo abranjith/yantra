@@ -136,6 +136,27 @@ describe('@no-llm renderBriefTerminal', () => {
     expect(out.includes(ESC)).toBe(true);
   });
 
+  // cli-table3's own `style.head` colors through `@colors/colors`, which checks
+  // the TTY itself: off a terminal (CI, a pipe) color mode lost the header
+  // color. The renderer's leveled chalk must color each label instead.
+  it.each(['standard', 'full'] as const)(
+    'colors every comparison header with the renderer’s own cyan at detail=%s',
+    (detail) => {
+      const out = renderBriefTerminal(canonicalBrief, { detail, noColor: false, width: 80 });
+      for (const label of ['Retailer', 'Price', 'In stock']) {
+        expect(out).toContain(`${ESC}[36m${label}${ESC}[39m`);
+      }
+      const header = out.split('\n').find((line) => line.includes('Retailer'))!;
+      expect(stripAnsi(header)).toMatch(/^│ Retailer +│ Price +│ In stock +│$/u);
+    },
+  );
+
+  it('leaves comparison headers uncolored under noColor', () => {
+    const out = renderBriefTerminal(canonicalBrief, { detail: 'full', noColor: true, width: 80 });
+    const header = out.split('\n').find((line) => line.includes('Retailer'))!;
+    expect(header.includes(ESC)).toBe(false);
+  });
+
   it('honors the overview detail contract (no findings, notices, or sections)', () => {
     const out = stripAnsi(
       renderBriefTerminal(canonicalBrief, { detail: 'overview', noColor: true }),

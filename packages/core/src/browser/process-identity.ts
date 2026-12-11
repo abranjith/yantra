@@ -81,22 +81,55 @@ async function readDarwinStartToken(pid: number): Promise<string | null> {
 
 async function readWindowsStartToken(pid: number): Promise<string | null> {
   try {
-    const { stdout } = await run(
-      'powershell',
-      [
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        `$p = Get-CimInstance Win32_Process -Filter "ProcessId=${pid}" -ErrorAction SilentlyContinue; if ($p) { $p.CreationDate.ToFileTimeUtc() }`,
-      ],
-      { timeout: QUERY_TIMEOUT_MS, windowsHide: true },
-    );
-    const value = stdout.trim();
-    if (value.length === 0) return processExists(pid) ? UNKNOWN_START_TOKEN : null;
+    const { stdout } = await run('powershell', windowsStartTimeArgs([pid]), {
+      timeout: QUERY_TIMEOUT_MS,
+      windowsHide: true,
+    });
+    const value = parseWindowsStartTimes(stdout).get(pid);
+    if (value === undefined) return processExists(pid) ? UNKNOWN_START_TOKEN : null;
     return `win32:${value}`;
   } catch {
     return processExists(pid) ? UNKNOWN_START_TOKEN : null;
   }
+}
+
+/**
+ * PowerShell arguments printing one `<pid> <FILETIME>` line per running PID.
+ *
+ * `Get-Process` reads the creation time from the process table; it does not
+ * go through WMI, whose `Get-CimInstance Win32_Process` query can stall past
+ * any sane timeout on a cold machine (every query on the GitHub Windows runner
+ * timed out at 5 s, turning every verdict into `unknown`). WMI stays only as
+ * the fallback for a process whose StartTime this user may not read. The
+ * script exits 0 itself: a PID that is gone leaves `Get-Process` failed, which
+ * would otherwise fail the whole query and turn every answer into `unknown`.
+ */
+export function windowsStartTimeArgs(pids: readonly number[]): string[] {
+  const list = pids.map((pid) => String(Math.trunc(pid))).join(',');
+  return [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    `foreach ($id in @(${list})) { $p = Get-Process -Id $id -ErrorAction SilentlyContinue; if (-not $p) { continue }; $t = $null; try { $t = $p.StartTime.ToFileTimeUtc() } catch {}; if ($null -eq $t) { $c = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue; if ($c) { $t = $c.CreationDate.ToFileTimeUtc() } }; if ($null -ne $t) { "$id $t" } }; exit 0`,
+  ];
+}
+
+/**
+ * Parses `<pid> <FILETIME>` lines into start tokens at microsecond precision.
+ *
+ * WMI's CreationDate carries microseconds, while the process table carries
+ * 100 ns ticks; truncating to whole microseconds keeps a token identical
+ * whichever source produced it, so identities recorded through CIM still match.
+ */
+export function parseWindowsStartTimes(stdout: string): Map<number, string> {
+  const result = new Map<number, string>();
+  for (const line of stdout.split(/\r?\n/u)) {
+    const match = /^\s*(\d+)\s+(\d+)\s*$/u.exec(line);
+    if (match === null) continue;
+    const ticks = BigInt(match[2]!);
+    result.set(Number(match[1]), String(ticks - (ticks % 10n)));
+  }
+  return result;
 }
 
 /** Signal-0 existence test. EPERM means the process exists under another user. */
@@ -215,40 +248,44 @@ export async function readStartTokens(
     );
     return result;
   }
+  if (platform === 'win32') {
+    try {
+      const { stdout } = await run('powershell', windowsStartTimeArgs(valid), {
+        timeout: QUERY_TIMEOUT_MS * 2,
+        windowsHide: true,
+      });
+      for (const [pid, value] of parseWindowsStartTimes(stdout)) {
+        if (valid.includes(pid)) result.set(pid, `win32:${value}`);
+      }
+    } catch {
+      // A failed batch answers unknown (below), never dead.
+    }
+    for (const pid of valid) {
+      if (!result.has(pid)) result.set(pid, processExists(pid) ? UNKNOWN_START_TOKEN : null);
+    }
+    return result;
+  }
   let lines: string[];
   try {
-    const { stdout } =
-      platform === 'win32'
-        ? await run(
-            'powershell',
-            [
-              '-NoProfile',
-              '-NonInteractive',
-              '-Command',
-              `Get-CimInstance Win32_Process -Filter "${valid.map((pid) => `ProcessId=${pid}`).join(' OR ')}" -ErrorAction SilentlyContinue | ForEach-Object { "$($_.ProcessId) $($_.CreationDate.ToFileTimeUtc())" }`,
-            ],
-            { timeout: QUERY_TIMEOUT_MS * 2, windowsHide: true },
-          )
-        : await run('ps', ['-o', 'pid=,lstart=', '-p', valid.join(',')], {
-            timeout: QUERY_TIMEOUT_MS * 2,
-            windowsHide: true,
-          });
+    const { stdout } = await run('ps', ['-o', 'pid=,lstart=', '-p', valid.join(',')], {
+      timeout: QUERY_TIMEOUT_MS * 2,
+      windowsHide: true,
+    });
     lines = stdout.split(/\r?\n/u);
   } catch (error) {
     // `ps` exits 1 when none of the PIDs exist; its stdout still holds any rows.
     const stdout = (error as { stdout?: unknown }).stdout;
-    if (platform === 'darwin' && typeof stdout === 'string') lines = stdout.split(/\r?\n/u);
+    if (typeof stdout === 'string') lines = stdout.split(/\r?\n/u);
     else {
       for (const pid of valid) result.set(pid, processExists(pid) ? UNKNOWN_START_TOKEN : null);
       return result;
     }
   }
-  const prefix = platform === 'win32' ? 'win32' : 'darwin';
   for (const line of lines) {
     const match = /^\s*(\d+)\s+(.+?)\s*$/u.exec(line);
     if (match === null) continue;
     const pid = Number(match[1]);
-    if (valid.includes(pid)) result.set(pid, `${prefix}:${match[2]}`);
+    if (valid.includes(pid)) result.set(pid, `darwin:${match[2]}`);
   }
   for (const pid of valid) {
     if (!result.has(pid)) result.set(pid, processExists(pid) ? UNKNOWN_START_TOKEN : null);
