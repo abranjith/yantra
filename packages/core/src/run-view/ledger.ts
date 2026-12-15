@@ -22,7 +22,7 @@
  */
 
 import { readFile as fsReadFile, readdir as fsReaddir, stat as fsStat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import {
   LedgerCursor,
@@ -35,7 +35,11 @@ import {
   type ListRunItem,
 } from '@yantra/protocol';
 
-import type { HistoryEntry, HistoryStore } from '../index-db/history-store.js';
+import {
+  deriveHistoryEntry,
+  type HistoryEntry,
+  type HistoryStore,
+} from '../index-db/history-store.js';
 import { readExecutionState } from '../run-ownership/sweep.js';
 
 import { LedgerCursorError } from './errors.js';
@@ -201,8 +205,17 @@ function modeOf(manifest: Readonly<Record<string, unknown>>, workflowName: strin
     : 'run';
 }
 
-/** The `list` item for one listable workflow-shaped manifest, or null. */
+/**
+ * The `list` item for one listable manifest, or null. An ask/research/do
+ * pipeline manifest (snake_case, written once the run ended) is normalized
+ * exactly as the index records it, so the file fallback shows every run the
+ * index would.
+ */
 function fileRow(dir: string, manifest: Readonly<Record<string, unknown>>): Row | null {
+  if (typeof manifest.type === 'string' && manifest.workflowName === undefined) {
+    const entry = deriveHistoryEntry(basename(dir), manifest, null);
+    return entry === null ? null : indexRow(dirname(dir), entry);
+  }
   const runId = asString(manifest.runId);
   const workflowName = asString(manifest.workflowName);
   const startedAt = asString(manifest.startedAt);

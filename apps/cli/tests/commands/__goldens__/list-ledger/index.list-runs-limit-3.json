@@ -22,10 +22,10 @@
     },
     {
       "kind": "run",
-      "runId": "tie-b",
-      "workflowName": "fixture",
-      "status": "completed",
-      "startedAt": "2026-11-01T00:01:00.000Z",
+      "runId": "20261101T000120Z-pipeline-0000abcd",
+      "workflowName": "pipeline only",
+      "status": "succeeded",
+      "startedAt": "2026-11-01T00:01:20.000Z",
       "durationMs": null
     }
   ]

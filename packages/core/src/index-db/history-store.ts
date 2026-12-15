@@ -604,7 +604,7 @@ export function deriveHistoryEntry(
   raw: Record<string, unknown>,
   briefMeta: BriefMeta | null,
 ): HistoryEntry | null {
-  // --- Ask/research/do pipeline manifest: has `type` + `query`.
+  // --- Ask/research/do pipeline manifest: has `type` + `query` (ask) or `topic` (research).
   const type = raw.type;
   if (typeof type === 'string' && ASK_TASK_TYPES.has(type as TaskType)) {
     const startedAt = asString(raw.started_at);
@@ -615,7 +615,7 @@ export function deriveHistoryEntry(
     return {
       runId: dirName,
       taskType: type as TaskType,
-      intentText: asString(raw.query) ?? '',
+      intentText: asString(raw.query) ?? asString(raw.topic) ?? '',
       briefId: briefMeta?.briefId ?? null,
       status: mapAskStatus(asString(raw.status)),
       startedAt,
@@ -623,7 +623,7 @@ export function deriveHistoryEntry(
       durationMs: durationBetween(startedAt, finishedAt),
       costUsd: briefMeta?.costUsd ?? null,
       provider: asString(raw.search_provider),
-      taskOutcome: null,
+      taskOutcome: taskOutcomeOf(raw.taskOutcome),
     };
   }
 

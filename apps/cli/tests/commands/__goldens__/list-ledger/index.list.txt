@@ -1,5 +1,6 @@
 20261101T000130Z-ask-0000abcd                     succeeded fulfilled    1000ms  workflow=question 90
 20261101T000125Z-research-0000abcd                succeeded partial    1000ms  workflow=deep question
+20261101T000120Z-pipeline-0000abcd                succeeded          —  workflow=pipeline only
 tie-b                                             completed          —  workflow=fixture
 tie-a                                             completed     2000ms  workflow=fixture
 20261101T000050Z-research-0000abcd                completed partial    2000ms  workflow=research

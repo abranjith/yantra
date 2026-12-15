@@ -377,6 +377,52 @@ describe('@no-llm deriveHistoryEntry', () => {
   it('returns null for an unrecognized manifest shape', () => {
     expect(deriveHistoryEntry('r', { foo: 'bar' }, null)).toBeNull();
   });
+
+  it('takes a research manifest goal from its topic', () => {
+    const e = deriveHistoryEntry(
+      'r',
+      {
+        type: 'research',
+        topic: "today's top tech news",
+        search_provider: 'duckduckgo',
+        started_at: '2026-12-12T17:55:47.902Z',
+        finished_at: '2026-12-12T17:56:11.383Z',
+        status: 'failed',
+      },
+      null,
+    );
+    expect(e).toMatchObject({
+      runId: 'r',
+      taskType: 'research',
+      intentText: "today's top tech news",
+      status: 'failed',
+      durationMs: 23_481,
+      provider: 'duckduckgo',
+    });
+  });
+
+  it('prefers the ask query, and falls back to an empty goal when neither is a string', () => {
+    const started = '2026-07-01T00:00:00.000Z';
+    expect(
+      deriveHistoryEntry('r', { type: 'ask', query: 'q', topic: 't', started_at: started }, null)
+        ?.intentText,
+    ).toBe('q');
+    expect(
+      deriveHistoryEntry('r', { type: 'research', topic: 42, started_at: started }, null)
+        ?.intentText,
+    ).toBe('');
+  });
+
+  it('reads the outcome word a pipeline manifest carries, and null for an unknown one', () => {
+    const base = { type: 'research', topic: 't', started_at: '2026-07-01T00:00:00.000Z' };
+    expect(deriveHistoryEntry('r', { ...base, taskOutcome: 'partial' }, null)?.taskOutcome).toBe(
+      'partial',
+    );
+    expect(deriveHistoryEntry('r', { ...base, taskOutcome: 'published' }, null)?.taskOutcome).toBe(
+      null,
+    );
+    expect(deriveHistoryEntry('r', base, null)?.taskOutcome).toBeNull();
+  });
 });
 
 describe('@no-llm history task outcome (FEAT-054)', () => {

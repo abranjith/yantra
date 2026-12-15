@@ -4,6 +4,14 @@
   "items": [
     {
       "kind": "run",
+      "runId": "20261101T000120Z-pipeline-0000abcd",
+      "workflowName": "pipeline only",
+      "status": "succeeded",
+      "startedAt": "2026-11-01T00:01:20.000Z",
+      "durationMs": null
+    },
+    {
+      "kind": "run",
       "runId": "tie-b",
       "workflowName": "fixture",
       "status": "completed",

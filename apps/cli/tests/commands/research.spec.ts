@@ -49,6 +49,7 @@ function harness(overrides: Partial<ResearchRuntime> = {}) {
   const stderr = captureStream();
   let invocation: ResearchInvocation | undefined;
   let agentRequest: AgenticTaskRequest | undefined;
+  const recorded: string[] = [];
 
   const program = new Command();
   program.exitOverride();
@@ -56,6 +57,11 @@ function harness(overrides: Partial<ResearchRuntime> = {}) {
     env: {},
     stdout: stdout.stream,
     stderr: stderr.stream,
+    // Never the real history index under the user's home.
+    recordHistory: (runId) => {
+      recorded.push(runId);
+      return Promise.resolve();
+    },
     createLoop: (inv) => {
       invocation = inv;
       return Promise.resolve({ run: () => Promise.resolve(okResult) } as unknown as ResearchLoop);
@@ -80,6 +86,7 @@ function harness(overrides: Partial<ResearchRuntime> = {}) {
     options: (): ResearchOptions | undefined => invocation?.options,
     invocation: () => invocation,
     agentRequest: () => agentRequest,
+    recorded: (): readonly string[] => recorded,
   };
 }
 
@@ -206,15 +213,47 @@ describe('@no-llm cli/research command', () => {
     expect(h.agentRequest()?.profile?.command).toBe('research');
   });
 
+  it('records a finished deterministic research run in the history index (Ledger rows)', async () => {
+    const h = harness();
+    await h.program.parseAsync(['research', 'topic', '--no-llm'], { from: 'user' });
+    expect(h.recorded()).toEqual([canonicalBrief.metadata.run_id]);
+  });
+
+  it('records the deterministic run with --json too', async () => {
+    const h = harness();
+    await h.program.parseAsync(['research', 'topic', '--no-llm', '--json'], { from: 'user' });
+    expect(h.recorded()).toEqual([canonicalBrief.metadata.run_id]);
+  });
+
+  it('records nothing when the Brief carries no run id', async () => {
+    const h = harness({
+      createLoop: () =>
+        Promise.resolve({
+          run: () =>
+            Promise.resolve({
+              ...okResult,
+              brief: { ...canonicalBrief, metadata: { ...canonicalBrief.metadata, run_id: null } },
+            }),
+        } as unknown as ResearchLoop),
+    });
+    await h.program.parseAsync(['research', 'topic', '--no-llm'], { from: 'user' });
+    expect(h.recorded()).toEqual([]);
+  });
+
   it('exits with code 2 when the loop fails', async () => {
     const stdout = captureStream();
     const stderr = captureStream();
+    const recorded: string[] = [];
     const program = new Command();
     program.exitOverride();
     registerResearchCommand(program, {
       env: {},
       stdout: stdout.stream,
       stderr: stderr.stream,
+      recordHistory: (runId) => {
+        recorded.push(runId);
+        return Promise.resolve();
+      },
       createLoop: () =>
         Promise.resolve({
           run: () => Promise.reject(new Error('boom')),
@@ -227,6 +266,7 @@ describe('@no-llm cli/research command', () => {
       exitCode: 2,
     });
     expect(stderr.value()).toContain('research failed: boom');
+    expect(recorded).toEqual([]);
   });
 
   it('keeps marker syntax failures as validation errors', async () => {

@@ -200,6 +200,122 @@ describe('sources', () => {
     expect(page.next).toBeNull();
   });
 
+  it('lists a deterministic research or ask run the index does not have', async () => {
+    // The snake_case manifest the ask pipeline and research loop write when the run ends.
+    await buildRunDir(runsDir, {
+      runId: '3433a9a7-acad-4709-8042-fadf1a3b0295',
+      manifest: {
+        task_id: '01M9NPB41YKJ1TR2JP16ZM8DYF',
+        type: 'research',
+        topic: "today's top tech news",
+        search_provider: 'duckduckgo',
+        started_at: fixtureInstant(5),
+        finished_at: fixtureInstant(6),
+        status: 'failed',
+        scope_summary: 'public',
+        outputs: [],
+        taskOutcome: 'partial',
+      },
+      files: { 'brief.json': '{}' },
+    });
+    await buildRunDir(runsDir, {
+      runId: 'face0a5f-6280-44d3-aaee-0cc3d8ff0352',
+      manifest: {
+        type: 'ask',
+        query: 'top tech news',
+        started_at: fixtureInstant(4),
+        finished_at: fixtureInstant(4),
+        status: 'ok',
+      },
+    });
+    await fileRun(1);
+
+    for (const historyStore of [store, null]) {
+      const page = await queryRunLedger(query(), deps({ historyStore }));
+
+      expect(page.items.map((item) => item.runId)).toEqual([
+        '3433a9a7-acad-4709-8042-fadf1a3b0295',
+        'face0a5f-6280-44d3-aaee-0cc3d8ff0352',
+        fixtureRunId(1),
+      ]);
+      expect(page.items[0]).toMatchObject({
+        workflowName: "today's top tech news",
+        status: 'failed',
+        startedAt: fixtureInstant(5),
+        durationMs: 1000,
+        taskType: 'research',
+        taskOutcome: 'partial',
+        hasDocument: true,
+      });
+      expect(page.items[1]).toMatchObject({
+        workflowName: 'top tech news',
+        status: 'succeeded',
+        taskType: 'ask',
+        hasDocument: false,
+      });
+    }
+  });
+
+  it('shows a pipeline run the same from files as from the index', async () => {
+    const runId = 'b8e5da0e-853d-4999-8716-48ff47e2ba1c';
+    await buildRunDir(runsDir, {
+      runId,
+      manifest: {
+        type: 'research',
+        topic: 'quantum batteries',
+        search_provider: 'duckduckgo',
+        started_at: fixtureInstant(3),
+        finished_at: fixtureInstant(5),
+        status: 'ok',
+        taskOutcome: 'fulfilled',
+      },
+    });
+    const fromFiles = await queryRunLedger(query(), deps());
+    expect((await store.recordFromRunDir(runId)).isOk).toBe(true);
+    const fromIndex = await queryRunLedger(query(), deps());
+
+    const { costUsd: _fileCost, ...fileItem } = fromFiles.items[0]!;
+    const { costUsd: _indexCost, ...indexItem } = fromIndex.items[0]!;
+    expect(fromIndex.items).toHaveLength(1);
+    expect(fileItem).toEqual(indexItem);
+  });
+
+  it('filters pipeline file rows by mode, outcome and text', async () => {
+    await buildRunDir(runsDir, {
+      runId: 'research-run',
+      manifest: {
+        type: 'research',
+        topic: 'Solar Flares',
+        started_at: fixtureInstant(2),
+        finished_at: fixtureInstant(3),
+        status: 'partial',
+        taskOutcome: 'partial',
+      },
+    });
+    await fileRun(1);
+    const ids = async (q: Partial<LedgerQuery>): Promise<string[]> =>
+      (await queryRunLedger(query(q), deps({ historyStore: null }))).items.map(
+        (item) => item.runId,
+      );
+
+    expect(await ids({ mode: ['research'] })).toEqual(['research-run']);
+    expect(await ids({ outcome: ['partial'] })).toEqual(['research-run']);
+    expect(await ids({ text: 'solar' })).toEqual(['research-run']);
+    expect(await ids({ mode: ['ask'] })).toEqual([]);
+  });
+
+  it('skips a pipeline manifest without a start time', async () => {
+    await buildRunDir(runsDir, {
+      runId: 'no-start',
+      manifest: { type: 'research', topic: 'x', status: 'ok' },
+    });
+    await fileRun(1);
+
+    const page = await queryRunLedger(query(), deps({ historyStore: null }));
+
+    expect(page.items.map((item) => item.runId)).toEqual([fixtureRunId(1)]);
+  });
+
   it('lists directories that do not use the run-id grammar (they are always read)', async () => {
     await buildRunDir(runsDir, {
       runId: 'legacy-run',
