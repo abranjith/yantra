@@ -350,6 +350,14 @@ export function makeResearchHandler(
 
           renderBrief(context, result, { format, detail, options });
 
+          // Record the completed task into the history index, as `ask` does
+          // (best-effort: a missing/failed index never fails the research).
+          // The Ledger and `yantra list` read their rows from it.
+          const runId = result.brief.metadata.run_id;
+          if (typeof runId === 'string' && runId.length > 0) {
+            await resolvedRuntime.recordHistory(runId);
+          }
+
           if (options.open === true && result.artifacts !== null) {
             context.openExternal(result.artifacts.htmlPath);
           }

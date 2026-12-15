@@ -126,19 +126,25 @@ Intent text remains local history and is not an input to personalization.
 Index schema version 4 adds a nullable `task_outcome` column: the run's
 outcome word (`fulfilled`, `partial`, `handoff`, `failed`, or `aborted`; see
 [Judging a `do` result](agentic-tasks.md#judging-a-do-result)). It is filled
-from the `taskOutcome` an agentic run's `manifest.json` records, both when the
-run is recorded and when history is rebuilt from the run tree. An index created
-before version 4 is migrated in place with no backfill, so older rows, runs
-written before the field existed, and saved-workflow replays keep a null
+from the `taskOutcome` a run's `manifest.json` records, in either manifest
+shape, both when the run is recorded and when history is rebuilt from the run
+tree. An index
+created before version 4 is migrated in place with no backfill, so older rows,
+runs written before the field existed, and saved-workflow replays keep a null
 outcome.
 
-`yantra list runs` merges two deliberately different sources. Its filesystem
-component lists workflow-run manifests only; it skips legacy task artifacts,
-whose manifests use a different schema. The indexed history is the compatibility
-path for those legacy task artifacts. The merged rows are de-duplicated by run
-ID, sorted newest first, and then filtered. If the index cannot be read, the
-command continues with workflow-run manifests from files only. `yantra show`
-inspects the canonical run directory rather than the history row.
+Every finished `ask`, `research`, `do`, and `run` command records its run in the
+index, in deterministic and agentic mode alike. A `research` row's intent text
+is its topic.
+
+`yantra list runs` and the app's Ledger merge two sources: the indexed history
+and the run directories on disk. The filesystem component reads both manifest
+shapes: workflow-run manifests, and the `ask`/`research`/`do` pipeline
+manifests, which it normalizes exactly as the index records them. A run the
+index does not know therefore still appears. The merged rows are de-duplicated
+by run ID (the index row wins), sorted newest first, and then filtered. If the
+index cannot be read, the command continues with the run directories alone.
+`yantra show` inspects the canonical run directory rather than the history row.
 
 `yantra usage` reads the history index only. It groups task count and known cost
 by stored calendar day and provider, then prints totals. Missing or unmetered
