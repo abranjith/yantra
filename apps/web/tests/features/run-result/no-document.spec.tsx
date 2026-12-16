@@ -10,7 +10,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { ReportResult, RunHealth } from '@yantra/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { INTERRUPTED_TEXT } from '../../../src/features/run-result/NoDocumentResult.js';
 import { expectNoAxeViolations } from '../../support/axe.js';
 import { RUN_ID, runView } from '../../support/briefs.js';
 import { FakeRpc, renderAt } from '../../support/fake-rpc.js';
@@ -128,7 +127,8 @@ describe('runs without a document', () => {
       },
     });
 
-    expect(within(region('outcome')).getByText('completed fulfilled')).toBeTruthy();
+    expect(within(region('outcome')).getByText('Done')).toBeTruthy();
+    expect(region('outcome').querySelector('[data-part="outcome-reason"]')).toBeNull();
     const outputs = within(region('outputs')).getByRole('group', { name: 'Workflow outputs' });
     expect(within(outputs).getByText('"1,024.00"')).toBeTruthy();
     await waitFor(() => {
@@ -159,21 +159,22 @@ describe('runs without a document', () => {
     expectComplete();
   });
 
-  it('an interrupted legacy run reads as interrupted with its evidence-based outcome', async () => {
+  it('an interrupted run shows one outcome word and says why', async () => {
     await open({
       status: 'failed',
       task_outcome: 'failed',
+      outcome_reason: 'Interrupted: Yantra stopped before the run finished.',
       termination_reason: 'owner_lost',
       execution_state: 'interrupted',
       terminal: { source: 'manifest', termination_reason: 'owner_lost' },
     });
 
     const outcome = region('outcome');
-    expect(within(outcome).getByText('interrupted')).toBeTruthy();
-    expect(outcome.querySelector('[data-part="interrupted"]')?.textContent).toBe(
-      `${INTERRUPTED_TEXT} The outcome follows the evidence it left: failed.`,
+    expect(within(outcome).getByText('Failed')).toBeTruthy();
+    expect(outcome.querySelector('[data-part="execution-state"]')).toBeNull();
+    expect(outcome.querySelector('[data-part="outcome-reason"]')?.textContent).toBe(
+      'Interrupted: Yantra stopped before the run finished.',
     );
-    expect(within(outcome).getByText('owner_lost')).toBeTruthy();
     await waitFor(() => {
       expect(within(region('report')).getByText('All steps ran.')).toBeTruthy();
     });

@@ -87,6 +87,13 @@
                   "hasDocument": {
                     "type": "boolean",
                     "description": "Additive (FEAT-066): the run saved a Brief or a templated document."
+                  },
+                  "outcomeReason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Why the run ended as it did, in one sentence; null for a run that is simply done."
                   }
                 },
                 "required": [

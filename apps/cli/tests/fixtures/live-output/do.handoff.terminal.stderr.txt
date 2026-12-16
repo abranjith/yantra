@@ -6,5 +6,5 @@ progress: email filled; quantity pending
 recovery: no task progress; [2J try the next supported step
 understood (revised): fill the order form
 
-Handoff: The site requires sign-in.
+Needs you: The site requires sign-in.
 Safest next action: Sign in manually, then start a fresh run.

@@ -26,7 +26,7 @@ export const list = leaf({
     option('--workflow <name>', 'filter runs by workflow name', {
       input: { kind: 'workflow-ref' },
     }),
-    option('--status <s>', 'filter runs by status (running|completed|failed|aborted|paused)'),
+    option('--status <s>', 'filter runs by status (done|partial|needs-you|failed|stopped)'),
     jsonOption('emit JSON instead of a terminal table'),
     debugOption('verbose logging on stderr'),
   ],

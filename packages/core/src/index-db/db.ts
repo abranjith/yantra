@@ -23,7 +23,7 @@ import type { Logger } from '../browser/types.js';
 import { loadConfig } from '../config/load.js';
 import { pruneRetention } from '../retention/prune.js';
 
-import { runMigrations } from './migrations.js';
+import { HISTORY_OUTCOMES_VERSION, currentSchemaVersion, runMigrations } from './migrations.js';
 import { DatabaseSync } from './sqlite.js';
 
 /** Sentinel path that opens a transient in-memory database (tests). */
@@ -133,7 +133,15 @@ export async function openIndexDb(options: OpenIndexDbOptions = {}): Promise<Ope
   }
 
   if (db !== null && healthy) {
+    const before = currentSchemaVersion(db);
     runMigrations(db);
+    // Rows written before every run had an outcome and its reason are
+    // re-derived once from the run tree, so the Ledger speaks one vocabulary.
+    if (before > 0 && before < HISTORY_OUTCOMES_VERSION && options.rebuild) {
+      await options.rebuild(db);
+      setMeta(db, 'last_rebuilt_at', new Date().toISOString());
+      logger?.info({ path, from: before }, 'index.db history rebuilt after upgrade');
+    }
     await hardenPerms(path, logger);
     return { db, path, wasCorrupt: false };
   }

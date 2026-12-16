@@ -44,7 +44,7 @@ export const TOAST_TIMEOUT_MS = 6000;
 /** Each tone: its registry icon, graphic color and the word that names it. */
 export const TOAST_TONES = {
   info: { icon: 'status.info', iconClass: 'text-accent', label: 'Info' },
-  fulfilled: { icon: 'outcome.fulfilled', iconClass: 'text-signal-fulfilled', label: 'Fulfilled' },
+  fulfilled: { icon: 'outcome.fulfilled', iconClass: 'text-signal-fulfilled', label: 'Done' },
   partial: { icon: 'outcome.partial', iconClass: 'text-signal-partial', label: 'Partial' },
   failed: { icon: 'outcome.failed', iconClass: 'text-signal-failed', label: 'Failed' },
   'needs-you': { icon: 'status.needsYou', iconClass: 'text-signal-needs-you', label: 'Needs you' },

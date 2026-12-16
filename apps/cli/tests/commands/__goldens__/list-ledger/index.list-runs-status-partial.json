@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "0.2",
+  "kind": "list",
+  "items": [
+    {
+      "kind": "run",
+      "runId": "20261101T000125Z-research-0000abcd",
+      "workflowName": "deep question",
+      "status": "succeeded",
+      "startedAt": "2026-11-01T00:01:25.000Z",
+      "durationMs": 1000,
+      "taskOutcome": "partial"
+    }
+  ]
+}

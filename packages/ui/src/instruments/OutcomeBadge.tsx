@@ -6,19 +6,35 @@ import type { IconName } from '../icons/registry.js';
 import { cn, tv } from '../lib/cn.js';
 
 /**
- * OutcomeBadge (FEAT-066): how a run ended, in the CLI's exact words.
+ * OutcomeBadge (FEAT-066): how a run ended, in the one vocabulary the CLI and
+ * the app share.
  *
- * - The text is the protocol word verbatim: `${status} ${taskOutcome}` when
- *   the run recorded an outcome, else the status word, exactly the segment
- *   `yantra list` prints.
- * - `interrupted` (FEAT-064) is a separate execution-state chip.
+ * - A finished run shows its outcome as one of five words
+ *   ({@link OUTCOME_LABELS}: Done, Partial, Needs you, Failed, Stopped),
+ *   the same word `yantra list` prints.
  * - An unfinished run shows its displayed state (plan §8) instead.
+ * - A run with neither shows its status word, capitalized.
+ *
+ * Why a run did not simply finish is a separate line (`outcomeReason`) shown
+ * beside the badge by the screen that has room for it.
  *
  * Color is never the only signal: every tone pairs with an icon and text.
  */
 
-/** The outcome words in the order the protocol lists them. */
-export const OUTCOME_WORDS: readonly TaskOutcome[] = [
+/**
+ * The word each outcome is shown as. Drshya imports protocol types only, so
+ * this restates protocol's `OUTCOME_LABELS`; a parity test keeps the two equal.
+ */
+export const OUTCOME_LABELS: Readonly<Record<TaskOutcome, string>> = {
+  fulfilled: 'Done',
+  partial: 'Partial',
+  handoff: 'Needs you',
+  failed: 'Failed',
+  aborted: 'Stopped',
+};
+
+/** Outcomes in the order they are listed (filters, legends). */
+export const OUTCOME_ORDER: readonly TaskOutcome[] = [
   'fulfilled',
   'partial',
   'handoff',
@@ -97,45 +113,39 @@ export const outcomeBadgeStyles = tv({
 });
 
 export interface OutcomeBadgeProps {
-  /** The manifest or history status word, exactly as the CLI prints it. */
-  readonly status: string;
+  /** The run's status word, shown only when it recorded no outcome. */
+  readonly status?: string | undefined;
   readonly taskOutcome?: TaskOutcome | undefined;
-  readonly executionState?: 'interrupted' | undefined;
   /** Set for a run that has not ended; it replaces the outcome text. */
   readonly displayedState?: LedgerDisplayedState | undefined;
-  /**
-   * `cli` (default) prints the segment `yantra list` prints ("completed
-   * fulfilled"); `plain` says the one word that matters, capitalized
-   * ("Fulfilled", or the status when no outcome was recorded).
-   */
-  readonly wording?: 'cli' | 'plain';
   readonly className?: string;
-}
-
-/** The badge text: the outcome segment `yantra list` prints. */
-export function outcomeText(status: string, taskOutcome: TaskOutcome | undefined): string {
-  return taskOutcome === undefined ? status : `${status} ${taskOutcome}`;
 }
 
 function capitalized(word: string): string {
   return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 }
 
-/** The plain badge text: the outcome word, else the status word, capitalized. */
-export function plainOutcomeText(status: string, taskOutcome: TaskOutcome | undefined): string {
-  return capitalized(taskOutcome ?? status);
+/**
+ * The badge text: the displayed state of an unfinished run, else the outcome
+ * word, else the status word, capitalized.
+ */
+export function outcomeLabel({
+  status,
+  taskOutcome,
+  displayedState,
+}: Pick<OutcomeBadgeProps, 'status' | 'taskOutcome' | 'displayedState'>): string {
+  if (displayedState !== undefined) return capitalized(DISPLAYED_STATE_LABELS[displayedState]);
+  if (taskOutcome !== undefined) return OUTCOME_LABELS[taskOutcome];
+  return capitalized(status ?? 'unknown');
 }
 
 /** See the module comment. */
 export function OutcomeBadge({
   status,
   taskOutcome,
-  executionState,
   displayedState,
-  wording = 'cli',
   className,
 }: OutcomeBadgeProps): ReactNode {
-  const plain = wording === 'plain';
   const tone: Tone =
     displayedState !== undefined
       ? STATE_TONE[displayedState]
@@ -148,31 +158,15 @@ export function OutcomeBadge({
       : taskOutcome !== undefined
         ? OUTCOME_ICON[taskOutcome]
         : 'status.info';
-  const text =
-    displayedState !== undefined
-      ? plain
-        ? capitalized(DISPLAYED_STATE_LABELS[displayedState])
-        : DISPLAYED_STATE_LABELS[displayedState]
-      : plain
-        ? plainOutcomeText(status, taskOutcome)
-        : outcomeText(status, taskOutcome);
   return (
-    <span className={cn('inline-flex items-center gap-1', className)}>
-      <span
-        data-part="outcome"
-        data-tone={tone}
-        {...(taskOutcome === undefined ? {} : { 'data-outcome': taskOutcome })}
-        className={outcomeBadgeStyles({ tone })}
-      >
-        <Icon name={icon} size={16} />
-        <span data-part="text">{text}</span>
-      </span>
-      {executionState === 'interrupted' ? (
-        <span data-part="execution-state" className={outcomeBadgeStyles({ tone: 'caution' })}>
-          <Icon name="status.info" size={16} />
-          <span data-part="text">{plain ? 'Interrupted' : 'interrupted'}</span>
-        </span>
-      ) : null}
+    <span
+      data-part="outcome"
+      data-tone={tone}
+      {...(taskOutcome === undefined ? {} : { 'data-outcome': taskOutcome })}
+      className={cn(outcomeBadgeStyles({ tone }), className)}
+    >
+      <Icon name={icon} size={16} />
+      <span data-part="text">{outcomeLabel({ status, taskOutcome, displayedState })}</span>
     </span>
   );
 }

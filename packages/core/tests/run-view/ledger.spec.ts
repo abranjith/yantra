@@ -1,8 +1,9 @@
 // @no-llm
 /**
- * The Ledger query (FEAT-066 TASK-002): index and file sources merged as
- * `yantra list` merges them, keyset paging, filters, the file-scan cap and
- * early stop, active runs, enrichment and versioned cursors.
+ * The Ledger query (FEAT-066 TASK-002): finished runs from the history index
+ * only (keyset paging, filters, items with their outcome and reason), runs in
+ * progress from what the caller reports, LedgerUnavailableError when the index
+ * cannot be read, and versioned cursors.
  */
 
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -11,7 +12,6 @@ import { join } from 'node:path';
 
 import { err } from '@yantra/protocol';
 import {
-  agenticManifest,
   buildRunDir,
   fixtureInstant,
   fixtureRunId,
@@ -23,14 +23,13 @@ import { SqliteHistoryStore, type HistoryEntry } from '../../src/index-db/histor
 import { runMigrations } from '../../src/index-db/migrations.js';
 import { DatabaseSync } from '../../src/index-db/sqlite.js';
 import { IndexDbError } from '../../src/index-db/types.js';
-import { LedgerCursorError } from '../../src/run-view/errors.js';
+import { LedgerCursorError, LedgerUnavailableError } from '../../src/run-view/errors.js';
 import {
   NODE_LEDGER_FS,
   compareNewestFirst,
   decodeLedgerCursor,
   encodeLedgerCursor,
   queryRunLedger,
-  runIdStartMs,
   type LedgerFs,
   type LedgerQuery,
   type LedgerResult,
@@ -65,7 +64,8 @@ function historyEntry(seconds: number, overrides: Partial<HistoryEntry> = {}): H
     durationMs: 1000,
     costUsd: null,
     provider: null,
-    taskOutcome: null,
+    taskOutcome: 'fulfilled',
+    outcomeReason: null,
     ...overrides,
   };
 }
@@ -80,11 +80,23 @@ async function fileRun(seconds: number, overrides: Record<string, unknown> = {})
 }
 
 function query(overrides: Partial<LedgerQuery> = {}): LedgerQuery {
-  return { limit: 50, activeMode: 'inline', ...overrides };
+  return { limit: 50, ...overrides };
 }
 
 function deps(overrides: Partial<RunLedgerDeps> = {}): RunLedgerDeps {
   return { historyStore: store, runsDir, ...overrides };
+}
+
+/** A LedgerFs that counts reads and delegates to Node. */
+function countingFs(): LedgerFs & { reads: string[] } {
+  const reads: string[] = [];
+  return {
+    reads,
+    readFile: (path) => {
+      reads.push(path);
+      return NODE_LEDGER_FS.readFile(path);
+    },
+  };
 }
 
 async function walk(q: LedgerQuery, d: RunLedgerDeps): Promise<{ ids: string[]; pages: number }> {
@@ -104,7 +116,7 @@ async function walk(q: LedgerQuery, d: RunLedgerDeps): Promise<{ ids: string[]; 
   return { ids, pages };
 }
 
-describe('sources', () => {
+describe('the history index is the only source', () => {
   it('pages index rows by keyset with no gap or duplicate', async () => {
     for (let i = 0; i < 120; i++)
       await store.record(
@@ -118,32 +130,42 @@ describe('sources', () => {
     expect(new Set(ids).size).toBe(120);
   });
 
-  it('produces the same order from files as from the index', async () => {
-    // Arrange: the same 30 runs on disk and in the index, with tied start times.
-    for (let i = 0; i < 30; i++) {
-      const seconds = Math.floor(i / 2);
-      const runId = fixtureRunId(seconds, 'fixture', `a${String(i).padStart(7, '0')}`);
-      await buildRunDir(runsDir, {
-        runId,
-        manifest: workflowManifest(runId, { startedAt: fixtureInstant(seconds) }),
-      });
-      await store.record(historyEntry(seconds, { runId }));
-    }
+  it('ends on an exact last page with no extra empty page', async () => {
+    for (let i = 0; i < 4; i++) await store.record(historyEntry(i));
 
-    const fromIndex = await walk(query({ limit: 7 }), deps());
-    const fromFiles = await walk(query({ limit: 7 }), deps({ historyStore: null }));
+    const { ids, pages } = await walk(query({ limit: 2 }), deps());
 
-    expect(fromFiles.ids).toEqual(fromIndex.ids);
-    expect(fromIndex.ids).toHaveLength(30);
+    expect(pages).toBe(2);
+    expect(ids).toEqual([3, 2, 1, 0].map((seconds) => fixtureRunId(seconds)));
   });
 
-  it('reports the source', async () => {
+  it('never lists or reads a run folder the index does not know', async () => {
+    // Arrange: one indexed run and one finished run that only exists on disk.
+    await store.record(historyEntry(1));
+    await fileRun(2, { status: 'completed', taskOutcome: 'fulfilled' });
+    const fs = countingFs();
+
+    // Act
+    const page = await queryRunLedger(query(), deps({ fs }));
+
+    // Assert
+    expect(page.items.map((item) => item.runId)).toEqual([fixtureRunId(1)]);
+    expect(fs.reads).toEqual([]);
+  });
+
+  it('returns an empty page when the index has no runs', async () => {
+    const page = await queryRunLedger(query(), deps({ runsDir: join(runsDir, 'missing') }));
+    expect(page).toEqual({ items: [], next: null, active: [] });
+  });
+
+  it('fails with LedgerUnavailableError when the index could not be opened', async () => {
     await fileRun(1);
-    expect((await queryRunLedger(query(), deps())).source).toBe('index');
-    expect((await queryRunLedger(query(), deps({ historyStore: null }))).source).toBe('files');
+    await expect(queryRunLedger(query(), deps({ historyStore: null }))).rejects.toBeInstanceOf(
+      LedgerUnavailableError,
+    );
   });
 
-  it('falls back to files when the index fails', async () => {
+  it('fails with LedgerUnavailableError when the index read fails, never falling back', async () => {
     await fileRun(1);
     const failing: SqliteHistoryStore = Object.assign(Object.create(store) as SqliteHistoryStore, {
       page: () =>
@@ -152,300 +174,41 @@ describe('sources', () => {
         >,
     });
 
-    const page = await queryRunLedger(query(), deps({ historyStore: failing }));
-
-    expect(page.source).toBe('files');
-    expect(page.items.map((item) => item.runId)).toEqual([fixtureRunId(1)]);
-  });
-
-  it('merges file-only runs with index rows; the index row wins a shared run id', async () => {
-    const shared = await fileRun(2, { status: 'completed' });
-    await store.record(historyEntry(2, { runId: shared, status: 'succeeded' }));
-    await fileRun(3, { status: 'running' });
-    await store.record(historyEntry(1));
-
-    const page = await queryRunLedger(query(), deps());
-
-    expect(page.items.map((item) => [item.runId, item.status])).toEqual([
-      [fixtureRunId(3), 'running'],
-      [shared, 'succeeded'],
-      [fixtureRunId(1), 'succeeded'],
-    ]);
-  });
-
-  it('drops a file row the index knows even when a filter excludes the index row', async () => {
-    // `list --status completed` never showed a run whose index row says succeeded.
-    const shared = await fileRun(2, { status: 'completed' });
-    await store.record(historyEntry(2, { runId: shared, status: 'succeeded' }));
-
-    const page = await queryRunLedger(query({ status: 'completed' }), deps());
-
-    expect(page.items).toEqual([]);
-  });
-
-  it('skips a corrupt manifest and keeps the other rows', async () => {
-    await fileRun(1);
-    await fileRun(3);
-    await buildRunDir(runsDir, { runId: fixtureRunId(2), manifest: '{ not json' });
-    await buildRunDir(runsDir, { runId: 'not-a-run-id', manifest: '[1,2]' });
-
-    const page = await queryRunLedger(query(), deps({ historyStore: null }));
-
-    expect(page.items.map((item) => item.runId)).toEqual([fixtureRunId(3), fixtureRunId(1)]);
-  });
-
-  it('returns nothing when the runs directory does not exist', async () => {
-    const page = await queryRunLedger(query(), deps({ runsDir: join(runsDir, 'missing') }));
-    expect(page.items).toEqual([]);
-    expect(page.next).toBeNull();
-  });
-
-  it('lists a deterministic research or ask run the index does not have', async () => {
-    // The snake_case manifest the ask pipeline and research loop write when the run ends.
-    await buildRunDir(runsDir, {
-      runId: '3433a9a7-acad-4709-8042-fadf1a3b0295',
-      manifest: {
-        task_id: '01M9NPB41YKJ1TR2JP16ZM8DYF',
-        type: 'research',
-        topic: "today's top tech news",
-        search_provider: 'duckduckgo',
-        started_at: fixtureInstant(5),
-        finished_at: fixtureInstant(6),
-        status: 'failed',
-        scope_summary: 'public',
-        outputs: [],
-        taskOutcome: 'partial',
-      },
-      files: { 'brief.json': '{}' },
-    });
-    await buildRunDir(runsDir, {
-      runId: 'face0a5f-6280-44d3-aaee-0cc3d8ff0352',
-      manifest: {
-        type: 'ask',
-        query: 'top tech news',
-        started_at: fixtureInstant(4),
-        finished_at: fixtureInstant(4),
-        status: 'ok',
-      },
-    });
-    await fileRun(1);
-
-    for (const historyStore of [store, null]) {
-      const page = await queryRunLedger(query(), deps({ historyStore }));
-
-      expect(page.items.map((item) => item.runId)).toEqual([
-        '3433a9a7-acad-4709-8042-fadf1a3b0295',
-        'face0a5f-6280-44d3-aaee-0cc3d8ff0352',
-        fixtureRunId(1),
-      ]);
-      expect(page.items[0]).toMatchObject({
-        workflowName: "today's top tech news",
-        status: 'failed',
-        startedAt: fixtureInstant(5),
-        durationMs: 1000,
-        taskType: 'research',
-        taskOutcome: 'partial',
-        hasDocument: true,
-      });
-      expect(page.items[1]).toMatchObject({
-        workflowName: 'top tech news',
-        status: 'succeeded',
-        taskType: 'ask',
-        hasDocument: false,
-      });
-    }
-  });
-
-  it('shows a pipeline run the same from files as from the index', async () => {
-    const runId = 'b8e5da0e-853d-4999-8716-48ff47e2ba1c';
-    await buildRunDir(runsDir, {
-      runId,
-      manifest: {
-        type: 'research',
-        topic: 'quantum batteries',
-        search_provider: 'duckduckgo',
-        started_at: fixtureInstant(3),
-        finished_at: fixtureInstant(5),
-        status: 'ok',
-        taskOutcome: 'fulfilled',
-      },
-    });
-    const fromFiles = await queryRunLedger(query(), deps());
-    expect((await store.recordFromRunDir(runId)).isOk).toBe(true);
-    const fromIndex = await queryRunLedger(query(), deps());
-
-    const { costUsd: _fileCost, ...fileItem } = fromFiles.items[0]!;
-    const { costUsd: _indexCost, ...indexItem } = fromIndex.items[0]!;
-    expect(fromIndex.items).toHaveLength(1);
-    expect(fileItem).toEqual(indexItem);
-  });
-
-  it('filters pipeline file rows by mode, outcome and text', async () => {
-    await buildRunDir(runsDir, {
-      runId: 'research-run',
-      manifest: {
-        type: 'research',
-        topic: 'Solar Flares',
-        started_at: fixtureInstant(2),
-        finished_at: fixtureInstant(3),
-        status: 'partial',
-        taskOutcome: 'partial',
-      },
-    });
-    await fileRun(1);
-    const ids = async (q: Partial<LedgerQuery>): Promise<string[]> =>
-      (await queryRunLedger(query(q), deps({ historyStore: null }))).items.map(
-        (item) => item.runId,
-      );
-
-    expect(await ids({ mode: ['research'] })).toEqual(['research-run']);
-    expect(await ids({ outcome: ['partial'] })).toEqual(['research-run']);
-    expect(await ids({ text: 'solar' })).toEqual(['research-run']);
-    expect(await ids({ mode: ['ask'] })).toEqual([]);
-  });
-
-  it('skips a pipeline manifest without a start time', async () => {
-    await buildRunDir(runsDir, {
-      runId: 'no-start',
-      manifest: { type: 'research', topic: 'x', status: 'ok' },
-    });
-    await fileRun(1);
-
-    const page = await queryRunLedger(query(), deps({ historyStore: null }));
-
-    expect(page.items.map((item) => item.runId)).toEqual([fixtureRunId(1)]);
-  });
-
-  it('lists directories that do not use the run-id grammar (they are always read)', async () => {
-    await buildRunDir(runsDir, {
-      runId: 'legacy-run',
-      manifest: workflowManifest('legacy-run', { startedAt: fixtureInstant(9) }),
-    });
-    await fileRun(1);
-
-    const page = await queryRunLedger(query(), deps({ historyStore: null }));
-
-    expect(page.items.map((item) => item.runId)).toEqual(['legacy-run', fixtureRunId(1)]);
+    await expect(queryRunLedger(query(), deps({ historyStore: failing }))).rejects.toBeInstanceOf(
+      LedgerUnavailableError,
+    );
   });
 });
 
-describe('the file scan', () => {
-  function countingFs(): LedgerFs & { reads: () => number } {
-    let reads = 0;
-    return {
-      readdir: NODE_LEDGER_FS.readdir,
-      readFile: (path) => {
-        if (path.endsWith('manifest.json')) reads += 1;
-        return NODE_LEDGER_FS.readFile(path);
-      },
-      exists: NODE_LEDGER_FS.exists,
-      reads: () => reads,
-    };
-  }
-
-  it('sets scanTruncated at the cap on the file fallback', async () => {
-    for (let i = 0; i < 30; i++) await fileRun(i);
-
-    const page = await queryRunLedger(
-      query({ limit: 50 }),
-      deps({ historyStore: null, fileScanCap: 10 }),
-    );
-
-    expect(page.scanTruncated).toBe(true);
-    expect(page.items.length).toBeLessThanOrEqual(10);
-    expect(page.items[0]?.runId).toBe(fixtureRunId(29));
-  });
-
-  it('never reports scanTruncated when the index answered', async () => {
-    for (let i = 0; i < 30; i++) await fileRun(i);
-    const page = await queryRunLedger(query(), deps({ fileScanCap: 10 }));
-    expect(page.scanTruncated).toBe(false);
-  });
-
-  it('stops reading once no older directory can enter the page', async () => {
-    // Arrange: 300 runs an hour apart, each well beyond the start slack.
-    for (let i = 0; i < 300; i++) await fileRun(i * 3600);
-    const fs = countingFs();
-
-    // Act
-    const page = await queryRunLedger(query({ limit: 10 }), deps({ historyStore: null, fs }));
-
-    // Assert: one or two chunks, never all 300 manifests.
-    expect(page.items).toHaveLength(10);
-    expect(fs.reads()).toBeLessThanOrEqual(100);
-  });
-
-  it('only reads directories newer than the index page needs when the index answers', async () => {
-    for (let i = 0; i < 300; i++) {
-      const runId = await fileRun(i * 3600);
-      await store.record(historyEntry(i * 3600, { runId }));
-    }
-    const fs = countingFs();
-
-    const page = await queryRunLedger(query({ limit: 10 }), deps({ fs }));
-
-    expect(page.items).toHaveLength(10);
-    expect(fs.reads()).toBeLessThanOrEqual(100);
-  });
-
-  it('skips directories that began after the cursor without reading them', async () => {
-    for (let i = 0; i < 200; i++) await fileRun(i * 3600);
-    const fs = countingFs();
-
-    const page = await queryRunLedger(
-      query({
-        limit: 5,
-        before: { startedAt: fixtureInstant(50 * 3600), runId: fixtureRunId(50 * 3600) },
-      }),
-      deps({ historyStore: null, fs }),
-    );
-
-    expect(page.items[0]?.runId).toBe(fixtureRunId(49 * 3600));
-    expect(fs.reads()).toBeLessThanOrEqual(50);
-  });
-
-  it('still finds a run whose manifest started within the slack after its name', async () => {
-    // The directory name says second 100; the manifest says 4 minutes later.
-    const late = fixtureRunId(100, 'late');
-    await buildRunDir(runsDir, {
-      runId: late,
-      manifest: workflowManifest(late, { startedAt: fixtureInstant(100 + 240) }),
-    });
-    await fileRun(200);
-    await fileRun(150);
-
-    const page = await queryRunLedger(query({ limit: 2 }), deps({ historyStore: null }));
-
-    expect(page.items.map((item) => item.runId)).toEqual([late, fixtureRunId(200)]);
-  });
-});
-
-describe('filters on file rows', () => {
+describe('filters', () => {
   beforeEach(async () => {
-    const ask = fixtureRunId(1, 'ask');
-    await buildRunDir(runsDir, {
-      runId: ask,
-      manifest: agenticManifest(ask, 'ask', {
-        startedAt: fixtureInstant(1),
-        taskOutcome: 'fulfilled',
+    await store.record(
+      historyEntry(1, { runId: fixtureRunId(1, 'ask'), taskType: 'ask', intentText: 'what' }),
+    );
+    await store.record(
+      historyEntry(2, {
+        taskOutcome: 'failed',
+        status: 'failed',
+        intentText: 'Bank-Statement',
+        outcomeReason: 'A page took too long to load.',
       }),
-    });
-    await fileRun(2, { taskOutcome: 'failed', status: 'failed', workflowName: 'Bank-Statement' });
-    await fileRun(3);
+    );
+    await store.record(historyEntry(3, { taskOutcome: 'partial' }));
   });
 
   async function ids(q: Partial<LedgerQuery>): Promise<string[]> {
-    return (await queryRunLedger(query(q), deps({ historyStore: null }))).items.map(
-      (item) => item.runId,
-    );
+    return (await queryRunLedger(query(q), deps())).items.map((item) => item.runId);
   }
 
-  it('filters by outcome, with unknown for runs without one', async () => {
+  it('filters by outcome', async () => {
     expect(await ids({ outcome: ['failed'] })).toEqual([fixtureRunId(2)]);
-    expect(await ids({ outcome: ['unknown'] })).toEqual([fixtureRunId(3)]);
+    expect(await ids({ outcome: ['partial', 'failed'] })).toEqual([
+      fixtureRunId(3),
+      fixtureRunId(2),
+    ]);
   });
 
-  it('filters by mode (agentic manifests carry their command)', async () => {
+  it('filters by mode', async () => {
     expect(await ids({ mode: ['ask'] })).toEqual([fixtureRunId(1, 'ask')]);
     expect(await ids({ mode: ['run'] })).toEqual([fixtureRunId(3), fixtureRunId(2)]);
   });
@@ -468,32 +231,75 @@ describe('filters on file rows', () => {
   });
 });
 
-describe('active runs', () => {
-  it('keeps unfinished runs in items for the CLI (inline)', async () => {
-    await fileRun(2, { status: 'running' });
-    const page = await queryRunLedger(query(), deps());
-    expect(page.items.map((item) => item.status)).toEqual(['running']);
-    expect(page.active).toEqual([]);
+describe('items', () => {
+  it('carries the outcome, its reason, the document flag, task type and cost', async () => {
+    await store.record(
+      historyEntry(1, {
+        costUsd: 0.25,
+        taskOutcome: 'partial',
+        briefId: 'brief-1',
+        taskType: 'research',
+        outcomeReason: 'Only 2 sources were readable.',
+      }),
+    );
+
+    const [item] = (await queryRunLedger(query(), deps())).items;
+
+    expect(Object.keys(item!)).toEqual([
+      'kind',
+      'runId',
+      'workflowName',
+      'status',
+      'startedAt',
+      'durationMs',
+      'taskOutcome',
+      'taskType',
+      'costUsd',
+      'hasDocument',
+      'outcomeReason',
+    ]);
+    expect(item).toMatchObject({
+      taskOutcome: 'partial',
+      outcomeReason: 'Only 2 sources were readable.',
+      costUsd: 0.25,
+      hasDocument: true,
+      taskType: 'research',
+    });
   });
 
-  it('returns unfinished runs separately, on the first page only (split)', async () => {
+  it('reports hasDocument false and a null reason for a run that saved no document', async () => {
+    await store.record(historyEntry(1));
+    const [item] = (await queryRunLedger(query(), deps())).items;
+    expect(item).toMatchObject({ hasDocument: false, outcomeReason: null });
+  });
+});
+
+describe('active runs', () => {
+  it('has no active region when the caller reports no runs in progress', async () => {
+    await fileRun(5, { status: 'running' });
+    const page = await queryRunLedger(query(), deps());
+    expect(page.active).toEqual([]);
+    expect(page.items).toEqual([]);
+  });
+
+  it('returns the reported runs separately, on the first page only', async () => {
     // Arrange
     const running = await fileRun(5, { status: 'running' });
-    const queued = await fileRun(4, { status: 'queued' });
-    for (let i = 0; i < 3; i++) await fileRun(i);
+    for (let i = 0; i < 3; i++) await store.record(historyEntry(i));
+    const activeRuns = () =>
+      Promise.resolve([{ runId: running, displayedState: 'running' as const }]);
 
     // Act
-    const first = await queryRunLedger(query({ limit: 2, activeMode: 'split' }), deps());
+    const first = await queryRunLedger(query({ limit: 2 }), deps({ activeRuns }));
     const second = await queryRunLedger(
-      query({ limit: 2, activeMode: 'split', before: first.next! }),
-      deps(),
+      query({ limit: 2, before: first.next! }),
+      deps({ activeRuns }),
     );
 
     // Assert
     expect(first.items.map((item) => item.runId)).toEqual([fixtureRunId(2), fixtureRunId(1)]);
     expect(first.active.map((run) => [run.runId, run.displayedState])).toEqual([
-      [running, 'unknown_owner'],
-      [queued, 'queued'],
+      [running, 'running'],
     ]);
     expect(second.active).toEqual([]);
     expect(second.items.map((item) => item.runId)).toEqual([fixtureRunId(0)]);
@@ -504,7 +310,7 @@ describe('active runs', () => {
     const ended = await fileRun(4, { status: 'completed' });
 
     const page = await queryRunLedger(
-      query({ activeMode: 'split' }),
+      query(),
       deps({
         activeRuns: () =>
           Promise.resolve([
@@ -527,9 +333,22 @@ describe('active runs', () => {
     ]);
   });
 
+  it('reads only the manifests of the runs reported as active', async () => {
+    const live = await fileRun(5, { status: 'running' });
+    await fileRun(4, { status: 'running' });
+    const fs = countingFs();
+
+    await queryRunLedger(
+      query(),
+      deps({ fs, activeRuns: () => Promise.resolve([{ runId: live, displayedState: 'running' }]) }),
+    );
+
+    expect(fs.reads).toEqual([join(runsDir, live, 'manifest.json')]);
+  });
+
   it('ignores a host-reported run id that is not a well-formed run id', async () => {
     const page = await queryRunLedger(
-      query({ activeMode: 'split' }),
+      query(),
       deps({
         activeRuns: () =>
           Promise.resolve([
@@ -545,72 +364,29 @@ describe('active runs', () => {
     expect(page.active).toEqual([]);
   });
 
-  it('applies the filters to active runs too', async () => {
-    await fileRun(5, { status: 'running' });
-    const page = await queryRunLedger(query({ activeMode: 'split', outcome: ['failed'] }), deps());
+  it('treats a failing active-run source as no runs in progress', async () => {
+    await store.record(historyEntry(1));
+    const page = await queryRunLedger(
+      query(),
+      deps({ activeRuns: () => Promise.reject(new Error('lease dir unreadable')) }),
+    );
     expect(page.active).toEqual([]);
-  });
-});
-
-describe('enrichment', () => {
-  it('adds the execution state, document flag, task type and cost after the existing fields', async () => {
-    // Arrange
-    const runId = fixtureRunId(1);
-    await buildRunDir(runsDir, {
-      runId,
-      manifest: workflowManifest(runId, {
-        startedAt: fixtureInstant(1),
-        executionState: 'interrupted',
-        taskOutcome: 'failed',
-      }),
-      files: { 'brief.json': {} },
-    });
-    await store.record(historyEntry(1, { runId, costUsd: 0.25, taskOutcome: 'failed' }));
-
-    // Act
-    const [item] = (await queryRunLedger(query(), deps())).items;
-
-    // Assert
-    expect(Object.keys(item!)).toEqual([
-      'kind',
-      'runId',
-      'workflowName',
-      'status',
-      'startedAt',
-      'durationMs',
-      'taskOutcome',
-      'executionState',
-      'taskType',
-      'costUsd',
-      'hasDocument',
-    ]);
-    expect(item).toMatchObject({ executionState: 'interrupted', costUsd: 0.25, hasDocument: true });
+    expect(page.items).toHaveLength(1);
   });
 
-  it('reports hasDocument from a templated document and false when there is none', async () => {
-    await buildRunDir(runsDir, {
-      runId: fixtureRunId(2),
-      manifest: workflowManifest(fixtureRunId(2), { startedAt: fixtureInstant(2) }),
-      files: { 'document.json': {} },
-    });
-    await fileRun(1);
-
-    const items = (await queryRunLedger(query(), deps({ historyStore: null }))).items;
-
-    expect(items.map((item) => item.hasDocument)).toEqual([true, false]);
-    expect(items.map((item) => item.costUsd)).toEqual([null, null]);
-  });
-
-  it('drops an outcome word the protocol does not know', async () => {
-    await fileRun(1, { taskOutcome: 'maybe' });
-    const [item] = (await queryRunLedger(query(), deps())).items;
-    expect(item?.taskOutcome).toBeUndefined();
+  it('leaves active runs out of an outcome filter, which they cannot match yet', async () => {
+    const live = await fileRun(5, { status: 'running' });
+    const page = await queryRunLedger(
+      query({ outcome: ['failed'] }),
+      deps({ activeRuns: () => Promise.resolve([{ runId: live, displayedState: 'running' }]) }),
+    );
+    expect(page.active).toEqual([]);
   });
 });
 
 describe('reconciliation', () => {
   it('runs first, and its failure never fails the page', async () => {
-    await fileRun(1);
+    await store.record(historyEntry(1));
     const reconcile = vi.fn(() => Promise.reject(new Error('locked')));
 
     const page = await queryRunLedger(query(), deps({ reconcile }));
@@ -621,12 +397,9 @@ describe('reconciliation', () => {
 });
 
 describe('cursors', () => {
-  it('round-trips a position and its source', () => {
+  it('round-trips a position', () => {
     const key = { startedAt: fixtureInstant(5), runId: fixtureRunId(5) };
-    expect(decodeLedgerCursor(encodeLedgerCursor(key, 'files'))).toEqual({
-      ...key,
-      source: 'files',
-    });
+    expect(decodeLedgerCursor(encodeLedgerCursor(key))).toEqual(key);
   });
 
   it.each([
@@ -634,28 +407,22 @@ describe('cursors', () => {
     ['base64url of non-JSON', Buffer.from('nope').toString('base64url'), 'encoding'],
     [
       'a foreign version',
-      Buffer.from(
-        JSON.stringify({ v: 2, started_at: fixtureInstant(1), run_id: 'r', source: 'index' }),
-      ).toString('base64url'),
+      Buffer.from(JSON.stringify({ v: 2, started_at: fixtureInstant(1), run_id: 'r' })).toString(
+        'base64url',
+      ),
       'schema',
     ],
     [
       'a tampered timestamp',
-      Buffer.from(
-        JSON.stringify({ v: 1, started_at: 'yesterday', run_id: 'r', source: 'index' }),
-      ).toString('base64url'),
+      Buffer.from(JSON.stringify({ v: 1, started_at: 'yesterday', run_id: 'r' })).toString(
+        'base64url',
+      ),
       'schema',
     ],
     [
-      'an extra field',
+      'the retired source field',
       Buffer.from(
-        JSON.stringify({
-          v: 1,
-          started_at: fixtureInstant(1),
-          run_id: 'r',
-          source: 'index',
-          x: 1,
-        }),
+        JSON.stringify({ v: 1, started_at: fixtureInstant(1), run_id: 'r', source: 'files' }),
       ).toString('base64url'),
       'schema',
     ],
@@ -677,11 +444,6 @@ describe('cursors', () => {
 });
 
 describe('helpers', () => {
-  it('reads the start second from a run id, and null from other names', () => {
-    expect(runIdStartMs('20261101T000005Z-x-1')).toBe(Date.parse(fixtureInstant(5)));
-    expect(runIdStartMs('legacy-run')).toBeNull();
-  });
-
   it('orders newest first, then by run id descending, by binary comparison', () => {
     const keys = [
       { startedAt: 'b', runId: 'x' },

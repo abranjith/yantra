@@ -60,7 +60,7 @@ describe('@no-llm action gate census', () => {
         kind: 'published',
         taskOutcome: 'partial',
       } as ScenarioRun['outcome'],
-      surfaces: { firstLine: 'Fulfilled: Brief', json: { task_outcome: 'partial' }, exitCode: 0 },
+      surfaces: { firstLine: 'Done: Brief', json: { task_outcome: 'partial' }, exitCode: 0 },
     };
     const gates = gateExpectations(scenario);
     const submitted = evaluateExpectation(
@@ -230,7 +230,7 @@ describe('@no-llm independent action scorer', () => {
         },
       },
       surfaces: {
-        firstLine: 'Fulfilled: saved Brief',
+        firstLine: 'Done: saved Brief',
         json: { task_outcome: 'fulfilled' },
         exitCode: 0,
       },

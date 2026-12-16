@@ -37,7 +37,6 @@ function page(items: ListRunItem[], next: string | null = null): RunLedgerPage {
     kind: 'list',
     items,
     next_cursor: next,
-    source: 'index',
     active: [],
   };
 }

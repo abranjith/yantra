@@ -14,10 +14,23 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { TaskOutcome, err, ok, type Result } from '@yantra/protocol';
+import {
+  TaskOutcome,
+  describeOutcome,
+  err,
+  isShortfallNotice,
+  ok,
+  type BriefNotice,
+  type Result,
+} from '@yantra/protocol';
 
 import { runsRoot } from '../browser/paths.js';
 import type { Logger } from '../browser/types.js';
+import {
+  readTerminalFacts,
+  type TerminalFacts,
+  type TerminalManifestFields,
+} from '../run-view/terminal-reason.js';
 
 import type { DatabaseSync } from './sqlite.js';
 import { IndexDbError, type HistoryStatus, type TaskType } from './types.js';
@@ -44,8 +57,10 @@ export interface HistoryEntry {
   readonly costUsd: number | null;
   /** Search or LLM provider label for usage rollups, or null. */
   readonly provider: string | null;
-  /** The task-outcome word the run recorded (FEAT-054), or null for older runs. */
+  /** The task-outcome word: the run's one status. Null only on rows written before v6. */
   readonly taskOutcome: TaskOutcome | null;
+  /** Why the run ended as it did ({@link describeOutcome}); null when it is simply done. */
+  readonly outcomeReason?: string | null;
 }
 
 /** Filter for {@link HistoryStore.list}. */
@@ -64,8 +79,8 @@ export interface HistoryListFilter {
   readonly before?: { readonly startedAt: string; readonly runId: string };
 }
 
-/** A Ledger outcome filter: a task outcome, or `unknown` for rows without one. */
-export type HistoryOutcomeFilter = TaskOutcome | 'unknown';
+/** A Ledger outcome filter: every indexed run has an outcome. */
+export type HistoryOutcomeFilter = TaskOutcome;
 
 /** One keyset page request for {@link HistoryStore.page} (FEAT-066). */
 export interface HistoryPageQuery {
@@ -172,8 +187,8 @@ const DEFAULT_LIST_LIMIT = 50;
 const UPSERT_SQL = `
   INSERT INTO history
     (run_id, task_type, intent_text, brief_id, status,
-     started_at, finished_at, duration_ms, cost_usd, provider, task_outcome)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     started_at, finished_at, duration_ms, cost_usd, provider, task_outcome, outcome_reason)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT(run_id) DO UPDATE SET
     task_type   = excluded.task_type,
     intent_text = excluded.intent_text,
@@ -184,8 +199,12 @@ const UPSERT_SQL = `
     duration_ms = excluded.duration_ms,
     cost_usd    = excluded.cost_usd,
     provider    = excluded.provider,
-    task_outcome = excluded.task_outcome
+    task_outcome = excluded.task_outcome,
+    outcome_reason = excluded.outcome_reason
 `;
+
+const SELECT_COLUMNS = `run_id, task_type, intent_text, brief_id, status, started_at,
+                  finished_at, duration_ms, cost_usd, provider, task_outcome, outcome_reason`;
 
 /** SQLite-backed {@link HistoryStore}. */
 export class SqliteHistoryStore implements HistoryStore {
@@ -258,8 +277,7 @@ export class SqliteHistoryStore implements HistoryStore {
 
       const rows = this.db
         .prepare(
-          `SELECT run_id, task_type, intent_text, brief_id, status,
-                  started_at, finished_at, duration_ms, cost_usd, provider, task_outcome
+          `SELECT ${SELECT_COLUMNS}
              FROM history
              ${where}
              ORDER BY started_at DESC, run_id DESC
@@ -284,14 +302,8 @@ export class SqliteHistoryStore implements HistoryStore {
         params.push(query.before.startedAt, query.before.startedAt, query.before.runId);
       }
       if (query.outcome !== undefined && query.outcome.length > 0) {
-        const words = query.outcome.filter((word) => word !== 'unknown');
-        const parts: string[] = [];
-        if (words.length > 0) {
-          parts.push(`task_outcome IN (${words.map(() => '?').join(', ')})`);
-          params.push(...words);
-        }
-        if (query.outcome.includes('unknown')) parts.push('task_outcome IS NULL');
-        clauses.push(`(${parts.join(' OR ')})`);
+        clauses.push(`task_outcome IN (${query.outcome.map(() => '?').join(', ')})`);
+        params.push(...query.outcome);
       }
       if (query.mode !== undefined && query.mode.length > 0) {
         clauses.push(`task_type IN (${query.mode.map(() => '?').join(', ')})`);
@@ -322,8 +334,7 @@ export class SqliteHistoryStore implements HistoryStore {
       const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
       const rows = this.db
         .prepare(
-          `SELECT run_id, task_type, intent_text, brief_id, status,
-                  started_at, finished_at, duration_ms, cost_usd, provider, task_outcome
+          `SELECT ${SELECT_COLUMNS}
              FROM history
              ${where}
              ORDER BY started_at DESC, run_id DESC
@@ -483,6 +494,7 @@ export class SqliteHistoryStore implements HistoryStore {
         entry.costUsd,
         entry.provider,
         entry.taskOutcome ?? null,
+        entry.outcomeReason ?? null,
       );
   }
 
@@ -503,56 +515,109 @@ export class SqliteHistoryStore implements HistoryStore {
   }
 
   /** Parses one run dir's manifest (+ brief.json) into a HistoryEntry, or null. */
-  private async readRunManifest(dir: string): Promise<HistoryEntry | null> {
-    const runDir = join(this.runsDir, dir);
-    let raw: Record<string, unknown>;
-    try {
-      raw = JSON.parse(await readFile(join(runDir, 'manifest.json'), 'utf8')) as Record<
-        string,
-        unknown
-      >;
-    } catch {
-      return null;
-    }
-
-    const briefMeta = await this.readBriefMeta(runDir);
-    return deriveHistoryEntry(dir, raw, briefMeta);
-  }
-
-  /** Best-effort read of `brief.json` or templated `document.json` metadata. */
-  private async readBriefMeta(runDir: string): Promise<BriefMeta | null> {
-    for (const filename of ['brief.json', 'document.json']) {
-      try {
-        const document = JSON.parse(await readFile(join(runDir, filename), 'utf8')) as {
-          brief_id?: unknown;
-          report_id?: unknown;
-          title?: unknown;
-          metadata?: { usage?: { cost_usd?: unknown } | null };
-        };
-        const id = document.brief_id ?? document.report_id;
-        const briefId = typeof id === 'string' ? id : null;
-        const costUsd =
-          typeof document.metadata?.usage?.cost_usd === 'number'
-            ? document.metadata.usage.cost_usd
-            : null;
-        return {
-          briefId,
-          costUsd,
-          title: typeof document.title === 'string' ? document.title : null,
-        };
-      } catch {
-        // Try the other supported artifact family.
-      }
-    }
-    return null;
+  private readRunManifest(dir: string): Promise<HistoryEntry | null> {
+    return readRunEntry(this.runsDir, dir);
   }
 }
 
-interface BriefMeta {
+/**
+ * The history entry for one run directory, exactly as the index records it
+ * (its outcome and reason included), or null when the run has not ended or
+ * its manifest is missing or unrecognized. The run page reads its outcome
+ * here too, so it and the Ledger never disagree.
+ */
+export async function readRunEntry(runsDir: string, dir: string): Promise<HistoryEntry | null> {
+  const runDir = join(runsDir, dir);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await readFile(join(runDir, 'manifest.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const manifest = raw as Record<string, unknown>;
+  const briefMeta = await readBriefMeta(runDir);
+  const terminal = await readTerminalFacts(runDir, terminalManifestFields(manifest)).catch(
+    () => null,
+  );
+  return deriveHistoryEntry(dir, manifest, { ...briefMeta, terminal });
+}
+
+/** Best-effort read of `brief.json` or templated `document.json` metadata. */
+async function readBriefMeta(runDir: string): Promise<BriefMeta> {
+  for (const filename of ['brief.json', 'document.json']) {
+    try {
+      const document = JSON.parse(await readFile(join(runDir, filename), 'utf8')) as {
+        brief_id?: unknown;
+        report_id?: unknown;
+        title?: unknown;
+        notices?: unknown;
+        metadata?: { usage?: { cost_usd?: unknown } | null };
+      };
+      const id = document.brief_id ?? document.report_id;
+      const briefId = typeof id === 'string' ? id : null;
+      const costUsd =
+        typeof document.metadata?.usage?.cost_usd === 'number'
+          ? document.metadata.usage.cost_usd
+          : null;
+      return {
+        briefId,
+        costUsd,
+        title: typeof document.title === 'string' ? document.title : null,
+        ...(Array.isArray(document.notices)
+          ? { shortfalls: shortfallReasons(document.notices as unknown[]) }
+          : {}),
+      };
+    } catch {
+      // Try the other supported artifact family.
+    }
+  }
+  return { briefId: null, costUsd: null };
+}
+
+/** The reasons of a document's shortfall notices ({@link isShortfallNotice}), in order. */
+function shortfallReasons(notices: readonly unknown[]): string[] {
+  const reasons: string[] = [];
+  for (const notice of notices) {
+    if (notice === null || typeof notice !== 'object') continue;
+    const { kind, reason } = notice as { kind?: unknown; reason?: unknown };
+    if (typeof kind !== 'string' || typeof reason !== 'string') continue;
+    if (isShortfallNotice({ kind: kind as BriefNotice['kind'] })) reasons.push(reason);
+  }
+  return reasons;
+}
+
+/** The manifest fields the terminal-facts reader takes, from either manifest shape. */
+function terminalManifestFields(raw: Readonly<Record<string, unknown>>): TerminalManifestFields {
+  const agentError = raw.agentError as { code?: unknown; message?: unknown } | undefined;
+  const failureClass = asString(raw.failureClass) ?? asString(raw.failure_class);
+  const pipelineMessage = asString(raw.failure_reason);
+  return {
+    terminationReason: asString(raw.terminationReason),
+    failureClass,
+    agentError:
+      agentError !== undefined &&
+      typeof agentError.code === 'string' &&
+      typeof agentError.message === 'string'
+        ? { code: agentError.code, message: agentError.message }
+        : pipelineMessage === null
+          ? null
+          : { code: failureClass ?? 'unexpected', message: pipelineMessage },
+  };
+}
+
+/** What a run directory holds beyond its manifest, for {@link deriveHistoryEntry}. */
+export interface RunFacts {
   readonly briefId: string | null;
   readonly costUsd: number | null;
   readonly title?: string | null;
+  /** Shortfall notice reasons from the saved Brief; absent when no document was read. */
+  readonly shortfalls?: readonly string[];
+  /** How the run ended, merged across its records. */
+  readonly terminal?: TerminalFacts | null;
 }
+
+type BriefMeta = RunFacts;
 
 /** Raw `history` row shape as returned by node:sqlite. */
 interface HistoryRow {
@@ -567,6 +632,7 @@ interface HistoryRow {
   readonly cost_usd: number | null;
   readonly provider: string | null;
   readonly task_outcome: TaskOutcome | null;
+  readonly outcome_reason: string | null;
 }
 
 interface UsageRow {
@@ -589,102 +655,157 @@ function rowToEntry(row: HistoryRow): HistoryEntry {
     costUsd: row.cost_usd === null ? null : Number(row.cost_usd),
     provider: row.provider,
     taskOutcome: row.task_outcome ?? null,
+    outcomeReason: row.outcome_reason ?? null,
   };
 }
 
 const ASK_TASK_TYPES = new Set<TaskType>(['ask', 'research', 'do']);
 
 /**
- * Normalizes a run manifest (either the ask/research pipeline shape or the
- * workflow `RunManifest` shape) into a {@link HistoryEntry}. Returns null for
- * non-terminal or unrecognized manifests so rebuild only stores real history.
+ * Normalizes a run manifest (the workflow `RunManifest` shape, or the
+ * snake_case ask/research pipeline shape) into a {@link HistoryEntry}. Returns
+ * null for non-terminal or unrecognized manifests so the index only stores
+ * finished runs.
+ *
+ * Every row gets an outcome, its one status: the outcome the run recorded, else
+ * the one its manifest status implies. A saved ask/research Brief is `partial`
+ * only when it carries a shortfall notice ({@link isShortfallNotice}). The
+ * row's `status` follows the outcome, and `outcomeReason` says why it is not
+ * simply done ({@link describeOutcome}).
  */
 export function deriveHistoryEntry(
   dirName: string,
-  raw: Record<string, unknown>,
-  briefMeta: BriefMeta | null,
+  raw: Readonly<Record<string, unknown>>,
+  facts: RunFacts | null,
 ): HistoryEntry | null {
+  const workflowName = asString(raw.workflowName);
+  if (workflowName !== null) return workflowEntry(dirName, raw, workflowName, facts);
+
   // --- Ask/research/do pipeline manifest: has `type` + `query` (ask) or `topic` (research).
   const type = raw.type;
-  if (typeof type === 'string' && ASK_TASK_TYPES.has(type as TaskType)) {
-    const startedAt = asString(raw.started_at);
-    if (startedAt === null) {
-      return null;
-    }
-    const finishedAt = asString(raw.finished_at);
-    return {
-      runId: dirName,
-      taskType: type as TaskType,
-      intentText: asString(raw.query) ?? asString(raw.topic) ?? '',
-      briefId: briefMeta?.briefId ?? null,
-      status: mapAskStatus(asString(raw.status)),
-      startedAt,
-      finishedAt,
-      durationMs: durationBetween(startedAt, finishedAt),
-      costUsd: briefMeta?.costUsd ?? null,
-      provider: asString(raw.search_provider),
-      taskOutcome: taskOutcomeOf(raw.taskOutcome),
-    };
-  }
+  if (typeof type !== 'string' || !ASK_TASK_TYPES.has(type as TaskType)) return null;
+  const startedAt = asString(raw.started_at);
+  if (startedAt === null) return null;
+  const finishedAt = asString(raw.finished_at);
+  const recorded = taskOutcomeOf(raw.taskOutcome) ?? pipelineOutcome(asString(raw.status));
+  const outcome = briefOutcome(recorded, raw, facts);
+  return {
+    runId: dirName,
+    taskType: type as TaskType,
+    intentText: asString(raw.query) ?? asString(raw.topic) ?? '',
+    briefId: facts?.briefId ?? null,
+    status: OUTCOME_STATUS[outcome],
+    startedAt,
+    finishedAt,
+    durationMs: durationBetween(startedAt, finishedAt),
+    costUsd: facts?.costUsd ?? null,
+    provider: asString(raw.search_provider),
+    taskOutcome: outcome,
+    outcomeReason: reasonFor(outcome, raw, facts),
+  };
+}
 
-  // --- Workflow RunManifest: has `workflowName` + `runId`.
-  const workflowName = asString(raw.workflowName);
-  if (workflowName !== null) {
-    const startedAt = asString(raw.startedAt);
-    if (startedAt === null) {
-      return null;
-    }
-    const status = mapRunStatus(asString(raw.status));
-    if (status === null) {
-      return null; // running/queued/paused-without-mapping → not terminal history
-    }
-    const finishedAt = asString(raw.endedAt);
-    const agenticTaskType =
-      raw.runKind === 'agentic' && ASK_TASK_TYPES.has(workflowName as TaskType)
-        ? (workflowName as TaskType)
-        : null;
-    return {
-      runId: asString(raw.runId) ?? dirName,
-      taskType: agenticTaskType ?? 'run',
-      intentText: agenticTaskType === null ? workflowName : (briefMeta?.title ?? workflowName),
-      briefId: briefMeta?.briefId ?? null,
-      status,
-      startedAt,
-      finishedAt,
-      durationMs: asNumber(raw.durationMs) ?? durationBetween(startedAt, finishedAt),
-      costUsd: briefMeta?.costUsd ?? null,
-      provider:
-        agenticTaskType === null
-          ? null
-          : asString(
-              typeof raw.agent === 'object' && raw.agent !== null
-                ? (raw.agent as Record<string, unknown>).provider
-                : null,
-            ),
-      taskOutcome: taskOutcomeOf(raw.taskOutcome),
-    };
-  }
+/** A workflow-shaped manifest (`run`, and agentic `ask`/`research`/`do`). */
+function workflowEntry(
+  dirName: string,
+  raw: Readonly<Record<string, unknown>>,
+  workflowName: string,
+  facts: RunFacts | null,
+): HistoryEntry | null {
+  const startedAt = asString(raw.startedAt);
+  if (startedAt === null) return null;
+  const status = asString(raw.status);
+  // running/queued → not finished, so not history.
+  if (status === 'running' || status === 'queued') return null;
+  const recorded = taskOutcomeOf(raw.taskOutcome) ?? workflowOutcome(status);
+  if (recorded === null) return null;
+  const finishedAt = asString(raw.endedAt);
+  const agenticTaskType =
+    raw.runKind === 'agentic' && ASK_TASK_TYPES.has(workflowName as TaskType)
+      ? (workflowName as TaskType)
+      : null;
+  return {
+    runId: asString(raw.runId) ?? dirName,
+    taskType: agenticTaskType ?? 'run',
+    intentText: agenticTaskType === null ? workflowName : (facts?.title ?? workflowName),
+    briefId: facts?.briefId ?? null,
+    status: OUTCOME_STATUS[recorded],
+    startedAt,
+    finishedAt,
+    durationMs: asNumber(raw.durationMs) ?? durationBetween(startedAt, finishedAt),
+    costUsd: facts?.costUsd ?? null,
+    provider:
+      agenticTaskType === null
+        ? null
+        : asString(
+            typeof raw.agent === 'object' && raw.agent !== null
+              ? (raw.agent as Record<string, unknown>).provider
+              : null,
+          ),
+    taskOutcome: recorded,
+    outcomeReason: reasonFor(recorded, raw, facts),
+  };
+}
 
-  return null;
+/**
+ * A saved ask/research Brief is `partial` exactly when it carries a shortfall
+ * notice, whatever word an older run recorded. An interrupted run, or one that
+ * failed, handed off or was stopped, keeps its recorded outcome.
+ */
+function briefOutcome(
+  recorded: TaskOutcome,
+  raw: Readonly<Record<string, unknown>>,
+  facts: RunFacts | null,
+): TaskOutcome {
+  if (recorded !== 'fulfilled' && recorded !== 'partial') return recorded;
+  if (raw.executionState === 'interrupted' || facts?.shortfalls === undefined) return recorded;
+  return facts.shortfalls.length > 0 ? 'partial' : 'fulfilled';
+}
+
+function reasonFor(
+  outcome: TaskOutcome,
+  raw: Readonly<Record<string, unknown>>,
+  facts: RunFacts | null,
+): string | null {
+  const terminal = facts?.terminal ?? null;
+  return describeOutcome({
+    outcome,
+    interrupted: raw.executionState === 'interrupted',
+    terminationReason: terminal?.terminationReason ?? asString(raw.terminationReason),
+    failureClass: terminal?.failureClass ?? null,
+    message: terminal?.message ?? null,
+    blocker: terminal?.blocker ?? null,
+    shortfalls: facts?.shortfalls ?? [],
+  });
 }
 
 const TASK_OUTCOMES: ReadonlySet<string> = new Set(TaskOutcome.options);
+
+/** The history `status` each outcome implies, so the two never disagree. */
+const OUTCOME_STATUS: Readonly<Record<TaskOutcome, HistoryStatus>> = {
+  fulfilled: 'succeeded',
+  partial: 'succeeded',
+  handoff: 'handoff',
+  failed: 'failed',
+  aborted: 'aborted',
+};
 
 /** A manifest's `taskOutcome`, or null when absent or not a known word. */
 function taskOutcomeOf(value: unknown): TaskOutcome | null {
   return typeof value === 'string' && TASK_OUTCOMES.has(value) ? (value as TaskOutcome) : null;
 }
 
-/** Maps ask-pipeline status (`ok`/`partial`/`failed`) to a history status. */
-function mapAskStatus(status: string | null): HistoryStatus {
-  return status === 'failed' ? 'failed' : 'succeeded';
+/** The outcome an ask-pipeline status (`ok`/`partial`/`failed`) implies. */
+function pipelineOutcome(status: string | null): TaskOutcome {
+  if (status === 'failed') return 'failed';
+  return status === 'partial' ? 'partial' : 'fulfilled';
 }
 
-/** Maps workflow run status to a terminal history status, or null if not terminal. */
-function mapRunStatus(status: string | null): HistoryStatus | null {
+/** The outcome a workflow run status implies, or null while the run has not ended. */
+function workflowOutcome(status: string | null): TaskOutcome | null {
   switch (status) {
     case 'completed':
-      return 'succeeded';
+      return 'fulfilled';
     case 'failed':
       return 'failed';
     case 'aborted':

@@ -6,6 +6,7 @@
 export {
   ArtifactAccessError,
   LedgerCursorError,
+  LedgerUnavailableError,
   RunNotFoundError,
   RunViewError,
   type ArtifactAccessCode,
@@ -18,15 +19,11 @@ export {
   type ResolveArtifactOptions,
 } from './artifact-gate.js';
 export {
-  ACTIVE_SCAN_CAP,
-  FILE_SCAN_CAP,
   NODE_LEDGER_FS,
-  START_SLACK_MS,
   compareNewestFirst,
   decodeLedgerCursor,
   encodeLedgerCursor,
   queryRunLedger,
-  runIdStartMs,
   type ActiveRun,
   type LedgerFs,
   type LedgerKey,

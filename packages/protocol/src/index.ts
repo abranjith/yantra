@@ -199,6 +199,17 @@ export {
   type TaskOutcomeMapping,
 } from './schemas/task-outcome.js';
 export {
+  OUTCOME_LABELS,
+  OUTCOME_ORDER,
+  OUTCOME_REASON_MAX,
+  SHORTFALL_NOTICE_KINDS,
+  describeOutcome,
+  isShortfallNotice,
+  outcomeFlagWord,
+  outcomeFromWord,
+  type OutcomeFacts,
+} from './schemas/outcome-words.js';
+export {
   LocatorCandidate,
   ParamDeclaration,
   RegexShape,

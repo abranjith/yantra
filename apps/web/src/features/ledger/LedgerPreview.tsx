@@ -103,10 +103,14 @@ function WhyItEnded({ view }: { readonly view: RunResultView }): ReactNode {
   const terminal = view.terminal;
   const outputs = view.artifacts.filter((item) => item.path === 'outputs.json').length;
   const lines = [
+    view.outcome_reason ?? undefined,
     terminal?.message,
     terminal?.blocker,
     terminal?.safest_next_action === undefined ? undefined : `Next: ${terminal.safest_next_action}`,
-  ].filter((line): line is string => line !== undefined && line !== '');
+  ].filter((line, index, all): line is string => {
+    if (line === undefined || line === '') return false;
+    return all.indexOf(line) === index;
+  });
   return (
     <div data-part="no-document" className="flex flex-col gap-2">
       <h3 className="type-label text-ink-3">Why it ended</h3>
@@ -143,10 +147,8 @@ function Loaded({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <OutcomeBadge
-          status={run?.status ?? (view.task_outcome === null ? 'unknown' : 'completed')}
-          taskOutcome={view.task_outcome ?? undefined}
-          executionState={view.execution_state ?? undefined}
-          wording="plain"
+          status={run?.status ?? view.status}
+          taskOutcome={run?.taskOutcome ?? view.task_outcome ?? undefined}
         />
         <span className="type-label text-ink-3">{view.mode === 'unknown' ? '' : view.mode}</span>
       </div>
@@ -156,6 +158,11 @@ function Loaded({
       >
         {goal}
       </h2>
+      {view.outcome_reason === null || view.document.kind === 'none' ? null : (
+        <p data-part="outcome-reason" className="text-caption text-ink-2">
+          {view.outcome_reason}
+        </p>
+      )}
       {view.document.kind === 'none' ? (
         <WhyItEnded view={view} />
       ) : shown.length === 0 ? null : (

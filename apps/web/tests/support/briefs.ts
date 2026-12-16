@@ -297,6 +297,7 @@ export function runView(overrides: Record<string, unknown> = {}): RunResultView 
     duration_ms: 60_000,
     status: 'completed',
     task_outcome: 'fulfilled',
+    outcome_reason: null,
     termination_reason: 'model_finished',
     execution_state: null,
     live: null,

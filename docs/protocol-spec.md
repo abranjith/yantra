@@ -3520,6 +3520,7 @@ A run in progress: never paginated, returned on the first page only.
 | taskType       | Additive (FEAT-066): the command that ran.                                                                                                                                                                                      |
 | costUsd        | Additive (FEAT-066): metered cost in USD, or null when not metered.                                                                                                                                                             |
 | hasDocument    | Additive (FEAT-066): the run saved a Brief or a templated document.                                                                                                                                                             |
+| outcomeReason  | Why the run ended as it did, in one sentence; null for a run that is simply done.                                                                                                                                               |
 | displayedState | queued, starting, running, waiting_for_you, needs_review (settings drift), start_outcome_unknown, worker_not_responding (no heartbeat for 30 s), or unknown_owner (the manifest says running but its owner cannot be verified). |
 
 Example:
@@ -3537,6 +3538,7 @@ Example:
   "taskType": "<taskType>",
   "costUsd": "<costUsd>",
   "hasDocument": "<hasDocument>",
+  "outcomeReason": "<outcomeReason>",
   "displayedState": "<displayedState>"
 }
 ```
@@ -3550,7 +3552,6 @@ A position in `started_at DESC, run_id DESC` order.
 | v          |             |
 | started_at |             |
 | run_id     |             |
-| source     |             |
 
 Example:
 
@@ -3558,8 +3559,7 @@ Example:
 {
   "v": "<v>",
   "started_at": "<started_at>",
-  "run_id": "<run_id>",
-  "source": "<source>"
+  "run_id": "<run_id>"
 }
 ```
 
@@ -3585,12 +3585,12 @@ Example:
 
 ## LedgerOutcomeFilter
 
-No description provided.
+Whether the task was done: fulfilled (every declared requirement met), partial (a result was saved but a requirement is unmet or no contract was declared), handoff (the run needs the user), failed (nothing usable was saved), or aborted (the user interrupted).
 
 Example:
 
 ```json
-"<value>"
+"fulfilled"
 ```
 
 ## ListResult
@@ -3617,19 +3617,20 @@ Example:
 
 One run in `yantra list --json`.
 
-| Field          | Description                                                                   |
-| -------------- | ----------------------------------------------------------------------------- |
-| kind           |                                                                               |
-| runId          | The run directory name.                                                       |
-| workflowName   | The workflow name, or the query or goal the run was started with.             |
-| status         | The history status or the manifest status, exactly as the CLI prints it.      |
-| startedAt      | ISO-8601 start time.                                                          |
-| durationMs     | Wall-clock duration, or null while unknown.                                   |
-| taskOutcome    | Present only on runs that recorded one.                                       |
-| executionState | `interrupted` when the run’s owner died and a reconciler ended it (FEAT-064). |
-| taskType       | Additive (FEAT-066): the command that ran.                                    |
-| costUsd        | Additive (FEAT-066): metered cost in USD, or null when not metered.           |
-| hasDocument    | Additive (FEAT-066): the run saved a Brief or a templated document.           |
+| Field          | Description                                                                       |
+| -------------- | --------------------------------------------------------------------------------- |
+| kind           |                                                                                   |
+| runId          | The run directory name.                                                           |
+| workflowName   | The workflow name, or the query or goal the run was started with.                 |
+| status         | The history status or the manifest status, exactly as the CLI prints it.          |
+| startedAt      | ISO-8601 start time.                                                              |
+| durationMs     | Wall-clock duration, or null while unknown.                                       |
+| taskOutcome    | Present only on runs that recorded one.                                           |
+| executionState | `interrupted` when the run’s owner died and a reconciler ended it (FEAT-064).     |
+| taskType       | Additive (FEAT-066): the command that ran.                                        |
+| costUsd        | Additive (FEAT-066): metered cost in USD, or null when not metered.               |
+| hasDocument    | Additive (FEAT-066): the run saved a Brief or a templated document.               |
+| outcomeReason  | Why the run ended as it did, in one sentence; null for a run that is simply done. |
 
 Example:
 
@@ -3645,7 +3646,8 @@ Example:
   "executionState": "<executionState>",
   "taskType": "<taskType>",
   "costUsd": "<costUsd>",
-  "hasDocument": "<hasDocument>"
+  "hasDocument": "<hasDocument>",
+  "outcomeReason": "<outcomeReason>"
 }
 ```
 
@@ -5017,17 +5019,15 @@ Example:
 
 ## RunLedgerPage
 
-One Ledger page.
+One Ledger page, read from the history index only.
 
-| Field          | Description                                                                  |
-| -------------- | ---------------------------------------------------------------------------- |
-| schemaVersion  |                                                                              |
-| kind           |                                                                              |
-| items          |                                                                              |
-| next_cursor    | Cursor for the next page; null on the last page.                             |
-| source         | `files` when the history index was unavailable and runs were read from disk. |
-| scan_truncated | File fallback only: the scan stopped at its directory cap.                   |
-| active         | Runs in progress (first page only).                                          |
+| Field         | Description                                      |
+| ------------- | ------------------------------------------------ |
+| schemaVersion |                                                  |
+| kind          |                                                  |
+| items         |                                                  |
+| next_cursor   | Cursor for the next page; null on the last page. |
+| active        | Runs in progress (first page only).              |
 
 Example:
 
@@ -5037,8 +5037,6 @@ Example:
   "kind": "<kind>",
   "items": "<items>",
   "next_cursor": "<next_cursor>",
-  "source": "<source>",
-  "scan_truncated": "<scan_truncated>",
   "active": "<active>"
 }
 ```
@@ -5052,7 +5050,7 @@ One Ledger page request.
 | target   |                                                              |
 | cursor   | Opaque cursor from a previous page’s `next_cursor`.          |
 | limit    | Page size, 1–200 (default 50).                               |
-| outcome  | Only these outcomes; `unknown` matches runs without one.     |
+| outcome  | Only these outcomes.                                         |
 | mode     | Only these commands.                                         |
 | since    | Only runs started at or after this instant.                  |
 | until    | Only runs started before this instant.                       |
@@ -5153,6 +5151,7 @@ One run, read for the app’s Run result page.
 | duration_ms         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | status              | The manifest status as the CLI prints it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | task_outcome        | Whether the task was done: fulfilled (every declared requirement met), partial (a result was saved but a requirement is unmet or no contract was declared), handoff (the run needs the user), failed (nothing usable was saved), or aborted (the user interrupted).                                                                                                                                                                                                                                        |
+| outcome_reason      | Why the run ended as it did, in one sentence; null when it is simply done.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | termination_reason  | Why the run stopped: stalled (no progress after recovery), turn-timeout (thinking limit), the model finished, a budget or the repeated-failure breaker ended it, a handoff was raised, the user aborted, or the provider failed. wall-clock-soft means the model finished after the exploration wind-down began. owner_lost means the process that owned the run died before writing a terminal result, and a reconciler recorded the end (FEAT-064). Added in FEAT-063: readable by new executables only. |
 | execution_state     | Set only by the reconciler when the owning process died before writing a terminal result (plan D7). Separate from the outcome, which follows the evidence and is never `aborted`. Absent for every run that ended on its own.                                                                                                                                                                                                                                                                              |
 | live                | Present only while the run has not ended; unknown_owner when its owner cannot be verified.                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -5177,6 +5176,7 @@ Example:
   "duration_ms": "<duration_ms>",
   "status": "<status>",
   "task_outcome": "<task_outcome>",
+  "outcome_reason": "<outcome_reason>",
   "termination_reason": "<termination_reason>",
   "execution_state": "<execution_state>",
   "live": "<live>",

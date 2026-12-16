@@ -29,19 +29,14 @@ describe('@no-llm Drshya Checkbox, chip appearance', () => {
   });
 });
 
-describe('@no-llm OutcomeBadge plain wording', () => {
-  it('says the outcome in one capitalized word', () => {
-    render(<OutcomeBadge status="completed" taskOutcome="fulfilled" wording="plain" />);
-    expect(screen.getByText('Fulfilled')).toBeTruthy();
-  });
-
-  it('falls back to the status word when no outcome was recorded', () => {
-    render(<OutcomeBadge status="completed" wording="plain" />);
-    expect(screen.getByText('Completed')).toBeTruthy();
-  });
-
-  it('keeps the CLI words by default', () => {
+describe('@no-llm OutcomeBadge wording', () => {
+  it('says the outcome as its label', () => {
     render(<OutcomeBadge status="completed" taskOutcome="fulfilled" />);
-    expect(screen.getByText('completed fulfilled')).toBeTruthy();
+    expect(screen.getByText('Done')).toBeTruthy();
+  });
+
+  it('falls back to the status word, capitalized, when no outcome was recorded', () => {
+    render(<OutcomeBadge status="completed" />);
+    expect(screen.getByText('Completed')).toBeTruthy();
   });
 });

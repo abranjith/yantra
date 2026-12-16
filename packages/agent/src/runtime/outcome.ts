@@ -201,10 +201,10 @@ const FIRST_LINE_ITEMS = 2;
  * requirement count, at most two unmet items, and the artifact path. Pure and
  * bounded to {@link FIRST_LINE_MAX} characters plus the path.
  *
- * - `Fulfilled: 3 of 3 requirements met. Brief: <path>`
+ * - `Done: 3 of 3 requirements met. Brief: <path>`
  * - `Partial: 1 of 3 requirements met; viewport screenshot not captured; fields 10 of 48 filled. Brief: <path>`
  * - `Partial: no task contract was declared. Brief: <path>`
- * - `Fulfilled. Brief: <path>` for `ask` and `research`.
+ * - `Done. Brief: <path>` for `ask` and `research`.
  *
  * A templated run says `report` instead of `Brief`.
  *
@@ -222,7 +222,7 @@ export function outcomeFirstLine(
 export function outcomeSummary(
   outcome: Extract<AgenticTaskOutcome, { kind: 'published' }>,
 ): string {
-  const word = outcome.taskOutcome === 'fulfilled' ? 'Fulfilled' : 'Partial';
+  const word = outcome.taskOutcome === 'fulfilled' ? 'Done' : 'Partial';
   const requirements = outcome.requirements;
   let body: string;
   if (requirements === null) {

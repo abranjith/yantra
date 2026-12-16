@@ -435,7 +435,7 @@ describe('@no-llm the other cards', () => {
       'Paused schedule',
       'Settings changed',
       'Missing information',
-      'Handoff',
+      'Run needs you',
       'Unclear start',
     ]);
   });

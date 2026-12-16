@@ -158,9 +158,7 @@ function RunHeader({
           className="vt-run-outcome"
           status={view.status}
           taskOutcome={view.task_outcome ?? undefined}
-          executionState={view.execution_state ?? undefined}
           displayedState={liveDisplayedState(view)}
-          wording="plain"
         />
         {view.mode === 'unknown' ? null : (
           <span data-part="mode" className="type-label text-ink-2">
@@ -179,6 +177,11 @@ function RunHeader({
       >
         {view.title}
       </h1>
+      {view.outcome_reason === null || view.live !== null ? null : (
+        <p data-part="outcome-reason" className="max-w-[980px] text-ink-2">
+          {view.outcome_reason}
+        </p>
+      )}
       {view.live?.state === 'unknown_owner' ? (
         <p role="note" className="text-signal-partial-ink">
           Status unknown — the owner of this run can’t be verified.

@@ -192,19 +192,25 @@ export async function seedRun(home: string, spec: SeedRunSpec): Promise<string> 
     ...(spec.manifest === undefined ? {} : { manifest: spec.manifest }),
     files,
   });
-  if (spec.recordHistory === true) {
-    const { db } = await openIndexDb();
-    try {
-      const recorded = await new SqliteHistoryStore({
-        db,
-        runsDir: runsDir(home),
-      }).recordFromRunDir(spec.runId);
-      if (!recorded.isOk) throw new Error(recorded.error.message);
-    } finally {
-      db.close();
-    }
-  }
+  if (spec.recordHistory === true) await recordRun(home, spec.runId);
   return dir;
+}
+
+/**
+ * Records a seeded run in the history index, as a run does when it ends. The
+ * Ledger and `yantra list` read finished runs from the index only.
+ */
+export async function recordRun(home: string, runId: string): Promise<void> {
+  const { db } = await openIndexDb();
+  try {
+    const recorded = await new SqliteHistoryStore({
+      db,
+      runsDir: runsDir(home),
+    }).recordFromRunDir(runId);
+    if (!recorded.isOk) throw new Error(recorded.error.message);
+  } finally {
+    db.close();
+  }
 }
 
 /** Appends raw lines to a seeded run's file (for example a `resolved` intervention entry). */

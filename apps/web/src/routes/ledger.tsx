@@ -32,6 +32,7 @@ import {
   buttonStyles,
   cn,
   DISPLAYED_STATE_LABELS,
+  OUTCOME_LABELS,
   OutcomeBadge,
   Select,
   Table,
@@ -69,12 +70,11 @@ export const OUTCOME_FILTERS: readonly {
   readonly id: LedgerOutcomeFilter;
   readonly label: string;
 }[] = [
-  { id: 'fulfilled', label: 'Fulfilled' },
-  { id: 'partial', label: 'Partial' },
-  { id: 'handoff', label: 'Handoff' },
-  { id: 'failed', label: 'Failed' },
-  { id: 'aborted', label: 'Aborted' },
-  { id: 'unknown', label: 'Not recorded' },
+  { id: 'fulfilled', label: OUTCOME_LABELS.fulfilled },
+  { id: 'partial', label: OUTCOME_LABELS.partial },
+  { id: 'handoff', label: OUTCOME_LABELS.handoff },
+  { id: 'failed', label: OUTCOME_LABELS.failed },
+  { id: 'aborted', label: OUTCOME_LABELS.aborted },
 ];
 
 const MODES: readonly { readonly id: LedgerMode; readonly label: string }[] = [
@@ -222,8 +222,21 @@ function GoalCell({ run }: { readonly run: ListRunItem }): ReactNode {
       >
         {run.workflowName}
       </span>
-      {/* ink-2, not ink-3: it must stay readable on the selected row's tint. */}
-      <span className="truncate type-engine text-micro text-ink-2">{run.runId}</span>
+      {/* ink-2, not ink-3: it must stay readable on the selected row's tint. The run
+          ID, then why the run ended as it did when it is not simply done, on one
+          line so every row keeps its height. */}
+      <span
+        className="truncate text-micro text-ink-2"
+        {...(run.outcomeReason == null ? {} : { title: run.outcomeReason })}
+      >
+        <span className="type-engine">{run.runId}</span>
+        {run.outcomeReason == null ? null : (
+          <>
+            {' · '}
+            <span data-part="outcome-reason">{run.outcomeReason}</span>
+          </>
+        )}
+      </span>
     </span>
   );
 }
@@ -242,14 +255,7 @@ const COLUMNS: readonly TableColumn<ListRunItem>[] = [
     id: 'outcome',
     header: 'Outcome',
     width: 136,
-    cell: (run) => (
-      <OutcomeBadge
-        status={run.status}
-        taskOutcome={run.taskOutcome}
-        executionState={run.executionState}
-        wording="plain"
-      />
-    ),
+    cell: (run) => <OutcomeBadge status={run.status} taskOutcome={run.taskOutcome} />,
   },
   { id: 'goal', header: 'Goal', isRowHeader: true, cell: (run) => <GoalCell run={run} /> },
   { id: 'mode', header: 'Mode', width: 116, cell: (run) => <ModeLabel mode={run.taskType} /> },
@@ -547,17 +553,6 @@ export function LedgerView({
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
-      {ledger.source === 'files' ? (
-        <p role="note" className="text-ink-2">
-          History index unavailable — showing runs from files only. Run `yantra doctor` to rebuild
-          the index.
-        </p>
-      ) : null}
-      {ledger.scanTruncated ? (
-        <p role="note" className="text-ink-2">
-          Showing the newest runs; refine filters to search further.
-        </p>
-      ) : null}
       <InProgress runs={ledger.active} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(22.5rem,27.5rem)]">
         <section aria-labelledby="ledger-history" className="flex min-w-0 flex-col gap-3">

@@ -32,6 +32,7 @@ function view(overrides: Record<string, unknown> = {}) {
     duration_ms: null,
     status: 'completed',
     task_outcome: null,
+    outcome_reason: null,
     termination_reason: null,
     execution_state: null,
     live: null,

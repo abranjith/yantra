@@ -40,7 +40,7 @@ import {
 import type { BriefRunArtifacts, RunRequest } from '@yantra/core/workflow/replay';
 import { exitCodeFor, taskOutcomeForReplay } from '@yantra/core/workflow/replay';
 import type { Brief } from '@yantra/protocol';
-import { COMMAND_REGISTRY, validateBrief } from '@yantra/protocol';
+import { COMMAND_REGISTRY, OUTCOME_LABELS, validateBrief } from '@yantra/protocol';
 import { type Command } from 'commander';
 
 import { createTerminalContext } from '../adapters/terminal/terminal-adapter.js';
@@ -277,7 +277,7 @@ export async function runHandler(
       });
     } else {
       const icon = outcome.kind === 'success' ? '✓' : outcome.kind === 'aborted' ? '⤺' : '✗';
-      context.output.stdout.write(`${icon} Run ${outcome.runId}: ${taskOutcome}\n`);
+      context.output.stdout.write(`${icon} Run ${outcome.runId}: ${OUTCOME_LABELS[taskOutcome]}\n`);
       if (outcome.kind === 'success') {
         if (brief === null) {
           context.output.stdout.write(renderOutputs(outcome.outputs));

@@ -8,6 +8,7 @@ import {
   SqliteHistoryStore,
   deriveHistoryEntry,
   type HistoryEntry,
+  type RunFacts,
 } from '../../src/index-db/history-store.js';
 import { MIGRATIONS, SCHEMA_VERSION, runMigrations } from '../../src/index-db/migrations.js';
 import { DatabaseSync } from '../../src/index-db/sqlite.js';
@@ -322,6 +323,70 @@ describe('@no-llm SqliteHistoryStore.rebuildFromRuns', () => {
     if (recorded.isOk) expect(recorded.value).toBe(false);
   });
 
+  it('records a research run with only disclosed notices as Done, and one that fell short as Partial', async () => {
+    const pipeline = (topic: string) => ({
+      task_id: topic,
+      type: 'research',
+      topic,
+      started_at: '2026-07-02T00:00:00.000Z',
+      finished_at: '2026-07-02T00:01:00.000Z',
+      status: 'partial',
+    });
+    const notice = (kind: string, reason: string) => ({ kind, reason, source: 'x' });
+    await writeRun('disclosed', pipeline('disclosed'), {
+      brief_id: 'b1',
+      notices: [
+        notice('fetch_failed', 'A page could not be loaded.'),
+        notice('source_excluded', 'An off-topic source was dropped.'),
+      ],
+    });
+    await writeRun('short', pipeline('short'), {
+      brief_id: 'b2',
+      notices: [
+        notice('fetch_failed', 'A page could not be loaded.'),
+        notice('limited_evidence', 'Only 2 sources were readable.'),
+      ],
+    });
+    const store = new SqliteHistoryStore({ db, runsDir });
+
+    expect((await store.rebuildFromRuns()).isOk).toBe(true);
+
+    const listed = await store.list();
+    const rows = Object.fromEntries(
+      (listed.isOk ? listed.value : []).map((row) => [
+        row.runId,
+        [row.taskOutcome, row.status, row.outcomeReason],
+      ]),
+    );
+    expect(rows).toEqual({
+      disclosed: ['fulfilled', 'succeeded', null],
+      short: ['partial', 'succeeded', 'Only 2 sources were readable.'],
+    });
+  });
+
+  it('records why a pipeline run failed from the reason its manifest carries', async () => {
+    await writeRun('failed', {
+      task_id: 'f',
+      type: 'ask',
+      query: 'q',
+      started_at: '2026-07-02T00:00:00.000Z',
+      finished_at: '2026-07-02T00:00:05.000Z',
+      status: 'failed',
+      failure_class: 'network_error',
+      failure_reason: 'getaddrinfo ENOTFOUND api.example.test',
+    });
+    const store = new SqliteHistoryStore({ db, runsDir });
+
+    expect((await store.rebuildFromRuns()).isOk).toBe(true);
+
+    const listed = await store.list();
+    expect(listed.isOk && listed.value[0]).toMatchObject({
+      taskOutcome: 'failed',
+      status: 'failed',
+      outcomeReason: 'getaddrinfo ENOTFOUND api.example.test.',
+    });
+  });
+
   it('returns zero rows when the runs directory is absent', async () => {
     const store = new SqliteHistoryStore({ db, runsDir: join(runsDir, 'does-not-exist') });
     const result = await store.rebuildFromRuns();
@@ -413,15 +478,138 @@ describe('@no-llm deriveHistoryEntry', () => {
     ).toBe('');
   });
 
-  it('reads the outcome word a pipeline manifest carries, and null for an unknown one', () => {
+  it('reads the outcome word a pipeline manifest carries, else the one its status implies', () => {
     const base = { type: 'research', topic: 't', started_at: '2026-07-01T00:00:00.000Z' };
-    expect(deriveHistoryEntry('r', { ...base, taskOutcome: 'partial' }, null)?.taskOutcome).toBe(
-      'partial',
+    const outcome = (extra: Record<string, unknown>) =>
+      deriveHistoryEntry('r', { ...base, ...extra }, null)?.taskOutcome;
+    expect(outcome({ taskOutcome: 'partial' })).toBe('partial');
+    expect(outcome({ taskOutcome: 'published', status: 'failed' })).toBe('failed');
+    expect(outcome({ status: 'partial' })).toBe('partial');
+    expect(outcome({ status: 'ok' })).toBe('fulfilled');
+    expect(outcome({})).toBe('fulfilled');
+  });
+});
+
+describe('@no-llm one outcome and its reason per run', () => {
+  const started = '2026-07-01T00:00:00.000Z';
+  const research = { type: 'research', topic: 't', started_at: started };
+  const noTerminal = {
+    terminationReason: null,
+    failureClass: null,
+    message: null,
+    blocker: null,
+  } as const;
+
+  function facts(extra: Partial<RunFacts> = {}): RunFacts {
+    return { briefId: 'b1', costUsd: null, ...extra };
+  }
+
+  it('makes a saved Brief partial only when it carries a shortfall notice', () => {
+    const fellShort = deriveHistoryEntry(
+      'r',
+      { ...research, status: 'partial' },
+      facts({ shortfalls: ['Only 1 source supported the answer.'] }),
     );
-    expect(deriveHistoryEntry('r', { ...base, taskOutcome: 'published' }, null)?.taskOutcome).toBe(
+    const disclosedOnly = deriveHistoryEntry(
+      'r',
+      { ...research, status: 'partial', taskOutcome: 'partial' },
+      facts({ shortfalls: [] }),
+    );
+
+    expect(fellShort).toMatchObject({
+      taskOutcome: 'partial',
+      status: 'succeeded',
+      outcomeReason: 'Only 1 source supported the answer.',
+    });
+    expect(disclosedOnly).toMatchObject({
+      taskOutcome: 'fulfilled',
+      status: 'succeeded',
+      outcomeReason: null,
+    });
+  });
+
+  it('keeps the recorded outcome when the Brief notices are unknown', () => {
+    const entry = deriveHistoryEntry('r', { ...research, taskOutcome: 'partial' }, facts());
+    expect(entry?.taskOutcome).toBe('partial');
+    expect(entry?.outcomeReason).toBe('The result is missing part of what was asked.');
+  });
+
+  it('keeps an interrupted run partial, and says it was interrupted', () => {
+    const entry = deriveHistoryEntry(
+      'r',
+      { ...research, taskOutcome: 'partial', executionState: 'interrupted' },
+      facts({ shortfalls: [] }),
+    );
+    expect(entry).toMatchObject({
+      taskOutcome: 'partial',
+      outcomeReason: 'Interrupted after saving part of the result.',
+    });
+  });
+
+  it('says why a failed pipeline run failed, from its terminal facts', () => {
+    const entry = deriveHistoryEntry(
+      'r',
+      { ...research, status: 'failed' },
+      facts({
+        briefId: null,
+        terminal: { ...noTerminal, failureClass: 'unexpected', message: 'search provider down' },
+      }),
+    );
+    expect(entry).toMatchObject({
+      taskOutcome: 'failed',
+      status: 'failed',
+      outcomeReason: 'search provider down.',
+    });
+  });
+
+  it('lets the status follow the outcome, never contradict it', () => {
+    const entry = deriveHistoryEntry(
+      'r',
+      { workflowName: 'w', status: 'failed', taskOutcome: 'partial', startedAt: started },
       null,
     );
-    expect(deriveHistoryEntry('r', base, null)?.taskOutcome).toBeNull();
+    expect(entry).toMatchObject({ taskOutcome: 'partial', status: 'succeeded' });
+  });
+
+  it.each([
+    ['completed', 'fulfilled', 'succeeded', null],
+    ['paused', 'handoff', 'handoff', 'It needs your input to continue.'],
+    ['aborted', 'aborted', 'aborted', 'You stopped the run.'],
+    ['failed', 'failed', 'failed', 'Nothing usable was saved.'],
+  ] as const)(
+    'gives a workflow run that ended %s the outcome %s',
+    (manifestStatus, outcome, status, reason) => {
+      const entry = deriveHistoryEntry(
+        'r',
+        { workflowName: 'w', status: manifestStatus, startedAt: started },
+        null,
+      );
+      expect(entry).toMatchObject({ taskOutcome: outcome, status, outcomeReason: reason });
+    },
+  );
+
+  it('words a workflow failure by its failure class', () => {
+    const entry = deriveHistoryEntry(
+      'r',
+      { workflowName: 'w', status: 'failed', startedAt: started },
+      facts({ briefId: null, terminal: { ...noTerminal, failureClass: 'navigation_timeout' } }),
+    );
+    expect(entry?.outcomeReason).toBe('A page took too long to load.');
+  });
+
+  it('reads a workflow-shaped manifest as a workflow even when it also has a type', () => {
+    const entry = deriveHistoryEntry(
+      'r',
+      {
+        workflowName: 'research',
+        runKind: 'agentic',
+        type: 'research',
+        status: 'completed',
+        startedAt: started,
+      },
+      null,
+    );
+    expect(entry).toMatchObject({ taskType: 'research', taskOutcome: 'fulfilled' });
   });
 });
 
@@ -470,7 +658,7 @@ describe('@no-llm history task outcome (FEAT-054)', () => {
     db.close();
   });
 
-  it('fills the column from manifests that carry taskOutcome, and only those', async () => {
+  it('fills the column for every run, from the recorded word or the status', async () => {
     const write = async (name: string, manifest: unknown) => {
       await mkdir(join(runsDir, name), { recursive: true });
       await writeFile(join(runsDir, name, 'manifest.json'), JSON.stringify(manifest), 'utf8');
@@ -494,10 +682,11 @@ describe('@no-llm history task outcome (FEAT-054)', () => {
     const byId = new Map(
       (listed.isOk ? listed.value : []).map((item) => [item.runId, item.taskOutcome]),
     );
+    // Every row has an outcome: the recorded word, else the one the status implies.
     expect(Object.fromEntries(byId)).toEqual({
       'new-run': 'partial',
-      'old-run': null,
-      'junk-run': null,
+      'old-run': 'fulfilled',
+      'junk-run': 'failed',
     });
     db.close();
   });

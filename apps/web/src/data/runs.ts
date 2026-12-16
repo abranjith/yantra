@@ -140,8 +140,6 @@ export function useRunLedger(filters: LedgerFilters) {
     ...query,
     rows: ledgerRows(query.data),
     active: first?.active ?? ([] as LedgerActiveRun[]),
-    source: first?.source ?? 'index',
-    scanTruncated: query.data?.pages.some((page) => page.scan_truncated === true) ?? false,
   };
 }
 

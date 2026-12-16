@@ -13,7 +13,12 @@ import {
   type HistoryEntry,
   type HistoryPageQuery,
 } from '../../src/index-db/history-store.js';
-import { MIGRATIONS, currentSchemaVersion, runMigrations } from '../../src/index-db/migrations.js';
+import {
+  MIGRATIONS,
+  SCHEMA_VERSION,
+  currentSchemaVersion,
+  runMigrations,
+} from '../../src/index-db/migrations.js';
 import { DatabaseSync } from '../../src/index-db/sqlite.js';
 
 function iso(second: number): string {
@@ -117,9 +122,10 @@ describe('filters', () => {
     expect(await ids({ outcome: ['fulfilled', 'partial'] })).toEqual(['run-0004', 'run-0001']);
   });
 
-  it('maps unknown to rows without an outcome (legacy rows)', async () => {
-    expect(await ids({ outcome: ['unknown'] })).toEqual(['run-0003']);
-    expect(await ids({ outcome: ['unknown', 'handoff'] })).toEqual(['run-0005', 'run-0003']);
+  it('never matches a row without an outcome, whatever outcomes are asked for', async () => {
+    expect(
+      await ids({ outcome: ['fulfilled', 'partial', 'handoff', 'failed', 'aborted'] }),
+    ).toEqual(['run-0005', 'run-0004', 'run-0002', 'run-0001']);
   });
 
   it('filters by mode', async () => {
@@ -204,6 +210,40 @@ describe('knownRunIds', () => {
   });
 });
 
+describe('migration v6', () => {
+  function columns(handle: DatabaseSync): string[] {
+    return (handle.prepare('PRAGMA table_info(history)').all() as { name: string }[]).map(
+      (row) => row.name,
+    );
+  }
+
+  it('adds the outcome_reason column to a v5 database, keeping its rows', () => {
+    const old = new DatabaseSync(':memory:');
+    try {
+      old.exec('BEGIN');
+      for (const migration of MIGRATIONS.filter((item) => item.version <= 5)) migration.up(old);
+      old.exec('PRAGMA user_version = 5');
+      old.exec('COMMIT');
+      old
+        .prepare(
+          `INSERT INTO history (run_id, task_type, intent_text, status, started_at)
+           VALUES ('r1', 'ask', 'hello', 'succeeded', '2026-07-01T00:00:00.000Z')`,
+        )
+        .run();
+      expect(columns(old)).not.toContain('outcome_reason');
+
+      expect(runMigrations(old)).toBe(6);
+
+      expect(columns(old)).toContain('outcome_reason');
+      expect(old.prepare('SELECT outcome_reason FROM history').get()).toEqual({
+        outcome_reason: null,
+      });
+    } finally {
+      old.close();
+    }
+  });
+});
+
 describe('migration v5', () => {
   function indexNames(handle: DatabaseSync): string[] {
     return (
@@ -229,9 +269,9 @@ describe('migration v5', () => {
       MIGRATIONS.find((item) => item.version === 5)!.up(old);
 
       // Assert
-      expect(version).toBe(5);
-      expect(again).toBe(5);
-      expect(currentSchemaVersion(old)).toBe(5);
+      expect(version).toBe(SCHEMA_VERSION);
+      expect(again).toBe(SCHEMA_VERSION);
+      expect(currentSchemaVersion(old)).toBe(SCHEMA_VERSION);
       expect(indexNames(old)).toContain('idx_history_started_run');
     } finally {
       old.close();

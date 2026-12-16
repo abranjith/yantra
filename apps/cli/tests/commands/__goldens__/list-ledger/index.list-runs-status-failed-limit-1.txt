@@ -1,1 +1,1 @@
-20261101T000040Z-fixture-0000abcd                 interrupted · failed    2000ms  workflow=fixture
+20261101T000015Z-ask-0000abcd                     Failed        1000ms  workflow=question 15  — A page took too long to load.

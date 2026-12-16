@@ -32,15 +32,20 @@ const TEXT: Record<string, string> = {
   two: 'In AI news, a startup raised forty-five million dollars to expand its coding assistant. The company said its model automates enterprise workflows.',
   three:
     'Chipmakers unveiled faster processors built for AI model training. One vendor listed its flagship accelerator at 328 dollars.',
+  four: 'AI news from Europe covered a new regulation that requires labels on generated images. Regulators said the rule takes effect next spring.',
+  five: 'In other AI news, a hospital network deployed a triage model across nine clinics. Staff reported shorter waiting times within a month.',
+  six: 'AI news on robotics: a warehouse operator added two hundred picking robots. The operator said throughput rose by a third.',
 };
-const rows: SearchResult[] = ['one', 'two', 'three', 'blocked'].map((id, rank) => ({
-  url: `https://user:pw@example.com/${id}?session=${CANARY}#frag`,
-  title: id,
-  snippet: id,
-  source: 'duckduckgo',
-  rank,
-  publishedAt: null,
-}));
+const searchRows = (ids: readonly string[]): SearchResult[] =>
+  ids.map((id, rank) => ({
+    url: `https://user:pw@example.com/${id}?session=${CANARY}#frag`,
+    title: id,
+    snippet: id,
+    source: 'duckduckgo',
+    rank,
+    publishedAt: null,
+  }));
+const rows = searchRows(['one', 'two', 'three', 'blocked']);
 const idOf = (url: string): string => new URL(url).pathname.slice(1);
 
 class MemoryCache implements AskCache {
@@ -58,11 +63,11 @@ class MemoryCache implements AskCache {
   }
 }
 
-async function pipeline(cache: AskCache = new MemoryCache()) {
+async function pipeline(cache: AskCache = new MemoryCache(), results: SearchResult[] = rows) {
   const root = await mkdtemp(join(tmpdir(), 'yantra-ask-events-'));
   dirs.push(root);
   const ask = new AskPipeline({
-    searchProvider: { name: 'duckduckgo', search: () => Promise.resolve(rows) },
+    searchProvider: { name: 'duckduckgo', search: () => Promise.resolve(results) },
     fetcher: {
       fetch: (url: string): Promise<FetchedDoc> => {
         if (idOf(url) === 'three') return Promise.reject(new Error('connection reset'));
@@ -150,6 +155,42 @@ const phaseKinds = new Set([
   'artifact_saved',
   'run_outcome',
 ]);
+
+function manifestOf(runDir: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(runDir, 'manifest.json'), 'utf8')) as Record<string, unknown>;
+}
+
+function noticesOf(runDir: string): { kind: string; reason: string }[] {
+  return (JSON.parse(readFileSync(join(runDir, 'brief.json'), 'utf8')) as Brief).notices;
+}
+
+describe('@no-llm ask outcome: partial only when the answer fell short', () => {
+  it('leaves a run whose only notice is a failed source fulfilled', async () => {
+    const { root, ask } = await pipeline(
+      new MemoryCache(),
+      searchRows(['one', 'two', 'three', 'four', 'five', 'six']),
+    );
+    await ask.run({ ...query, length: 'short', limit: 6 });
+    const runDir = await onlyRun(root);
+
+    expect(noticesOf(runDir).map((notice) => notice.kind)).toEqual(['fetch_failed']);
+    expect(manifestOf(runDir).status).toBe('ok');
+    expect((await records(runDir)).at(-1)?.event).toMatchObject({
+      kind: 'run_outcome',
+      task_outcome: 'fulfilled',
+    });
+  });
+
+  it('marks a run partial when a notice says the evidence fell short', async () => {
+    const { root, ask } = await pipeline();
+    await ask.run(query);
+    const runDir = await onlyRun(root);
+
+    expect(noticesOf(runDir).map((notice) => notice.kind)).toContain('limited_evidence');
+    expect(manifestOf(runDir).status).toBe('partial');
+    expect((await records(runDir)).at(-1)?.event).toMatchObject({ task_outcome: 'partial' });
+  });
+});
 
 describe('@no-llm ask run-events.jsonl', () => {
   it('records the phases in order, one source_fetched per source, and one final outcome', async () => {
@@ -303,6 +344,12 @@ describe('@no-llm ask run-events.jsonl', () => {
       task_outcome: 'failed',
       exit_code: 2,
       failure_class: 'unexpected',
+    });
+    // The manifest says why, so the Ledger can show it.
+    expect(manifestOf(await onlyRun(root))).toMatchObject({
+      status: 'failed',
+      failure_class: 'unexpected',
+      failure_reason: 'search down',
     });
   });
 });

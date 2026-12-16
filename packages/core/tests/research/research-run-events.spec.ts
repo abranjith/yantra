@@ -9,7 +9,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { RunEventRecordType } from '@yantra/protocol';
+import { err, ok, type Brief, type RunEventRecordType } from '@yantra/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { FetchedDoc, SearchResult } from '../../src/extraction/types.js';
@@ -18,6 +18,7 @@ import { ResearchLoop } from '../../src/research/research-loop.js';
 import type { ResearchOptions } from '../../src/research/types.js';
 import { readRunEvents } from '../../src/run-events/reader.js';
 import { DeterministicSynthesizer } from '../../src/synthesis/deterministic.js';
+import { SynthesisError, type Synthesizer } from '../../src/synthesis/types.js';
 
 const CANARY = 'sk-CANARY0123456789abcdefghijklmn';
 const FIXED = '2026-06-15T00:00:00.000Z';
@@ -43,7 +44,26 @@ function rowsFor(query: string): SearchResult[] {
 const article = (seed: string): string =>
   `Electric vehicles in ${seed} saw battery prices fall while charging networks expanded across regions. Analysts tracked ${seed} adoption figures and policy incentives for buyers.`;
 
-async function loop() {
+/** The deterministic synthesizer, minus its limited-evidence notice. */
+function enoughEvidence(): Synthesizer {
+  const inner = new DeterministicSynthesizer({ clock: () => new Date(FIXED) });
+  return {
+    strategy: 'deterministic',
+    synthesize: async (input, opts) => {
+      const result = await inner.synthesize(input, opts);
+      if (!result.isOk) return result;
+      const notices = result.value.brief.notices.filter(
+        (notice) => notice.kind !== 'limited_evidence',
+      );
+      return ok({ ...result.value, brief: { ...result.value.brief, notices } });
+    },
+  };
+}
+
+async function loop(
+  failing: (url: string) => boolean = () => false,
+  synthesizer: Synthesizer = new DeterministicSynthesizer({ clock: () => new Date(FIXED) }),
+) {
   const root = await mkdtemp(join(tmpdir(), 'yantra-research-events-'));
   dirs.push(root);
   searchCount = 0;
@@ -51,16 +71,18 @@ async function loop() {
     searchProvider: { name: 'duckduckgo', search: (q: string) => Promise.resolve(rowsFor(q)) },
     fetcher: {
       fetch: (url: string): Promise<FetchedDoc> =>
-        Promise.resolve({
-          url,
-          finalUrl: url,
-          fetchedAt: FIXED,
-          contentType: 'text/html',
-          html: `<p>${article(url)}</p>`,
-          statusCode: 200,
-          fetchMode: 'http',
-          elapsedMs: 5,
-        }),
+        failing(url)
+          ? Promise.reject(new Error('connection reset'))
+          : Promise.resolve({
+              url,
+              finalUrl: url,
+              fetchedAt: FIXED,
+              contentType: 'text/html',
+              html: `<p>${article(url)}</p>`,
+              statusCode: 200,
+              fetchMode: 'http',
+              elapsedMs: 5,
+            }),
     },
     extractor: {
       extract: (doc: FetchedDoc) =>
@@ -77,7 +99,7 @@ async function loop() {
         }),
     },
     ethicsGate: { checkUrl: () => Promise.resolve({ ok: true as const }) },
-    synthesizer: new DeterministicSynthesizer({ clock: () => new Date(FIXED) }),
+    synthesizer,
     queryGen: new FollowUpQueryGenerator(),
     logger: {
       info: () => undefined,
@@ -112,6 +134,69 @@ async function records(root: string): Promise<RunEventRecordType[]> {
   }
   return out;
 }
+
+async function runFiles(root: string): Promise<{ status: unknown; notices: Brief['notices'] }> {
+  const [runId] = await readdir(root);
+  const dir = join(root, runId!);
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as {
+    status: unknown;
+  };
+  const brief = JSON.parse(readFileSync(join(dir, 'brief.json'), 'utf8')) as Brief;
+  return { status: manifest.status, notices: brief.notices };
+}
+
+describe('@no-llm research outcome: partial only when the answer fell short', () => {
+  it('leaves a run whose only notice is a failed source fulfilled', async () => {
+    const { root, research } = await loop((url) => url.includes('-1-2'), enoughEvidence());
+    await research.run(options);
+    const files = await runFiles(root);
+
+    expect(files.notices.map((notice) => notice.kind)).toEqual(['fetch_failed']);
+    expect(files.status).toBe('ok');
+    expect((await records(root)).at(-1)?.event).toMatchObject({ task_outcome: 'fulfilled' });
+  });
+
+  it('marks a run partial when a notice says the evidence fell short', async () => {
+    const { root, research } = await loop((url) => url.includes('-1-2'));
+    await research.run(options);
+    const files = await runFiles(root);
+
+    expect(files.notices.map((notice) => notice.kind)).toContain('limited_evidence');
+    expect(files.status).toBe('partial');
+    expect((await records(root)).at(-1)?.event).toMatchObject({ task_outcome: 'partial' });
+  });
+});
+
+describe('@no-llm research failure', () => {
+  it('records why the run failed in its manifest', async () => {
+    const broken: Synthesizer = {
+      strategy: 'deterministic',
+      synthesize: () =>
+        Promise.resolve(
+          err(
+            new SynthesisError('synthesizer\u0007 exploded', {
+              query: 'q',
+              strategy: 'deterministic',
+            }),
+          ),
+        ),
+    };
+    const { root, research } = await loop(undefined, broken);
+
+    await expect(research.run(options)).rejects.toThrow(/exploded/u);
+
+    const [runId] = await readdir(root);
+    const manifest = JSON.parse(
+      readFileSync(join(root, runId!, 'manifest.json'), 'utf8'),
+    ) as Record<string, unknown>;
+    expect(manifest).toMatchObject({
+      status: 'failed',
+      failure_class: 'unexpected',
+      // Control characters never reach the manifest.
+      failure_reason: 'synthesizer exploded',
+    });
+  });
+});
 
 describe('@no-llm research run-events.jsonl', () => {
   it('records every hop’s phases with its hop index, then a budget snapshot', async () => {

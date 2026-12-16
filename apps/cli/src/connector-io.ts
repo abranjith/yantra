@@ -238,7 +238,7 @@ export class CommandConnectorIO implements ConnectorIO {
         return;
       case 'handoff':
         opts.errStream.write(
-          `\nHandoff: ${outcome.blocker}\nSafest next action: ${outcome.safestNextAction}\n`,
+          `\nNeeds you: ${outcome.blocker}\nSafest next action: ${outcome.safestNextAction}\n`,
         );
         return;
       case 'failed':
@@ -286,17 +286,17 @@ export function screenshotLines(
 /**
  * The one-line failure message `ask` and `research` raise for an outcome that
  * published nothing, led by its outcome word (FEAT-054 S9):
- * `Handoff: <blocker>: <next action>`, `Failed: <CODE>: <message>`, or
- * `Aborted: <CODE>: <message>`.
+ * `Needs you: <blocker>: <next action>`, `Failed: <CODE>: <message>`, or
+ * `Stopped: <CODE>: <message>`, using the Ledger's outcome words.
  */
 export function agentFailureLine(
   outcome: Exclude<AgenticTaskOutcome, { readonly kind: 'published' }>,
 ): string {
   switch (outcome.kind) {
     case 'handoff':
-      return `Handoff: ${outcome.blocker}: ${outcome.safestNextAction}`;
+      return `Needs you: ${outcome.blocker}: ${outcome.safestNextAction}`;
     case 'aborted':
-      return `Aborted: ${outcome.error.code}: ${outcome.error.message}`;
+      return `Stopped: ${outcome.error.code}: ${outcome.error.message}`;
     case 'failed':
     case 'budget_exhausted':
       return `Failed: ${outcome.error.code}: ${outcome.error.message}`;

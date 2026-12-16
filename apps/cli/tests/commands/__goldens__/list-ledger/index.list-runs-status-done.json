@@ -13,23 +13,6 @@
     },
     {
       "kind": "run",
-      "runId": "20261101T000125Z-research-0000abcd",
-      "workflowName": "deep question",
-      "status": "succeeded",
-      "startedAt": "2026-11-01T00:01:25.000Z",
-      "durationMs": 1000,
-      "taskOutcome": "partial"
-    },
-    {
-      "kind": "run",
-      "runId": "20261101T000120Z-pipeline-0000abcd",
-      "workflowName": "pipeline only",
-      "status": "succeeded",
-      "startedAt": "2026-11-01T00:01:20.000Z",
-      "durationMs": null
-    },
-    {
-      "kind": "run",
       "runId": "20261101T000010Z-fixture-0000abcd",
       "workflowName": "fixture",
       "status": "succeeded",

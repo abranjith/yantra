@@ -232,7 +232,7 @@ describe('read.list paging', () => {
       durationMs: 1,
       costUsd: null,
       provider: null,
-      taskOutcome: null,
+      taskOutcome: 'fulfilled',
     });
     for (let i = 0; i < 120; i++) await history.store.record(entry(i));
 
@@ -256,7 +256,7 @@ describe('read.list paging', () => {
     expect(seen).not.toContain('run-0999');
   }, 60_000);
 
-  it('pages the file-scan fallback identically when the index is unavailable', async () => {
+  it('fails with index_unavailable when the index cannot open, never reading run files', async () => {
     // Arrange: the index cannot open (a broken index.db is rebuilt instead, so stub it).
     methods = new RpcMethodRegistry();
     registerReads(methods, {
@@ -264,34 +264,41 @@ describe('read.list paging', () => {
       cwd: dataDir(),
       openHistory: () => Promise.resolve(null),
     });
-    for (let i = 0; i < 120; i++) await writeRun(`file-${String(i).padStart(4, '0')}`, at(i));
+    await writeRun('file-0001', at(1));
 
     // Act
-    const seen: string[] = [];
-    let cursor: string | undefined;
-    for (;;) {
-      const page = await ledger({ limit: 50, ...(cursor ? { cursor } : {}) });
-      expect(page.source).toBe('files');
-      seen.push(...page.items.map((item) => item.runId));
-      if (page.next_cursor === null) break;
-      cursor = page.next_cursor;
-    }
+    const error = await ledger({ limit: 50 }).catch((caught: unknown) => caught);
 
     // Assert
-    expect(seen).toHaveLength(120);
-    expect(new Set(seen).size).toBe(120);
-    expect(seen[0]).toBe('file-0119');
-    expect(seen.at(-1)).toBe('file-0000');
-  }, 60_000);
+    expect(error).toBeInstanceOf(RpcError);
+    expect((error as RpcError).data).toMatchObject({
+      code: 'index_unavailable',
+      remediation: 'Run `yantra doctor` to check it.',
+    });
+  });
 
-  it('returns the other rows when one manifest is corrupt', async () => {
-    await writeRun('good-a', at(1));
-    await writeRun('good-b', at(2));
-    await mkdir(join(runsRoot(), 'broken'), { recursive: true });
-    await writeFile(join(runsRoot(), 'broken', 'manifest.json'), '{ not json');
+  it('lists only the runs the index knows, never a run folder it lacks', async () => {
+    await writeRun('folder-only', at(2));
+    const history = await openHistory();
+    if (history === null) throw new Error('index unavailable');
+    await history.store.record({
+      runId: 'indexed',
+      taskType: 'ask',
+      intentText: 'q',
+      briefId: null,
+      status: 'succeeded',
+      startedAt: at(1),
+      finishedAt: at(1),
+      durationMs: 1,
+      costUsd: null,
+      provider: null,
+      taskOutcome: 'fulfilled',
+    });
+    history.close();
+
     const page = await ledger();
-    const ids = page.items.map((item) => item.runId);
-    expect(ids).toEqual(['good-b', 'good-a']);
+
+    expect(page.items.map((item) => item.runId)).toEqual(['indexed']);
   });
 
   it.each([

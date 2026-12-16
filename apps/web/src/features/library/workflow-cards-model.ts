@@ -4,7 +4,7 @@
  */
 
 import type { ListRunItem, ListWorkflowItem, ScheduleRow } from '@yantra/protocol';
-import type { TwinShell } from '@yantra/ui';
+import { OUTCOME_LABELS, type TwinShell } from '@yantra/ui';
 
 import { hostShell, twinText } from '../cockpit/cli-twin.js';
 import { formatWhen } from '../format.js';
@@ -80,14 +80,8 @@ export interface LastRunWords {
   readonly when: string;
 }
 
-const OUTCOME_WORDS: Readonly<Record<LastRunOutcome, string>> = {
-  fulfilled: 'Fulfilled',
-  partial: 'Partial',
-  handoff: 'Handoff',
-  failed: 'Failed',
-  aborted: 'Aborted',
-  other: 'Not recorded',
-};
+/** The Ledger's five outcome words (Done, Partial, Needs you, Failed, Stopped). */
+const OUTCOME_WORDS: Readonly<Record<Exclude<LastRunOutcome, 'other'>, string>> = OUTCOME_LABELS;
 
 /** The Last run line for `run`, or "Never run" with the day the workflow was saved. */
 export function lastRunWords(
@@ -106,9 +100,7 @@ export function lastRunWords(
   // handoff stop, say) takes that outcome's shape and color.
   const outcome: LastRunOutcome =
     run.taskOutcome ??
-    (Object.hasOwn(OUTCOME_WORDS, run.status) && run.status !== 'other'
-      ? (run.status as LastRunOutcome)
-      : 'other');
+    (Object.hasOwn(OUTCOME_WORDS, run.status) ? (run.status as LastRunOutcome) : 'other');
   return {
     outcome,
     word: outcome === 'other' ? capitalized(run.status) : OUTCOME_WORDS[outcome],

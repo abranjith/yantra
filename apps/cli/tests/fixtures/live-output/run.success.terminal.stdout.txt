@@ -1,4 +1,4 @@
-✓ Run run-fixed: fulfilled
+✓ Run run-fixed: Done
 
 answer:
   Delivered Monday

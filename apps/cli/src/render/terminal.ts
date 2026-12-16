@@ -79,12 +79,15 @@ export class TerminalRenderer implements OutputRenderer {
         );
       } else {
         const duration = item.durationMs === null ? '—' : `${item.durationMs}ms`;
-        // The outcome word sits beside the status when the run recorded one;
-        // a run whose owner died reads `interrupted · <outcome>` (FEAT-064).
+        // One status per run (its outcome), and why when it is not simply done.
         const status = listOutcomeSegment(item);
+        const reason =
+          item.outcomeReason === undefined || item.outcomeReason === null
+            ? ''
+            : `  — ${item.outcomeReason}`;
         lines.push(
           `${item.runId.padEnd(48)}  ${status.padEnd(10)}  ${duration.padStart(8)}  ` +
-            `workflow=${item.workflowName}`,
+            `workflow=${item.workflowName}${reason}`,
         );
       }
     }

@@ -157,11 +157,11 @@ describe('@no-llm Stop in the cockpit', () => {
     await waitFor(() => {
       expect(screen.getByRole('region', { name: 'Run status: finished' })).toBeDefined();
     });
-    expect(screen.getByText('The run ended aborted.')).toBeDefined();
+    expect(screen.getByText('The run ended: Stopped.')).toBeDefined();
     expect(screen.queryByRole('button', { name: /^Stop/u })).toBeNull();
   });
 
-  it('shows a forced stop ending interrupted, in the CLI’s words', async () => {
+  it('shows a forced stop ending interrupted, in the shared outcome words', async () => {
     const { rpc, push } = host(['research', 'q', '--no-llm']);
     const stop = await cockpit(rpc);
     expect(stop.textContent).toBe('Stop (force)');
@@ -182,7 +182,7 @@ describe('@no-llm Stop in the cockpit', () => {
     await waitFor(() => {
       expect(
         screen.getByText(
-          'The run ended interrupted · partial: its process was lost and the run was reconciled.',
+          'The run ended: Partial. Its process was lost and the run was reconciled.',
         ),
       ).toBeDefined();
     });

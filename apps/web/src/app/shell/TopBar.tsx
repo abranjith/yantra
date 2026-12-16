@@ -39,7 +39,7 @@ export const STATUS_WORDS: Readonly<Record<BinduState, string>> = {
   thinking: 'Thinking',
   acting: 'Acting',
   needs_you: 'Needs you',
-  fulfilled: 'Fulfilled',
+  fulfilled: 'Done',
 };
 
 /**

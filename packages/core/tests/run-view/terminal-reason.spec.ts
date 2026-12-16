@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   TERMINAL_TAIL_BYTES,
   boundedText,
+  readTerminalFacts,
   readTerminalReason,
   type TerminalManifestFields,
 } from '../../src/run-view/terminal-reason.js';
@@ -183,6 +184,61 @@ describe('readTerminalReason', () => {
     expect(filler.length).toBeGreaterThan(TERMINAL_TAIL_BYTES);
     // The early failure is outside the tail; nothing later records one.
     expect(await readTerminalReason(runDir, NO_MANIFEST)).toBeNull();
+  });
+});
+
+describe('readTerminalFacts', () => {
+  it('keeps the most specific failure class over the run-event catch-all', async () => {
+    const runDir = await dir({
+      'run-events.jsonl': jsonl([outcome(1, { failure_class: 'unexpected' })]),
+      'events.jsonl': jsonl([{ kind: 'task_failed', failure_class: 'navigation_timeout' }]),
+    });
+
+    expect(await readTerminalFacts(runDir, NO_MANIFEST)).toMatchObject({
+      failureClass: 'navigation_timeout',
+      terminationReason: 'tool-budget',
+    });
+  });
+
+  it('falls back to unexpected when no source says more', async () => {
+    const runDir = await dir({
+      'run-events.jsonl': jsonl([outcome(1, { failure_class: 'unexpected' })]),
+    });
+    expect((await readTerminalFacts(runDir, NO_MANIFEST)).failureClass).toBe('unexpected');
+  });
+
+  it('takes the message from the manifest, never the run-event stop_detail token', async () => {
+    const runDir = await dir({
+      'run-events.jsonl': jsonl([outcome(1, { stop_detail: 'coverage_met' })]),
+    });
+
+    const facts = await readTerminalFacts(runDir, MANIFEST);
+
+    expect(facts.message).toBe('Provider down');
+    expect(facts.terminationReason).toBe('provider_failed');
+  });
+
+  it('has no message when only a stop_detail token was recorded', async () => {
+    const runDir = await dir({
+      'run-events.jsonl': jsonl([outcome(1, { stop_detail: 'coverage_met' })]),
+    });
+    expect((await readTerminalFacts(runDir, NO_MANIFEST)).message).toBeNull();
+  });
+
+  it('reads a handoff blocker from events.jsonl', async () => {
+    const runDir = await dir({
+      'events.jsonl': jsonl([{ kind: 'human_handoff_requested', step_id: 's', reason: 'captcha' }]),
+    });
+    expect((await readTerminalFacts(runDir, NO_MANIFEST)).blocker).toBe('captcha');
+  });
+
+  it('is all null when nothing was recorded', async () => {
+    expect(await readTerminalFacts(await dir({}), NO_MANIFEST)).toEqual({
+      terminationReason: null,
+      failureClass: null,
+      message: null,
+      blocker: null,
+    });
   });
 });
 

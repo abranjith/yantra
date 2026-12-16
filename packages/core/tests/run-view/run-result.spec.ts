@@ -268,6 +268,69 @@ describe('the manifest', () => {
   });
 });
 
+describe('the outcome and its reason', () => {
+  it('gives a run that is simply done no reason', async () => {
+    const view = await read(askBriefRun(50));
+    expect(view).toMatchObject({ task_outcome: 'fulfilled', outcome_reason: null });
+  });
+
+  it('says why a startup failure failed', async () => {
+    const view = await read(startupFailureRun(51));
+    expect(view).toMatchObject({
+      task_outcome: 'failed',
+      outcome_reason: 'No credentials for anthropic. Run `yantra model auth`.',
+    });
+  });
+
+  it('says an interrupted run was interrupted', async () => {
+    const view = await read(interruptedLegacyRun(52));
+    expect(view.outcome_reason).toBe('Interrupted: Yantra stopped before the run finished.');
+  });
+
+  it('reads the same outcome and reason the Ledger shows for a research run', async () => {
+    // A finished deterministic research run that fell short.
+    const runId = fixtureRunId(53);
+    const view = await read({
+      runId,
+      manifest: {
+        task_id: 't',
+        type: 'research',
+        topic: 'grinders',
+        started_at: fixtureInstant(53),
+        finished_at: fixtureInstant(54),
+        status: 'partial',
+      },
+      files: {
+        'brief.json': {
+          ...fixtureBrief(),
+          notices: [
+            { kind: 'fetch_failed', reason: 'connection reset', source: 'example.com' },
+            {
+              kind: 'limited_evidence',
+              reason: 'only 2 relevant findings met the evidence bar',
+              source: 'synthesis',
+            },
+          ],
+        },
+      },
+    });
+    expect(view).toMatchObject({
+      mode: 'research',
+      task_outcome: 'partial',
+      outcome_reason: 'Only 2 relevant findings met the evidence bar.',
+    });
+  });
+
+  it('has no reason while the run is live', async () => {
+    const runId = fixtureRunId(55);
+    const view = await read(
+      { runId, manifest: agenticManifest(runId, 'ask', { status: 'running' }) },
+      { live: () => Promise.resolve('running' as const) },
+    );
+    expect(view.outcome_reason).toBeNull();
+  });
+});
+
 describe('live flag', () => {
   it('passes the manifest status to the live probe and reports its answer', async () => {
     const live = vi.fn(() => Promise.resolve('unknown_owner' as const));

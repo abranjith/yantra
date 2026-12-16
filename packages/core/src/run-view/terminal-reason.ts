@@ -164,3 +164,44 @@ export async function readTerminalReason(
     (await fromReport(runDir, fs))
   );
 }
+
+/** Every recorded fact about how a run ended, merged across all four sources. */
+export interface TerminalFacts {
+  readonly terminationReason: string | null;
+  /** The most specific failure class recorded; `unexpected` only when nothing says more. */
+  readonly failureClass: string | null;
+  /** A human-readable error message (never the run-event `stop_detail` token). */
+  readonly message: string | null;
+  readonly blocker: string | null;
+}
+
+/**
+ * Reads every source {@link readTerminalReason} knows, rather than stopping at
+ * the first, and keeps the most specific value of each field: the run-event
+ * outcome often records only `unexpected`, while the manifest, `events.jsonl`
+ * or `report.md` name the actual failure and its message.
+ */
+export async function readTerminalFacts(
+  runDir: string,
+  manifest: TerminalManifestFields | null,
+  fs?: BoundedReadFs,
+): Promise<TerminalFacts> {
+  const sources = [
+    fromManifest(manifest),
+    await fromRunEvents(runDir, fs),
+    await fromEvents(runDir, fs),
+    await fromReport(runDir, fs),
+  ].filter((reason): reason is TerminalReason => reason !== null);
+  const first = (pick: (reason: TerminalReason) => string | undefined): string | null =>
+    sources.map(pick).find((value) => value !== undefined) ?? null;
+  const classes = sources
+    .map((reason) => reason.failure_class)
+    .filter((value): value is string => value !== undefined);
+  return {
+    terminationReason: first((reason) => reason.termination_reason),
+    failureClass: classes.find((value) => value !== 'unexpected') ?? classes[0] ?? null,
+    // A run-event `message` is its `stop_detail` token (`coverage_met`), not prose.
+    message: first((reason) => (reason.source === 'run_outcome' ? undefined : reason.message)),
+    blocker: first((reason) => reason.blocker),
+  };
+}

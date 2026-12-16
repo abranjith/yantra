@@ -44,6 +44,7 @@ const RUNS: readonly ListRunItem[] = [
     workflowName: 'monthly-bills',
     taskType: 'run',
     taskOutcome: 'partial',
+    outcomeReason: 'Step 3 found no statement for the month.',
     costUsd: null,
   }),
   run({ runId: 'r-fourth' }),
@@ -106,7 +107,7 @@ describe('@no-llm recent runs', () => {
     ).toBeDefined();
   });
 
-  it('draws a handoff in Rani with the plain outcome word', async () => {
+  it('draws a handoff in Rani as Needs you', async () => {
     await renderAt('/mission', host({ items: RUNS, next_cursor: null }));
     await waitFor(() => {
       expect(card('r-handoff')).not.toBeNull();
@@ -114,7 +115,20 @@ describe('@no-llm recent runs', () => {
 
     const badge = card('r-handoff').querySelector('[data-part="outcome"]')!;
     expect(badge.getAttribute('data-tone')).toBe('attention');
-    expect(badge.textContent).toBe('Handoff');
+    expect(badge.textContent).toBe('Needs you');
+  });
+
+  it('says why a run did not simply finish, and nothing for a done run', async () => {
+    await renderAt('/mission', host({ items: RUNS, next_cursor: null }));
+    await waitFor(() => {
+      expect(card('r-workflow')).not.toBeNull();
+    });
+
+    expect(card('r-workflow').querySelector('[data-part="outcome-reason"]')?.textContent).toBe(
+      'Step 3 found no statement for the month.',
+    );
+    expect(card('r-workflow').querySelector('[data-part="outcome"]')?.textContent).toBe('Partial');
+    expect(card('r-research').querySelector('[data-part="outcome-reason"]')).toBeNull();
   });
 
   it('sets a workflow run’s goal in mono and a model run’s in the body voice', async () => {

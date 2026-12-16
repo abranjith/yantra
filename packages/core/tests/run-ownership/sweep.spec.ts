@@ -14,6 +14,7 @@ import { claimLease } from '../../src/run-ownership/lease-store.js';
 import type { ReconcileResult } from '../../src/run-ownership/reconciler.js';
 import {
   findLiveOwners,
+  leasedRunIds,
   listPossibleOrphans,
   readExecutionState,
   reconcileAll,
@@ -155,6 +156,24 @@ describe('@no-llm reconcileAll', () => {
     const runDir = await leasedRun(root, 'real', DEAD);
     await reconcileAll({ trigger: 'list', root, probe: probe() });
     expect(await readExecutionState(runDir)).toBe('interrupted');
+  });
+});
+
+describe('@no-llm leasedRunIds', () => {
+  it('lists the runs that hold a lease, and none without one', async () => {
+    const root = makeTempDir();
+    await leasedRun(root, 'r-live', ALIVE);
+    mkdirSync(join(root, 'r-finished'), { recursive: true });
+    writeFileSync(
+      join(root, 'r-finished', 'manifest.json'),
+      JSON.stringify({ runId: 'r-finished', status: 'completed' }),
+    );
+
+    expect(await leasedRunIds(root)).toEqual(['r-live']);
+  });
+
+  it('is empty for a runs directory that does not exist', async () => {
+    expect(await leasedRunIds(join(makeTempDir(), 'missing'))).toEqual([]);
   });
 });
 

@@ -27,6 +27,8 @@ import { RunLeaseHeldError } from '../../src/run-ownership/errors.js';
 import { claimLease, readLease, readOwnedBrowsers } from '../../src/run-ownership/lease-store.js';
 import {
   RunOwnershipSession,
+  setRunFinishedHook,
+  type FinishedRun,
   type RunChannelEndpoint,
   type StartRunChannel,
 } from '../../src/run-ownership/ownership-session.js';
@@ -263,6 +265,59 @@ describe('@no-llm RunOwnershipSession', () => {
     await Promise.all([session.finish(), session.finish()]);
     await session.finish();
     expect(log).toEqual(['listen:43', 'close:1000:lease=true']);
+    expect(await readLease(runDir)).toEqual({ kind: 'absent' });
+  });
+
+  it('runs the run-finished hook once, after the lease is released', async () => {
+    const runDir = makeTempDir();
+    const seen: (FinishedRun & { leaseHeld: boolean })[] = [];
+    const previous = setRunFinishedHook((run) => {
+      seen.push({ ...run, leaseHeld: existsSync(join(runDir, RUN_LEASE_FILENAME)) });
+      return Promise.resolve();
+    });
+    try {
+      const session = await RunOwnershipSession.open({
+        runDir,
+        runId: 'r1',
+        origin: 'terminal',
+        executionClass: 'run',
+        command: ['ask'],
+        identity: OWNER,
+        startChannel: fakeChannel([], runDir),
+      });
+      await Promise.all([session.finish(), session.finish()]);
+      await session.finish();
+    } finally {
+      setRunFinishedHook(previous);
+    }
+    expect(seen).toEqual([{ runId: runDir.split(/[\\/]/u).at(-1), runDir, leaseHeld: false }]);
+  });
+
+  it('logs a failing run-finished hook and still finishes', async () => {
+    const runDir = makeTempDir();
+    const warnings: string[] = [];
+    const previous = setRunFinishedHook(() => Promise.reject(new Error('index locked')));
+    try {
+      const session = await RunOwnershipSession.open({
+        runDir,
+        runId: 'r1',
+        origin: 'terminal',
+        executionClass: 'run',
+        command: ['ask'],
+        identity: OWNER,
+        startChannel: fakeChannel([], runDir),
+        logger: {
+          info: () => undefined,
+          warn: (_fields, message) => warnings.push(String(message)),
+          error: () => undefined,
+          debug: () => undefined,
+        },
+      });
+      await expect(session.finish()).resolves.toBeUndefined();
+    } finally {
+      setRunFinishedHook(previous);
+    }
+    expect(warnings).toContain('run_finished_hook_failed');
     expect(await readLease(runDir)).toEqual({ kind: 'absent' });
   });
 

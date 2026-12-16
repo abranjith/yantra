@@ -711,7 +711,7 @@ A location-dependent goal such as "hotels near me" requires a configured, grante
 During a human-readable run, stdout contains bounded assistant progress, compact tool status lines, and, once a result is published, an outcome line and the run id; the `understood:` contract echo and `progress:` and `recovery:` lines go to stderr. Raw tool parameters and results are not streamed. The outcome line leads with the outcome word, counts the requirements, names at most two unmet items followed by `+N more`, and ends with the artifact path:
 
 ```text
-Fulfilled: 4 of 4 requirements met. Brief: <run-dir>/brief.html
+Done: 4 of 4 requirements met. Brief: <run-dir>/brief.html
 Partial: 2 of 4 requirements met; fields not counted (inventory_unavailable); viewport screenshot not captured. Brief: <run-dir>/brief.html
 Partial: no task contract was declared. Brief: <run-dir>/brief.html
 ```
@@ -721,7 +721,7 @@ A templated run says `report:` in place of `Brief:`. The text before the path is
 When the run saved screenshots, one line per `browser_capture` call follows the outcome line, before `Run:`. Each line names the call's first file by absolute path. A call that wrote several files adds `(part 1 of <n>)`, and a clipped or truncated set adds `(incomplete: <label>)`. At most three lines are printed, then one line counts the rest:
 
 ```text
-Fulfilled: 2 of 2 requirements met. Brief: <run-dir>/brief.html
+Done: 2 of 2 requirements met. Brief: <run-dir>/brief.html
 Screenshot: <run-dir>/screenshots/capture-1-<sha256-prefix>.png
 Screenshot: <run-dir>/screenshots/capture-2-<sha256-prefix>-p1.png (part 1 of 6) (incomplete: truncated)
 Run: <run-id>

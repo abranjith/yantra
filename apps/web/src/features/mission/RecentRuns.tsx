@@ -84,17 +84,17 @@ export function RecentRunCard({ item }: { readonly item: ListRunItem }): ReactNo
       className="flex flex-col gap-2.5 rounded-frame border border-rule bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <OutcomeBadge
-          status={item.status}
-          taskOutcome={item.taskOutcome}
-          executionState={item.executionState}
-          wording="plain"
-        />
+        <OutcomeBadge status={item.status} taskOutcome={item.taskOutcome} />
         <span className="type-label text-ink-3">{modeLabel(item)}</span>
       </div>
       <p data-part="goal" className={workflow ? 'type-engine text-caption text-ink' : 'text-ink'}>
         {item.workflowName}
       </p>
+      {item.outcomeReason === null || item.outcomeReason === undefined ? null : (
+        <p data-part="outcome-reason" className="line-clamp-2 text-caption text-ink-2">
+          {item.outcomeReason}
+        </p>
+      )}
       <p data-volatile className="type-engine text-micro text-ink-3">
         {recentRunMeta(item).join(' · ')}
       </p>

@@ -71,7 +71,7 @@ Interface Study 02 draws it, in three sections:
   - **Missing information**: one field per missing item and **Run again with
     these**, which starts the run again with your answers added to the goal as
     plain text ("Label: answer" lines). Never put a password there;
-  - **Handoff**: what stopped the run, "Safest next step: …", **Open result**,
+  - **Run needs you**: what stopped the run, "Safest next step: …", **Open result**,
     and **Resume** when the run can resume;
   - **Unclear start**: a queued run that may or may not have started before
     the app stopped, with **Start anyway** (it may repeat what it did) or
@@ -260,24 +260,27 @@ Select one to see what it found." It reads runs through the same function as
   A run without a document shows why it ended and whether it saved outputs. If
   the run cannot be read, the pane says "Couldn't read this run." with
   **Retry**.
-- **The Outcome column** says the outcome in one word: Fulfilled, Partial,
-  Handoff, Failed or Aborted. A run that recorded no outcome shows its status
-  word instead (for example Succeeded). Interrupted appears as a separate
-  chip. Each outcome also has an icon, so color is never the only signal. A
-  value a run did not record shows `—`. `yantra list` prints the same values in
-  its own form, for example `succeeded fulfilled`.
+- **The Outcome column** says the outcome in one word: **Done**, **Partial**,
+  **Needs you**, **Failed** or **Stopped**. Every ended run has exactly one of
+  these. Partial means the answer fell short (too little evidence, a gap in
+  what was asked for, or the budget ran out); sources that were skipped or
+  could not be read do not by themselves make a run Partial. After the run ID, a
+  run that is not Done says why, for example "Only 2 relevant
+  findings met the evidence bar." or "Interrupted: Yantra stopped before the
+  run finished." Each outcome also has an icon, so color is never the only
+  signal. `yantra list` prints the same words and reasons.
 
 **Filters.** You can narrow History by:
 
 | Filter  | Choices                                                                                                      |
 | ------- | ------------------------------------------------------------------------------------------------------------ |
-| Outcome | Toggle chips Fulfilled, Partial, Handoff, Failed, Aborted and Not recorded (older runs), all on at first     |
+| Outcome | Toggle chips Done, Partial, Needs you, Failed and Stopped, all on at first                                   |
 | Mode    | **Any mode**, or one of Ask, Research, Do, Run                                                               |
 | When    | **Any time**, **Today**, **This week** or **This month** ("These dates" for a link that sets other days)     |
 | Search  | "Search goals and workflows": text in the run's goal or workflow name, or its run ID (any case, ≤ 200 chars) |
 
 Each outcome chip has a dot whose shape differs (circle, half circle, diamond,
-square, ring, dash) as well as its color, and says whether it is on. Turning
+square, ring) as well as its color, and says whether it is on. Turning
 one off hides those runs; the last chip on cannot be turned off. Beside the
 filters, a count reads, for example, "11 runs this week" ("50+ runs" when more
 are still to load).
@@ -293,11 +296,11 @@ merges it into what you have already loaded, so no loaded row is lost. New
 runs are announced to screen readers as, for example, "2 new runs". Focus
 never moves.
 
-**Reading from files.** If the history index is unavailable, the Ledger reads
-run directories instead and says: "History index unavailable — showing runs
-from files only. Run `yantra doctor` to rebuild the index." Each page then
-reads at most 2,000 run directories. When it stops there, the Ledger says
-"Showing the newest runs; refine filters to search further."
+**One source.** History is read only from the history index (`index.db`); it
+never scans run folders. Every run is recorded there when it ends, whatever its
+outcome. If the index cannot be read, History says "Couldn’t load runs." with
+**Retry**, and the request's error names the remedy: "Run `yantra doctor` to
+check it."
 
 ### Lists saved workflows in the Library
 
@@ -312,7 +315,7 @@ Each card shows:
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Name     | The workflow's name, in the engine voice, and its description when it has one                                                                                      |
 | Asks for | The params it declares, in order, or "Nothing"                                                                                                                     |
-| Last run | The newest run of this workflow: its outcome, as a shaped dot and a word, and when it started. "Never run" with the day it was saved otherwise                     |
+| Last run | The newest run of this workflow: its outcome, as a shaped dot and one of the Ledger's words, and when it started. "Never run" with the day it was saved otherwise  |
 | Schedule | Its schedule in words (for example "Daily at 08:00" or "Monthly on the 25th, 09:00"), then the next fire, "waiting for you" or "paused". "Not scheduled" otherwise |
 | Steps    | How many steps it has                                                                                                                                              |
 
@@ -419,11 +422,13 @@ the app's form of `yantra open <run-id>`, laid out as Interface Study 02 draws
 it. The header shows:
 
 - a breadcrumb, **Ledger › <run-id>**, back to the Ledger;
-- the outcome in one word ("Fulfilled"), or the live state of a run that has
+- the outcome in one word ("Done"), or the live state of a run that has
   not ended, the mode, and one line of when it started, how long it took and
   what it cost;
 - the title as the page heading: the Brief's or document's title, else the
   run's goal, else the workflow name, else the run ID;
+- under the heading, for an ended run that is not Done, the one-line reason it
+  ended that way;
 - the actions **Run again…** (with **Resume** when the run can resume, and
   **Edit before running**), **Audit**, **Open as a page** (downloads
   `brief.html`, shown only when the run wrote one) and **Show in folder**
@@ -554,10 +559,9 @@ covers a workflow without synthesis, a run that failed before its Brief, and
 interrupted or older runs. Every region shows a value or says plainly that
 nothing was recorded:
 
-1. **Outcome**: the outcome badge and how the run stopped. An interrupted run
-   adds "The run’s owner stopped before it finished." followed by "The outcome
-   follows the evidence it left: `<outcome>`." (or "No outcome was
-   recorded.").
+1. **Outcome**: the outcome badge and, for a run that is not Done, the
+   one-line reason, for example "Interrupted: Yantra stopped before the run
+   finished."
 2. **Why it ended**: the failure class, message, blocker, safest next action
    and termination reason, as recorded. A line names where the reason was
    found: the run-event stream (`run-events.jsonl`), `manifest.json`,
@@ -1071,14 +1075,14 @@ The run screens use these host requests, over the window's authenticated
 connection. Each one checks the run ID before it touches the disk. Each
 response is bounded so that it stays below the host's 1 MiB message limit.
 
-| Request                                                     | Returns                                                                                                                             |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `read.list` (`target: runs`)                                | One Ledger page: `items` in `yantra list --json` form, `next_cursor`, `source` (`index` or `files`), `scan_truncated`, and `active` |
-| `read.run_result {run_id}`                                  | The Run result view, with each file's state                                                                                         |
-| `read.report {run_id}`                                      | `yantra report --json`; over 512 KiB, the first part with `truncated: true` and the full `bytes`                                    |
-| `read.audit {run_id, tool_calls_cursor?, captures_cursor?}` | The audit report with up to 500 tool calls and 500 captures, plus totals and cursors                                                |
-| `read.artifact_window {run_id, path, from_line, limit}`     | Up to 200 lines of a JSONL file the app may show                                                                                    |
-| `artifact.url {run_id, path}`                               | A signed URL for one file the app may show or download                                                                              |
+| Request                                                     | Returns                                                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `read.list` (`target: runs`)                                | One Ledger page: `items` in `yantra list --json` form, `next_cursor`, and `active`; `index_unavailable` when the index cannot be read |
+| `read.run_result {run_id}`                                  | The Run result view, with each file's state                                                                                           |
+| `read.report {run_id}`                                      | `yantra report --json`; over 512 KiB, the first part with `truncated: true` and the full `bytes`                                      |
+| `read.audit {run_id, tool_calls_cursor?, captures_cursor?}` | The audit report with up to 500 tool calls and 500 captures, plus totals and cursors                                                  |
+| `read.artifact_window {run_id, path, from_line, limit}`     | Up to 200 lines of a JSONL file the app may show                                                                                      |
+| `artifact.url {run_id, path}`                               | A signed URL for one file the app may show or download                                                                                |
 
 `read.list` takes `limit` (1 to 200, default 50), `cursor`, `outcome` (outcome
 words, plus `unknown` for runs without one), `mode`, `since`, `until`, `text`,

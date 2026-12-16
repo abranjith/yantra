@@ -1,3 +1,0 @@
-20261101T000120Z-pipeline-0000abcd                succeeded          —  workflow=pipeline only
-tie-b                                             completed          —  workflow=fixture
-tie-a                                             completed     2000ms  workflow=fixture

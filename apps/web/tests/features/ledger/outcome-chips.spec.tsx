@@ -39,6 +39,16 @@ function pressed(label: string): string | null {
 }
 
 describe('@no-llm outcome chips', () => {
+  it('names the five outcomes in the shared words, with no unknown chip', () => {
+    expect(OUTCOME_CHIPS.map((chip) => chip.label)).toEqual([
+      'Done',
+      'Partial',
+      'Needs you',
+      'Failed',
+      'Stopped',
+    ]);
+  });
+
   it('starts with every outcome on', () => {
     render(<Harness />);
 
@@ -52,13 +62,13 @@ describe('@no-llm outcome chips', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Failed' }));
 
-    expect(onChange).toHaveBeenLastCalledWith('fulfilled,partial,handoff,aborted,unknown');
+    expect(onChange).toHaveBeenLastCalledWith('fulfilled,partial,handoff,aborted');
     expect(pressed('Failed')).toBe('false');
   });
 
   it('removes the param once every outcome is on again', async () => {
     const onChange = vi.fn();
-    render(<Harness initial="fulfilled,partial,handoff,aborted,unknown" onChange={onChange} />);
+    render(<Harness initial="fulfilled,partial,handoff,aborted" onChange={onChange} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Failed' }));
 
@@ -99,14 +109,15 @@ describe('@no-llm outcome chips', () => {
 
   it('reads and writes the param', () => {
     expect(includedOutcomes(undefined).size).toBe(OUTCOME_CHIPS.length);
-    expect([...includedOutcomes('failed,unknown')]).toEqual(['failed', 'unknown']);
+    expect([...includedOutcomes('failed,handoff')]).toEqual(['failed', 'handoff']);
+    expect([...includedOutcomes('failed,unknown')]).toEqual(['failed']);
     expect(includedOutcomes('nonsense').size).toBe(OUTCOME_CHIPS.length);
-    expect(outcomeParam(new Set(['failed', 'unknown']))).toBe('failed,unknown');
+    expect(outcomeParam(new Set(['failed', 'handoff']))).toBe('handoff,failed');
     expect(outcomeParam(includedOutcomes(undefined))).toBeUndefined();
   });
 
   it('has no axe violations', async () => {
-    const { container } = render(<Harness initial="failed,unknown" />);
+    const { container } = render(<Harness initial="failed,handoff" />);
 
     await expectNoAxeViolations(container);
   });

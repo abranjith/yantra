@@ -44,6 +44,7 @@ describe('ListRunItem', () => {
       taskType: 'research',
       costUsd: null,
       hasDocument: true,
+      outcomeReason: 'Only 2 sources were readable.',
     };
     expect(ListRunItem.parse(item)).toEqual(item);
   });
@@ -105,7 +106,7 @@ describe('RunLedgerQuery', () => {
       target: 'runs',
       cursor: 'abc',
       limit: 200,
-      outcome: ['failed', 'unknown'],
+      outcome: ['failed', 'handoff'],
       mode: ['ask', 'run'],
       since: '2026-11-01T00:00:00.000Z',
       until: '2026-11-02T00:00:00+05:30',
@@ -123,6 +124,7 @@ describe('RunLedgerQuery', () => {
     ['empty text', { text: '' }],
     ['text over 200 characters', { text: 'x'.repeat(201) }],
     ['an unknown outcome', { outcome: ['great'] }],
+    ['the retired unknown outcome', { outcome: ['unknown'] }],
     ['an empty outcome list', { outcome: [] }],
     ['an unknown mode', { mode: ['browse'] }],
     ['a non-ISO since', { since: 'yesterday' }],
@@ -143,17 +145,27 @@ describe('ReadListParams', () => {
 });
 
 describe('RunLedgerPage', () => {
-  it('carries the list envelope, cursor, source and the active region', () => {
+  it('carries the list envelope, cursor and the active region', () => {
     const page = {
       schemaVersion: SCHEMA_VERSION,
       kind: 'list',
       items: [RUN],
       next_cursor: null,
-      source: 'files',
-      scan_truncated: true,
       active: [{ ...RUN, status: 'running', displayedState: 'waiting_for_you' }],
     };
     expect(RunLedgerPage.parse(page)).toEqual(page);
+  });
+
+  it('has no file-scan fields: the Ledger reads the history index only', () => {
+    const page = {
+      schemaVersion: SCHEMA_VERSION,
+      kind: 'list',
+      items: [RUN],
+      next_cursor: null,
+      active: [],
+    };
+    expect(RunLedgerPage.safeParse({ ...page, source: 'files' }).success).toBe(false);
+    expect(RunLedgerPage.safeParse({ ...page, scan_truncated: true }).success).toBe(false);
   });
 
   it('rejects an active run without a displayed state', () => {
@@ -168,10 +180,9 @@ describe('LedgerCursor', () => {
       v: 1,
       started_at: '2026-11-01T00:00:00.000Z',
       run_id: 'r',
-      source: 'index',
     };
     expect(LedgerCursor.parse(cursor)).toEqual(cursor);
     expect(LedgerCursor.safeParse({ ...cursor, v: 2 }).success).toBe(false);
-    expect(LedgerCursor.safeParse({ ...cursor, source: 'web' }).success).toBe(false);
+    expect(LedgerCursor.safeParse({ ...cursor, source: 'index' }).success).toBe(false);
   });
 });

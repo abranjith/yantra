@@ -4,7 +4,7 @@
  * interrupted or legacy run. Every region renders a value or an explicit
  * "not recorded" state, so the page is always complete:
  *
- * 1. the outcome, termination reason and execution state;
+ * 1. the outcome and the one-line reason it did not simply finish;
  * 2. why the run ended, with the source that recorded it;
  * 3. the workflow outputs (JSON viewer) or their slot state;
  * 4. run health, worded as `report.md` words it;
@@ -32,9 +32,6 @@ export const TERMINAL_SOURCE_TEXT: Readonly<Record<TerminalReason['source'], str
   events: 'events.jsonl',
   report: 'report.md',
 };
-
-/** What an interrupted run reads like (FEAT-064 D7). */
-export const INTERRUPTED_TEXT = 'The run’s owner stopped before it finished.';
 
 function Region({
   id,
@@ -66,23 +63,14 @@ function OutcomeRegion({ view }: { readonly view: RunResultView }): ReactNode {
         <OutcomeBadge
           status={view.status}
           taskOutcome={view.task_outcome ?? undefined}
-          executionState={view.execution_state ?? undefined}
           displayedState={liveDisplayedState(view)}
         />
-        {view.termination_reason === null ? null : (
-          <span className="text-ink-2">
-            stopped: <span className="type-engine text-ink">{view.termination_reason}</span>
-          </span>
-        )}
       </div>
-      {view.execution_state === 'interrupted' ? (
-        <p data-part="interrupted" className="text-ink">
-          {INTERRUPTED_TEXT}{' '}
-          {view.task_outcome === null
-            ? 'No outcome was recorded.'
-            : `The outcome follows the evidence it left: ${view.task_outcome}.`}
+      {view.outcome_reason === null ? null : (
+        <p data-part="outcome-reason" className="text-ink">
+          {view.outcome_reason}
         </p>
-      ) : null}
+      )}
     </Region>
   );
 }

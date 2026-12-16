@@ -53,7 +53,7 @@ export const KIND_WORDS: Readonly<Record<InboxItem['kind'], string>> = {
   consent_parked: 'Paused schedule',
   needs_review: 'Settings changed',
   input: 'Missing information',
-  handoff: 'Handoff',
+  handoff: 'Run needs you',
   start_unknown: 'Unclear start',
   expired: 'Earlier',
 };

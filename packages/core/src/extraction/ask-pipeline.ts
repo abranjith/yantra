@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Brief, FailureClass, TaskEvent } from '@yantra/protocol';
-import { appendNotice, generateUlid } from '@yantra/protocol';
+import { appendNotice, generateUlid, isShortfallNotice } from '@yantra/protocol';
 
 import { writeBriefArtifacts, type BriefArtifactPaths } from '../brief/write-artifacts.js';
 import { dataDir } from '../browser/paths.js';
@@ -34,6 +34,7 @@ import { cacheKey, utcDayFrom } from './cache-key.js';
 import type { AskCache } from './cache.js';
 import type { AskEthicsGate } from './ethics-adapter.js';
 import { FetchError, type ContentFetcher } from './fetcher.js';
+import { failureFields } from './pipeline-failure.js';
 import type { Extractor } from './readability.js';
 import { SearchProviderError } from './search/errors.js';
 import type { SearchProvider } from './search/registry.js';
@@ -211,7 +212,7 @@ export class AskPipeline {
             cached: true,
             at: this.clock().toISOString(),
           });
-          status = cached.notices.length > 0 ? 'partial' : 'ok';
+          status = cached.notices.some(isShortfallNotice) ? 'partial' : 'ok';
           const artifacts = await this.persist(
             runDir,
             taskId,
@@ -351,7 +352,8 @@ export class AskPipeline {
         });
       }
 
-      status = brief.notices.length > 0 ? 'partial' : 'ok';
+      // `partial` only when the answer fell short; a skipped source alone does not count.
+      status = brief.notices.some(isShortfallNotice) ? 'partial' : 'ok';
       const artifacts = await this.persist(
         runDir,
         taskId,
@@ -383,7 +385,10 @@ export class AskPipeline {
         report_path: reportPath,
         at: this.clock().toISOString(),
       });
-      await this.writeManifest(runDir, taskId, query, providerName, startedAt, 'failed');
+      await this.writeManifest(runDir, taskId, query, providerName, startedAt, 'failed', {
+        failureClass,
+        error,
+      });
       await writeFile(reportPath, this.failureReport(query, error), 'utf8');
       const failure = toAskPipelineError(error, failureClass, runDir);
       await events.flush();
@@ -417,7 +422,10 @@ export class AskPipeline {
       runEvents.open({ runDir, runId, logger: this.logger });
     } catch (error) {
       const providerName = query.searchProvider ?? this.searchProvider.name;
-      await this.writeManifest(runDir, taskId, query, providerName, startedAt, 'failed');
+      await this.writeManifest(runDir, taskId, query, providerName, startedAt, 'failed', {
+        failureClass: 'unexpected',
+        error,
+      });
       await writeFile(join(runDir, 'report.md'), this.failureReport(query, error), 'utf8');
       throw error;
     }
@@ -615,6 +623,7 @@ export class AskPipeline {
     providerName: string,
     startedAt: string,
     status: 'ok' | 'partial' | 'failed',
+    failure?: { readonly failureClass: FailureClass; readonly error: unknown },
   ): Promise<void> {
     await writeFile(
       join(runDir, 'manifest.json'),
@@ -629,6 +638,7 @@ export class AskPipeline {
           status,
           scope_summary: 'public',
           outputs: status === 'failed' ? [] : ['brief.json', 'brief.md', 'brief.html'],
+          ...(failure === undefined ? {} : failureFields(failure)),
         },
         null,
         2,

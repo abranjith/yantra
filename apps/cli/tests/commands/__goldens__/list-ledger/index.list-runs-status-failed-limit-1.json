@@ -4,13 +4,12 @@
   "items": [
     {
       "kind": "run",
-      "runId": "20261101T000040Z-fixture-0000abcd",
-      "workflowName": "fixture",
+      "runId": "20261101T000015Z-ask-0000abcd",
+      "workflowName": "question 15",
       "status": "failed",
-      "startedAt": "2026-11-01T00:00:40.000Z",
-      "durationMs": 2000,
-      "taskOutcome": "failed",
-      "executionState": "interrupted"
+      "startedAt": "2026-11-01T00:00:15.000Z",
+      "durationMs": 1000,
+      "taskOutcome": "failed"
     }
   ]
 }

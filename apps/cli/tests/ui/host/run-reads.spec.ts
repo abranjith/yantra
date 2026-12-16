@@ -131,21 +131,41 @@ describe('read.list (runs)', () => {
     const second = await readLedgerPage(query({ limit: 2, cursor: first.next_cursor! }), deps());
 
     expect(RunLedgerPage.parse(first)).toEqual(first);
-    expect(first.source).toBe('index');
-    expect(first.scan_truncated).toBeUndefined();
+    expect(first).not.toHaveProperty('source');
     expect(first.items.map((item) => item.runId)).toEqual([runId(2, 'ask'), runId(1, 'ask')]);
     expect(second.items.map((item) => item.runId)).toEqual([runId(0, 'ask')]);
     expect(second.next_cursor).toBeNull();
   });
 
-  it('says the source is files, with scan_truncated, when the index is unavailable', async () => {
+  it('fails with index_unavailable when the index is unavailable, never scanning run files', async () => {
     await writeRun(runId(1), 1);
 
-    const page = await readLedgerPage(query(), deps({ openHistory: () => Promise.resolve(null) }));
+    const error = await readLedgerPage(
+      query(),
+      deps({ openHistory: () => Promise.resolve(null) }),
+    ).catch((caught: unknown) => caught);
 
-    expect(page.source).toBe('files');
-    expect(page.scan_truncated).toBe(false);
-    expect(page.items.map((item) => item.runId)).toEqual([runId(1)]);
+    expect(error).toBeInstanceOf(RpcError);
+    expect((error as RpcError).data).toMatchObject({
+      code: 'index_unavailable',
+      message: 'The run history index is unavailable.',
+      remediation: 'Run `yantra doctor` to check it.',
+    });
+  });
+
+  it('carries each run’s outcome reason', async () => {
+    const history = (await openHistory())!;
+    await history.store.record(
+      entry(1, { taskOutcome: 'failed', status: 'failed', outcomeReason: 'Hit its time limit.' }),
+    );
+    history.close();
+
+    const page = await readLedgerPage(query(), deps());
+
+    expect(page.items[0]).toMatchObject({
+      taskOutcome: 'failed',
+      outcomeReason: 'Hit its time limit.',
+    });
   });
 
   it('applies the Ledger filters', async () => {
@@ -163,10 +183,12 @@ describe('read.list (runs)', () => {
     expect(mode.items.map((item) => item.taskType)).toEqual(['research']);
   });
 
-  it('puts unfinished runs in active on the first page, with the host’s displayed state', async () => {
+  it('puts the runs the host reports in progress in active on the first page', async () => {
     await writeRun(runId(5), 5, { status: 'running' });
     await writeRun(runId(4), 4, { status: 'running' });
-    await writeRun(runId(1), 1);
+    const history = (await openHistory())!;
+    await history.store.record(entry(1));
+    history.close();
 
     const page = await readLedgerPage(
       query(),
@@ -175,10 +197,10 @@ describe('read.list (runs)', () => {
       }),
     );
 
-    expect(page.items.map((item) => item.runId)).toEqual([runId(1)]);
+    expect(page.items.map((item) => item.runId)).toEqual([runId(1, 'ask')]);
+    // Only what the host reports: a run folder it does not report is never scanned.
     expect(page.active.map((run) => [run.runId, run.displayedState])).toEqual([
       [runId(5), 'running'],
-      [runId(4), 'unknown_owner'],
     ]);
   });
 
@@ -410,6 +432,25 @@ describe('read.run_result', () => {
       slots: { document: 'corrupt', outputs: 'none', run_health: 'ok' },
     });
     expect(JSON.stringify(lines)).not.toContain('SECRET-OVERVIEW');
+  });
+
+  it('records a run its reconcile ends in the history index, so the Ledger lists it', async () => {
+    // A run left `running` by an owner that is gone: opening it ends it.
+    await writeRun(runId(7), 7, { status: 'running' });
+    const read = method({ reconcile: undefined });
+
+    const view = (await read.handler(
+      read.params.parse({ run_id: runId(7) }),
+      CALL,
+    )) as RunResultView;
+
+    expect(view.task_outcome).toBe('failed');
+    const history = (await openHistory())!;
+    const listed = await history.store.list();
+    history.close();
+    expect(listed.isOk && listed.value.map((row) => [row.runId, row.taskOutcome])).toEqual([
+      [runId(7), 'failed'],
+    ]);
   });
 
   it('turns typed core errors into RPC errors', () => {

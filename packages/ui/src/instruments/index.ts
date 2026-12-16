@@ -13,10 +13,11 @@ export {
 } from './bindu.js';
 export {
   DISPLAYED_STATE_LABELS,
-  OUTCOME_WORDS,
+  OUTCOME_LABELS,
+  OUTCOME_ORDER,
   OutcomeBadge,
   outcomeBadgeStyles,
-  outcomeText,
+  outcomeLabel,
   type OutcomeBadgeProps,
 } from './OutcomeBadge.js';
 export { CitationChip, citationLabel, type CitationChipProps } from './CitationChip.js';

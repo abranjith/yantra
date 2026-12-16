@@ -285,7 +285,7 @@ describe('the page', () => {
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link', { name: 'Ledger' }).getAttribute('href')).toBe('/runs');
     expect(crumbs.querySelector('li[aria-current="page"]')?.textContent).toBe(RUN_ID);
-    expect(screen.getByText('Fulfilled')).toBeTruthy();
+    expect(screen.getByText('Done')).toBeTruthy();
     expect(container.querySelector('[data-part="mode"]')?.textContent).toBe('research');
     const meta = container.querySelector('[data-part="meta"]');
     expect(meta?.textContent).toMatch(/ · 1 min/u);

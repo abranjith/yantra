@@ -198,7 +198,7 @@ yantra run order-status --json
 
 Repeat `--params key=value` for several values. A parameter file must be a YAML or JSON mapping; explicit CLI values win over file values. Declared values are coerced to `string`, `number`, `boolean`, or `date`, required values must be present, and credential-shaped values are rejected because parameters are not a secret channel. Extra undeclared values are accepted as strings but are unused unless an expression references them.
 
-`--json` prints the raw run outcome, including outputs and Brief document data when available, plus `task_outcome`. Without it, the first line names the run and its outcome word, such as `✓ Run <run-id>: fulfilled`; a successful ordinary run then prints declared outputs and truncates very long terminal values with a pointer to `outputs.json`. A workflow with a `synthesis:` block renders the Brief instead.
+`--json` prints the raw run outcome, including outputs and Brief document data when available, plus `task_outcome`. Without it, the first line names the run and its outcome word, such as `✓ Run <run-id>: Done` (Done, Partial, Needs you, Failed or Stopped); a successful ordinary run then prints declared outputs and truncates very long terminal values with a pointer to `outputs.json`. A workflow with a `synthesis:` block renders the Brief instead.
 
 Terminal and worker invocations use the same `run` and `resume` handlers, with output, prompts, settings, and working directory supplied by their adapter. Command options and exit codes match for supported outcomes. Terminal Ctrl+C preserves the conventional exit `130`; replay does not yet honor `context.signal`, so worker cancellation reports `cancel_unsupported` and leaves replay running.
 

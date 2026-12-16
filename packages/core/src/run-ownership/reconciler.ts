@@ -396,9 +396,14 @@ async function patchManifest(
   const base: RawManifest = manifest ?? minimalManifest(runId, lost, result.endedAt);
   const startedAt = typeof base.startedAt === 'string' ? Date.parse(base.startedAt) : Number.NaN;
   const ended = Date.parse(result.endedAt);
+  // An ask/research pipeline manifest keeps its own status words (ok, partial,
+  // failed), so `partial` is never rewritten to `failed`.
+  const pipeline = typeof base.type === 'string' && base.workflowName === undefined;
   const patched: RawManifest = {
     ...base,
-    status: TASK_OUTCOME_TABLE[result.outcome].manifestStatus,
+    status: pipeline
+      ? PIPELINE_STATUS[result.outcome]
+      : TASK_OUTCOME_TABLE[result.outcome].manifestStatus,
     taskOutcome: result.outcome,
     ...(result.terminationReason === null ? {} : { terminationReason: result.terminationReason }),
     endedAt: result.endedAt,
@@ -414,6 +419,15 @@ async function patchManifest(
     fsync: true,
   });
 }
+
+/** The pipeline manifest `status` for each outcome. */
+const PIPELINE_STATUS: Readonly<Record<TaskOutcome, 'ok' | 'partial' | 'failed'>> = {
+  fulfilled: 'ok',
+  partial: 'partial',
+  handoff: 'failed',
+  failed: 'failed',
+  aborted: 'failed',
+};
 
 function minimalManifest(runId: string, lost: LostOwnership, endedAt: string): RawManifest {
   const command = lost.command ?? ['run'];
