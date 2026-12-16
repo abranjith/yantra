@@ -123,27 +123,41 @@ run ID, task type (`ask`, `research`, `run`, or `do`), intent text, document ID,
 terminal status, start/end time, duration, provider, and cost when available.
 Intent text remains local history and is not an input to personalization.
 
-Index schema version 4 adds a nullable `task_outcome` column: the run's
-outcome word (`fulfilled`, `partial`, `handoff`, `failed`, or `aborted`; see
-[Judging a `do` result](agentic-tasks.md#judging-a-do-result)). It is filled
-from the `taskOutcome` a run's `manifest.json` records, in either manifest
-shape, both when the run is recorded and when history is rebuilt from the run
-tree. An index
-created before version 4 is migrated in place with no backfill, so older rows,
-runs written before the field existed, and saved-workflow replays keep a null
-outcome.
+Every history row carries one outcome, which is the run's status everywhere
+it is shown: **Done**, **Partial**, **Needs you**, **Failed** or **Stopped**
+(the protocol words `fulfilled`, `partial`, `handoff`, `failed` and
+`aborted`; see [Judging a `do` result](agentic-tasks.md#judging-a-do-result)).
+The outcome is the one the run's `manifest.json` records, else the one its
+status implies: a `completed` workflow run is Done, a `paused` one Needs you,
+a failed `ask`/`research` pipeline Failed.
 
-Every finished `ask`, `research`, `do`, and `run` command records its run in the
-index, in deterministic and agentic mode alike. A `research` row's intent text
-is its topic.
+A saved `ask` or `research` Brief is Partial only when the answer fell short:
+a notice says there was too little evidence (`limited_evidence`), part of the
+declared contract was not delivered (`contract_gap`), or a budget ran out
+(`budget_exhausted`). A source that failed to load, was blocked or was dropped
+as off-topic is listed on the Brief and leaves the run Done.
 
-`yantra list runs` and the app's Ledger merge two sources: the indexed history
-and the run directories on disk. The filesystem component reads both manifest
-shapes: workflow-run manifests, and the `ask`/`research`/`do` pipeline
-manifests, which it normalizes exactly as the index records them. A run the
-index does not know therefore still appears. The merged rows are de-duplicated
-by run ID (the index row wins), sorted newest first, and then filtered. If the
-index cannot be read, the command continues with the run directories alone.
+A run that did not simply finish also gets a one-line reason (the
+`outcome_reason` column, index schema version 6), worked out when the run is
+recorded from what it left behind: the first shortfall notice of a Partial
+run, the error message or failure class of a Failed one, what a Needs-you run
+is waiting on, or that the run was interrupted. The row's `status` column
+follows the outcome (`succeeded` for Done and Partial, otherwise the outcome
+word), so the two never disagree. When Yantra opens an index from before
+version 6 it rebuilds the history table from the run tree once, so older rows
+get an outcome and a reason too.
+
+Every run Yantra owns is recorded in the index when it ends, whatever its
+outcome: done, partial, failed, needing you, stopped or resumed, in
+deterministic and agentic mode alike. A run whose process died is recorded when
+the next `yantra list`, app Ledger read or run page ends it. A `research` row's
+intent text is its topic.
+
+`yantra list runs` and the app's Ledger read finished runs from the history
+index only; they never scan run directories. Runs still in progress (those
+holding a live lease) are listed above them. If the index cannot be opened,
+`list runs` fails with exit 3 and points to `yantra doctor`, and the Ledger
+shows the same error.
 `yantra show` inspects the canonical run directory rather than the history row.
 
 `yantra usage` reads the history index only. It groups task count and known cost
@@ -274,15 +288,17 @@ yantra usage --since 2026-08-01 --json
 ```
 
 `list` defaults to `runs` and a limit of 20. Limits above 500 are capped at
-500; an invalid or non-positive value falls back to 20. `--workflow` and
-`--status` are exact string filters applied after file/index merging.
+500; an invalid or non-positive value falls back to 20. `--workflow` is an
+exact filter on the workflow name.
 
-When a run recorded an outcome word, `list runs` shows it beside the status,
-for example `failed partial` for a `do` run that published a Brief but left a
-requirement unmet, and `--json` items carry it as `taskOutcome`. Runs without
-one show only their status. `--status` still filters on the status alone, so a
-partial or handoff agentic run matches `--status failed`, and a new handoff run
-no longer matches `--status aborted`.
+Each finished run shows its outcome word, followed by its reason when it did
+not simply finish, for example
+`Partial  …  workflow=compare grinders  — Only 2 sources were readable.`
+A run in progress shows `running`. `--json` items carry the outcome as
+`taskOutcome` and the reason as `outcomeReason`. `--status` filters by outcome
+and takes the words as typed on the command line: `done`, `partial`,
+`needs-you`, `failed` or `stopped` (any case; the protocol words such as
+`fulfilled` work too). Any other word exits 1 and lists the five.
 
 `show` auto-detects a compact timestamp-prefixed target as a run ID. Use
 `--run` or `--workflow` to override detection. A run display contains the full
@@ -346,10 +362,10 @@ Every JSON form carries `schemaVersion` plus a command-specific `kind`.
 | `show`                       | Parsed workflow or run manifest and event tail              | `kind: "show"`, discriminated `item`                                                    |
 | `usage`                      | Day/provider task and cost table plus totals                | `kind: "usage"`, `rows[]`, `totals`                                                     |
 
-History rows use `succeeded`, `failed`, `handoff`, and `aborted`. File-backed
-workflow runs use manifest statuses such as `running`, `completed`, `failed`,
-`aborted`, and `paused`. The list renderer preserves the source status rather
-than normalizing both vocabularies.
+Every finished run is shown in one vocabulary, its outcome word (Done,
+Partial, Needs you, Failed, Stopped), in the terminal and the app alike. The
+`status` field of a `--json` item is the history row's (`succeeded`, `failed`,
+`handoff` or `aborted`) and always agrees with `taskOutcome`.
 
 ### Errors and fallback behavior
 
@@ -360,8 +376,9 @@ than normalizing both vocabularies.
 - A preference-index open failure makes mutating/read-row `prefs` commands exit
   3 with a `yantra doctor` remedy. Effective profile reads continue with the
   YAML/default layer.
-- `list` exits 1 for an unknown target. If the history index cannot be opened,
-  it prints a note and lists file-backed runs only.
+- `list` exits 1 for an unknown target or `--status` word. If the history
+  index cannot be opened, `list runs` exits 3 with a `yantra doctor` remedy
+  rather than reading run directories; `list workflows` is unaffected.
 - `show` exits 1 when the requested workflow or run directory cannot be found.
   Unparseable event lines are skipped instead of failing the whole display.
 - `usage` exits 1 for an invalid type or `--since` value. If the index cannot be
@@ -446,20 +463,10 @@ validated.
 
 ## Limitations
 
-- The incremental history index is not currently exhaustive. Completed
-  deterministic and agentic `ask`, published agentic `research`, completed
-  direct `run`, and scheduled fires have recording paths. Ordinary published
-  `do` is currently indexed on the templated-report path only, deterministic
-  `research` does not record at completion, and failed/handoff agentic commands
-  are not all upserted. `list runs` can still discover terminal run directories,
-  but `usage` can omit those tasks until a corruption recovery rebuilds history.
 - Removing a merely healthy `index.db` creates a fresh empty database on the
-  next open; the automatic run-tree rebuild hook currently runs on detected
-  corruption, not on an absent file. `list` still merges canonical run files,
-  while `usage` begins empty.
-- `--status` is an exact filter over mixed history and file-manifest status
-  vocabularies. For example, an indexed successful task is `succeeded`, while a
-  file-backed completed workflow is `completed`.
+  next open; the automatic run-tree rebuild runs on detected corruption and on
+  an upgrade from before schema version 6, not on an absent file. `list runs`,
+  the Ledger and `usage` then begin empty.
 - `prefs --forget` deletes only the SQLite row. There is no CLI writer for
   removing a key from `profile.yaml`, and no command that deletes both layers.
 - The current CLI has no producer for learned preference rows. Approval and

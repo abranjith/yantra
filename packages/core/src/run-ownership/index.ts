@@ -26,8 +26,11 @@ export {
 export { onRunLeaseClaimed } from './claim-events.js';
 export {
   RunOwnershipSession,
+  setRunFinishedHook,
   type ClaimRunLease,
+  type FinishedRun,
   type RunChannelEndpoint,
+  type RunFinishedHook,
   type RunOwnershipSessionOptions,
   type StartRunChannel,
 } from './ownership-session.js';
@@ -49,6 +52,7 @@ export {
 export { claimExistingRun, type TakeoverDeps } from './takeover.js';
 export {
   findLiveOwners,
+  leasedRunIds,
   listPossibleOrphans,
   readExecutionState,
   reconcileAll,

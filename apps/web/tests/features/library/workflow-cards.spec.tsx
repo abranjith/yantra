@@ -115,8 +115,8 @@ function host(workflows: readonly ListWorkflowItem[] = WORKFLOWS): FakeRpc {
         kind: 'list',
         items: last === undefined ? [] : [last],
         next_cursor: null,
-        source: 'index',
-      } as RunLedgerPage;
+        active: [],
+      };
       return page;
     })
     .answer('read.workflow_params', (params) => ({
@@ -152,7 +152,7 @@ async function openWorkflows(rpc = host()) {
   await screen.findByRole('heading', { name: 'monthly-bills' });
   await waitFor(() => {
     expect(within(card('monthly-bills')).getByText('month')).toBeDefined();
-    expect(within(card('monthly-bills')).getByText('Handoff')).toBeDefined();
+    expect(within(card('monthly-bills')).getByText('Needs you')).toBeDefined();
   });
   return rendered;
 }
@@ -226,7 +226,7 @@ describe('@no-llm workflow card words', () => {
     });
     expect(lastRunWords({ ...run('a', undefined), status: 'handoff' }, item, NOW)).toMatchObject({
       outcome: 'handoff',
-      word: 'Handoff',
+      word: 'Needs you',
     });
     const never = lastRunWords(undefined, item, NOW);
     expect(never.outcome).toBe('never');

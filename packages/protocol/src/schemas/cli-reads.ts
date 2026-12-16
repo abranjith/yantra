@@ -51,6 +51,13 @@ export const ListRunItem = z
       .boolean()
       .optional()
       .describe('Additive (FEAT-066): the run saved a Brief or a templated document.'),
+    outcomeReason: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        'Why the run ended as it did, in one sentence; null for a run that is simply done.',
+      ),
   })
   .strict()
   .describe('One run in `yantra list --json`.');
@@ -81,8 +88,8 @@ export const ListResult = z
   .describe('The `yantra list --json` document.');
 export type ListResult = z.infer<typeof ListResult>;
 
-/** A Ledger outcome filter: a task outcome, or `unknown` for runs that recorded none. */
-export const LedgerOutcomeFilter = z.union([TaskOutcome, z.literal('unknown')]);
+/** A Ledger outcome filter: every indexed run has an outcome. */
+export const LedgerOutcomeFilter = TaskOutcome;
 export type LedgerOutcomeFilter = z.infer<typeof LedgerOutcomeFilter>;
 
 /** Default and largest Ledger page sizes. */
@@ -108,12 +115,7 @@ export const RunLedgerQuery = z
       .max(LEDGER_MAX_LIMIT)
       .default(LEDGER_DEFAULT_LIMIT)
       .describe('Page size, 1–200 (default 50).'),
-    outcome: z
-      .array(LedgerOutcomeFilter)
-      .min(1)
-      .max(6)
-      .optional()
-      .describe('Only these outcomes; `unknown` matches runs without one.'),
+    outcome: z.array(LedgerOutcomeFilter).min(1).max(5).optional().describe('Only these outcomes.'),
     mode: z.array(LedgerMode).min(1).max(4).optional().describe('Only these commands.'),
     since: isoInstant.optional().describe('Only runs started at or after this instant.'),
     until: isoInstant.optional().describe('Only runs started before this instant.'),
@@ -171,17 +173,10 @@ export const RunLedgerPage = z
     kind: z.literal('list'),
     items: z.array(ListRunItem),
     next_cursor: z.string().nullable().describe('Cursor for the next page; null on the last page.'),
-    source: z
-      .enum(['index', 'files'])
-      .describe('`files` when the history index was unavailable and runs were read from disk.'),
-    scan_truncated: z
-      .boolean()
-      .optional()
-      .describe('File fallback only: the scan stopped at its directory cap.'),
     active: z.array(LedgerActiveRun).describe('Runs in progress (first page only).'),
   })
   .strict()
-  .describe('One Ledger page.');
+  .describe('One Ledger page, read from the history index only.');
 export type RunLedgerPage = z.infer<typeof RunLedgerPage>;
 
 /** The internal, versioned Ledger cursor (base64url JSON). */
@@ -190,7 +185,6 @@ export const LedgerCursor = z
     v: z.literal(1),
     started_at: isoInstant,
     run_id: z.string().min(1).max(256),
-    source: z.enum(['index', 'files']),
   })
   .strict()
   .describe('A position in `started_at DESC, run_id DESC` order.');

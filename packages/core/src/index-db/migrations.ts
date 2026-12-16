@@ -22,7 +22,7 @@
 import type { DatabaseSync } from './sqlite.js';
 
 /** The latest schema version this build knows how to produce. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** One forward-only migration step. */
 export interface Migration {
@@ -172,6 +172,22 @@ const migration005: Migration = {
   },
 };
 
+/**
+ * v6 — one status per run: a nullable `history.outcome_reason`, the sentence
+ * that says why a run is partial, failed, waiting on the user or stopped. An
+ * index upgraded from an earlier version is rebuilt once from the run tree
+ * ({@link HISTORY_OUTCOMES_VERSION}), so every row gets its outcome and reason.
+ */
+const migration006: Migration = {
+  version: 6,
+  up: (db) => {
+    db.exec(`ALTER TABLE history ADD COLUMN outcome_reason TEXT NULL;`);
+  },
+};
+
+/** The version from which every history row carries an outcome and its reason. */
+export const HISTORY_OUTCOMES_VERSION = 6;
+
 /** All migrations, ascending by version. Append-only. */
 export const MIGRATIONS: readonly Migration[] = [
   migration001,
@@ -179,6 +195,7 @@ export const MIGRATIONS: readonly Migration[] = [
   migration003,
   migration004,
   migration005,
+  migration006,
 ];
 
 /**

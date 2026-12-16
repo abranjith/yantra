@@ -5,7 +5,13 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { getMeta, openIndexDb } from '../../src/index-db/db.js';
-import { currentSchemaVersion, SCHEMA_VERSION } from '../../src/index-db/migrations.js';
+import {
+  currentSchemaVersion,
+  HISTORY_OUTCOMES_VERSION,
+  MIGRATIONS,
+  SCHEMA_VERSION,
+} from '../../src/index-db/migrations.js';
+import { DatabaseSync } from '../../src/index-db/sqlite.js';
 
 const silentLogger = {
   info: () => undefined,
@@ -113,6 +119,46 @@ describe('@no-llm openIndexDb', () => {
     expect(wasCorrupt).toBe(true);
     const count = db.prepare('SELECT COUNT(*) AS n FROM history').get() as { n: number };
     expect(Number(count.n)).toBe(0);
+    db.close();
+  });
+
+  it('re-derives history once when upgrading an index from before every row had an outcome', async () => {
+    // Arrange: an index file left at v5.
+    const path = join(dir, 'index.db');
+    const old = new DatabaseSync(path);
+    old.exec('BEGIN');
+    for (const migration of MIGRATIONS.filter((item) => item.version < HISTORY_OUTCOMES_VERSION))
+      migration.up(old);
+    old.exec(`PRAGMA user_version = ${String(HISTORY_OUTCOMES_VERSION - 1)}`);
+    old.exec('COMMIT');
+    old.close();
+    const rebuilds: number[] = [];
+    const rebuild = (db: DatabaseSync): void => {
+      rebuilds.push(currentSchemaVersion(db));
+    };
+
+    // Act
+    const first = await openIndexDb({ path, logger: silentLogger, rebuild });
+    first.db.close();
+    const second = await openIndexDb({ path, logger: silentLogger, rebuild });
+
+    // Assert: one rebuild, on the migrated schema; the second open is a no-op.
+    expect(rebuilds).toEqual([SCHEMA_VERSION]);
+    expect(second.wasCorrupt).toBe(false);
+    expect(getMeta(second.db, 'last_rebuilt_at')).not.toBeNull();
+    second.db.close();
+  });
+
+  it('does not rebuild a fresh index', async () => {
+    let rebuilt = false;
+    const { db } = await openIndexDb({
+      path: join(dir, 'index.db'),
+      logger: silentLogger,
+      rebuild: () => {
+        rebuilt = true;
+      },
+    });
+    expect(rebuilt).toBe(false);
     db.close();
   });
 

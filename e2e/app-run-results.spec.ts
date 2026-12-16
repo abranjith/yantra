@@ -46,6 +46,7 @@ import {
   axeReport,
   connectRpc,
   createSandboxHome,
+  recordRun,
   seedRun,
   showTheme,
   startPrintedHost,
@@ -166,18 +167,18 @@ const RUN = {
 };
 
 /** One run per outcome word, for the CLI parity check. */
-const PARITY: readonly { readonly spec: RunDirSpec; readonly interrupted: boolean }[] = [
-  ['fulfilled', 'completed', false],
-  ['partial', 'completed', false],
-  ['handoff', 'paused', false],
-  ['failed', 'failed', false],
-  ['aborted', 'aborted', false],
-  [null, 'completed', false],
-  ['failed', 'failed', true],
-].map(([outcome, status, interrupted], index) => {
+const PARITY: readonly { readonly spec: RunDirSpec; readonly word: string }[] = [
+  ['fulfilled', 'completed', false, 'Done'],
+  ['partial', 'completed', false, 'Partial'],
+  ['handoff', 'paused', false, 'Needs you'],
+  ['failed', 'failed', false, 'Failed'],
+  ['aborted', 'aborted', false, 'Stopped'],
+  [null, 'completed', false, 'Done'],
+  ['failed', 'failed', true, 'Failed'],
+].map(([outcome, status, interrupted, word], index) => {
   const runId = fixtureRunId(2_000 + index, `parity-${String(outcome ?? 'none')}`);
   return {
-    interrupted: interrupted as boolean,
+    word: word as string,
     spec: {
       runId,
       manifest: workflowManifest(runId, {
@@ -219,7 +220,8 @@ async function seed(): Promise<void> {
     ...PARITY.map((item) => item.spec),
     ...goldenBriefRuns(),
   ]) {
-    await seedRun(home, spec);
+    // Every finished run is in the history index, which the Ledger reads.
+    await seedRun(home, { ...spec, recordHistory: true });
   }
   // A large run: 50,000 tool-call lines, 50,000 events and a 300 MB capture
   // that is never written (a sparse file: only its size is set).
@@ -238,6 +240,7 @@ async function seed(): Promise<void> {
   const handle = await open(join(large, 'captures', 'huge.png'), 'w');
   await handle.truncate(HUGE_CAPTURE_BYTES);
   await handle.close();
+  await recordRun(home, LARGE_RUN);
 }
 
 async function timed<T>(work: () => Promise<T>): Promise<{ value: T; ms: number }> {
@@ -378,7 +381,7 @@ describe('@no-llm run results in the Yantra app', () => {
     for (const [spec, selector] of [
       [RUN.workflow, '[data-region="outputs"]'],
       [RUN.startupFailure, '[data-region="terminal"]'],
-      [RUN.interrupted, '[data-part="interrupted"]'],
+      [RUN.interrupted, '[data-part="outcome-reason"]'],
       [RUN.legacy, '[data-region="report"]'],
       [RUN.corrupt, '[data-slot-state="corrupt"]'],
       [RUN.older, '[data-slot-state="unsupported"]'],
@@ -566,7 +569,7 @@ describe('@no-llm responsiveness budget', () => {
 });
 
 describe('@no-llm CLI parity', () => {
-  it('words every outcome in the Ledger with the word yantra list prints', async () => {
+  it('words every outcome in the Ledger with the one word yantra list prints', async () => {
     const listed = execFileSync(process.execPath, [BIN, 'list', '--limit', '500'], {
       env: { ...process.env, YANTRA_HOME: home, LLM_PROVIDER: 'none', NO_COLOR: '1' },
       encoding: 'utf8',
@@ -581,7 +584,7 @@ describe('@no-llm CLI parity', () => {
         }),
     );
 
-    for (const { spec, interrupted } of PARITY) {
+    for (const { spec, word } of PARITY) {
       const { page } = await appAt(`/runs?q=${spec.runId}`);
       await page.waitForFunction(
         (id) =>
@@ -596,20 +599,13 @@ describe('@no-llm CLI parity', () => {
         (node) => node.textContent,
       );
       const chip = await page.$('[role="row"] [data-part="execution-state"]');
-      const cli = cliSegment.get(spec.runId);
-      if (interrupted) {
-        expect(cli?.startsWith('interrupted · ')).toBe(true);
-        expect(chip).not.toBeNull();
-      } else {
-        // The Ledger says the one word that matters (Study 02): the CLI segment's
-        // outcome word, or its status when no outcome was recorded, capitalized.
-        const word = (cli ?? '').split(' ').at(-1) ?? '';
-        expect({ run: spec.runId, app: badge }).toEqual({
-          run: spec.runId,
-          app: `${word.charAt(0).toUpperCase()}${word.slice(1)}`,
-        });
-        expect(chip).toBeNull();
-      }
+      // One status per run, the same word in both: no second interrupted chip.
+      expect({ run: spec.runId, app: badge, cli: cliSegment.get(spec.runId) }).toEqual({
+        run: spec.runId,
+        app: word,
+        cli: word,
+      });
+      expect(chip).toBeNull();
       await page.close();
     }
   }, 300_000);

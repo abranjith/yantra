@@ -34,6 +34,18 @@ export class ArtifactAccessError extends RunViewError {
   }
 }
 
+/**
+ * The history index cannot be read, so there is no Ledger to show. The
+ * Ledger reads the index only; it never falls back to scanning run folders.
+ */
+export class LedgerUnavailableError extends RunViewError {
+  public override readonly name = 'LedgerUnavailableError';
+
+  public constructor(public readonly detail?: string) {
+    super('The run history index is unavailable.');
+  }
+}
+
 /** A Ledger cursor that is not one this build issued. */
 export class LedgerCursorError extends RunViewError {
   public override readonly name = 'LedgerCursorError';

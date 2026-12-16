@@ -78,6 +78,13 @@
           ],
           "description": "Whether the task was done: fulfilled (every declared requirement met), partial (a result was saved but a requirement is unmet or no contract was declared), handoff (the run needs the user), failed (nothing usable was saved), or aborted (the user interrupted)."
         },
+        "outcome_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the run ended as it did, in one sentence; null when it is simply done."
+        },
         "termination_reason": {
           "anyOf": [
             {
@@ -2763,6 +2770,7 @@
         "duration_ms",
         "status",
         "task_outcome",
+        "outcome_reason",
         "termination_reason",
         "execution_state",
         "live",

@@ -57,7 +57,6 @@ function page(items: ListRunItem[], overrides: Partial<RunLedgerPage> = {}): Run
     kind: 'list',
     items,
     next_cursor: null,
-    source: 'index',
     active: [],
     ...overrides,
   };
@@ -83,7 +82,7 @@ describe('the Ledger', () => {
       expect(rowHeaders()).toEqual(['Goal 2', 'Goal 1']);
     });
     const table = screen.getByRole('grid', { name: 'History' });
-    expect(within(table).getByText('Fulfilled')).toBeTruthy();
+    expect(within(table).getByText('Done')).toBeTruthy();
     expect(within(table).getByText('Failed')).toBeTruthy();
     expect(within(table).getByText(run(2).runId)).toBeTruthy();
     expect(within(table).getAllByText('$0.12')).toHaveLength(2);
@@ -149,7 +148,7 @@ describe('the Ledger', () => {
   it('reads filters from the URL and sends them to read.list', async () => {
     const rpc = new FakeRpc().answer('read.list', page([]));
 
-    await renderAt('/runs?outcome=failed,unknown&mode=ask&q=bank', rpc);
+    await renderAt('/runs?outcome=failed,handoff&mode=ask&q=bank', rpc);
 
     await waitFor(() => {
       expect(rpc.paramsOf('read.list')).toHaveLength(1);
@@ -157,7 +156,7 @@ describe('the Ledger', () => {
     expect(rpc.paramsOf('read.list')[0]).toEqual({
       target: 'runs',
       limit: 50,
-      outcome: ['failed', 'unknown'],
+      outcome: ['failed', 'handoff'],
       mode: ['ask'],
       text: 'bank',
     });
@@ -165,9 +164,9 @@ describe('the Ledger', () => {
     expect(within(chips).getByRole('button', { name: 'Failed' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
-    expect(
-      within(chips).getByRole('button', { name: 'Fulfilled' }).getAttribute('aria-pressed'),
-    ).toBe('false');
+    expect(within(chips).getByRole('button', { name: 'Done' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
     expect(screen.getByRole('searchbox', { name: 'Search goals' })).toHaveProperty('value', 'bank');
     expect(screen.getByText('No runs match these filters.')).toBeTruthy();
   });
@@ -182,13 +181,13 @@ describe('the Ledger', () => {
 
     await waitFor(() => {
       expect(router.state.location.search).toEqual({
-        outcome: 'fulfilled,partial,handoff,aborted,unknown',
+        outcome: 'fulfilled,partial,handoff,aborted',
         q: 'bank',
       });
     });
     await waitFor(() => {
       expect(rpc.paramsOf('read.list').at(-1)).toMatchObject({
-        outcome: ['fulfilled', 'partial', 'handoff', 'aborted', 'unknown'],
+        outcome: ['fulfilled', 'partial', 'handoff', 'aborted'],
         text: 'bank',
       });
     });
@@ -251,20 +250,48 @@ describe('the Ledger', () => {
     expect(within(active).getByRole('img', { name: 'Run status: waiting for you' })).toBeTruthy();
   });
 
-  it('says when it is showing runs from files and when the scan stopped early', async () => {
+  it('says why a run is partial or failed under its goal, in place of the run ID', async () => {
     const rpc = new FakeRpc().answer(
       'read.list',
-      page([run(1)], { source: 'files', scan_truncated: true }),
+      page([
+        run(2, {
+          taskOutcome: 'partial',
+          outcomeReason: 'Only 2 sources were readable; the answer may be incomplete.',
+        }),
+        run(1),
+      ]),
     );
 
     await renderAt('/runs', rpc);
 
-    expect(
-      await screen.findByText(/History index unavailable — showing runs from files only/u),
-    ).toBeTruthy();
-    expect(
-      screen.getByText('Showing the newest runs; refine filters to search further.'),
-    ).toBeTruthy();
+    const table = await screen.findByRole('grid', { name: 'History' });
+    await waitFor(() => {
+      expect(rowHeaders()).toEqual(['Goal 2', 'Goal 1']);
+    });
+    const reason = within(table).getByText(
+      'Only 2 sources were readable; the answer may be incomplete.',
+    );
+    expect(reason.getAttribute('data-part')).toBe('outcome-reason');
+    expect(within(table).getByText('Partial')).toBeTruthy();
+    // Every row keeps its run ID on the second line; the reason follows it.
+    expect(within(table).getByText(run(1).runId)).toBeTruthy();
+    const id = within(table).getByText(run(2).runId);
+    expect(id.parentElement?.textContent).toBe(
+      `${run(2).runId} · Only 2 sources were readable; the answer may be incomplete.`,
+    );
+    expect(id.parentElement?.getAttribute('title')).toBe(
+      'Only 2 sources were readable; the answer may be incomplete.',
+    );
+  });
+
+  it('shows no index-fallback notes', async () => {
+    const rpc = new FakeRpc().answer('read.list', page([run(1)]));
+    await renderAt('/runs', rpc);
+    await waitFor(() => {
+      expect(rowHeaders()).toEqual(['Goal 1']);
+    });
+    expect(screen.queryByText(/showing runs from files/u)).toBeNull();
+    expect(screen.queryByText(/refine filters to search further/u)).toBeNull();
   });
 
   it('says so when there are no runs at all', async () => {
@@ -320,13 +347,17 @@ describe('search params', () => {
 
   it('round-trips filters', () => {
     const search = {
-      outcome: 'handoff,unknown',
+      outcome: 'handoff,aborted',
       mode: 'do',
       since: '2026-11-01',
       until: '2026-11-02',
       q: 'bank',
     };
     expect(searchFromFilters(filtersFromSearch(search))).toEqual(search);
+  });
+
+  it('drops the retired unknown outcome', () => {
+    expect(parseLedgerSearch({ outcome: 'failed,unknown' })).toEqual({ outcome: 'failed' });
   });
 
   it('caps the text at 200 characters', () => {

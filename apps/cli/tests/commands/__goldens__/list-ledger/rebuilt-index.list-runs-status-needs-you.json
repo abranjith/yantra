@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "0.2",
+  "kind": "list",
+  "items": [
+    {
+      "kind": "run",
+      "runId": "20261101T000030Z-other-0000abcd",
+      "workflowName": "other",
+      "status": "handoff",
+      "startedAt": "2026-11-01T00:00:30.000Z",
+      "durationMs": 2000,
+      "taskOutcome": "handoff"
+    }
+  ]
+}

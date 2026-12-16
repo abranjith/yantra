@@ -125,7 +125,14 @@ export async function readRunResultForApp(
       reconcile:
         deps.reconcile ??
         (async (runDir: string) => {
-          await reconcileRun(runDir, { trigger: 'host' });
+          // A run this ends is recorded in the index too, so the Ledger shows it.
+          const { openHistory } = await import('../../history.js');
+          const history = await openHistory();
+          try {
+            await reconcileRun(runDir, { trigger: 'host', history: history?.store ?? null });
+          } finally {
+            history?.close();
+          }
         }),
       live: deps.live ?? leaseLiveState,
     });

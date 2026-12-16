@@ -1583,7 +1583,12 @@ the run launches are appended to `owned-browsers.jsonl` by a `BrowserOwnershipRe
 through `BrowserRuntimeOptions` → `LocalBrowserProvider` → `launchResolvedChrome`, for every
 ownership kind. Owner liveness is a creation-identity check (`ProcessLivenessProbe`): a signal-0
 test answers a missing PID without a platform query, and `checkMany` checks many identities with
-one CIM query on Windows or one `ps` on macOS.
+one CIM query on Windows or one `ps` on macOS. When a session finishes, after its lease is
+released, it calls the process-wide hook set with `setRunFinishedHook` (`{runId, runDir}`). The
+CLI installs one at the start of every command (`installRunHistoryRecording`) that records the run
+in the history index, so every run that ends — any outcome, resumed, run by a worker or by the
+daemon — is in the index the Ledger reads. A hook that throws is logged
+(`run_finished_hook_failed`) and never fails the run.
 
 `RunChannelServer` (`src/run-channel/server.ts`) listens on a Unix socket in an owner-only
 directory (`socketsRoot()`: `<yantraHome>/run`, or `<tmpdir>/yantra-<uid>` when that path would
@@ -1750,19 +1755,18 @@ reconciliation that runs first.
   `ArtifactAccessError` with that code.
 - **Ledger query** (`ledger.ts`). `queryRunLedger(query, deps)` is the one function behind both
   `yantra list` and the app's `read.list`. It runs the injected reconciliation first (a failure
-  never fails the list). Then it takes `limit + 1` rows from the history index through
-  `HistoryStore.page` (keyset `before`, outcome, mode, since/until, text, workflow and status
-  filters, always parameterized), and merges them with a scan of run directories. Run IDs dedupe
-  the merge, with the index row winning, and the result sorts by `startedAt DESC, runId DESC`.
-  Because a `formatRunId` name starts with its start second, the scan stops once no older directory
-  can enter the page, allowing `START_SLACK_MS` (5 minutes) for a slow start. It reads manifests
-  only for candidates, in chunks of 50, and reads at most `FILE_SCAN_CAP` (2,000) directories per
-  call, reporting `scanTruncated`. A corrupt manifest skips only its own row. An unavailable index
-  degrades to the scan alone (`source: 'files'`). Each item is enriched with `executionState`,
-  `taskType`, `costUsd` and `hasDocument`. `activeMode: 'inline'` (the CLI) keeps unfinished runs
-  in `items`. `'split'` (the app) moves them to `active` on the first page only, merging the host's
-  own view of live runs with the newest `ACTIVE_SCAN_CAP` (200) manifests. A manifest that says
-  `running` with no owner the host knows reads `unknown_owner`, never `running` or dead.
+  never fails the list). Finished runs come from the history index only: it takes `limit + 1` rows
+  through `HistoryStore.page` (keyset `before`, outcome, mode, since/until, text, workflow and
+  status filters, always parameterized), sorted by `startedAt DESC, runId DESC`. It never scans run
+  directories; every run is recorded in the index when its ownership session finishes (see
+  `setRunFinishedHook` below), so the index is the whole history. A missing store or a failing page
+  is `LedgerUnavailableError`, which `yantra list` reports as `yantra.list.index-unavailable`
+  (exit 3) and the host as `index_unavailable`. Each item carries the run's one outcome and its
+  `outcomeReason`, plus `executionState`, `taskType`, `costUsd` and `hasDocument`. Runs in
+  progress are not history: on the first page they come back in `active`, from the runs the caller
+  knows are live (the host's invocations, and leased runs from `leasedRunIds`); only those runs'
+  manifests are read, for their goal and start time. A manifest that says `running` with no owner
+  the host knows reads `unknown_owner`, never `running` or dead.
   `encodeLedgerCursor`/`decodeLedgerCursor` turn a key into an opaque, versioned base64url cursor
   and back, and a cursor that does not decode is `LedgerCursorError`.
 - **Run result** (`run-result.ts`). `readRunResult(runId, deps)` validates the ID (a missing
@@ -2199,7 +2203,7 @@ budget ended it and `requirements_unmet` otherwise, and a handoff by its blocker
 (`captcha_detected`, `mfa_required`, or `unexpected`). `finalizeRun` writes the event (with
 `task_outcome` on `task_failed`), the manifest `status`, `taskOutcome`, and `terminationReason`,
 and a `report.md` status, all from that row. `exitCodeForAgenticOutcome` reads the same row.
-`outcomeFirstLine` renders the bounded terminal line: `Fulfilled: N of N requirements met`, or
+`outcomeFirstLine` renders the bounded terminal line: `Done: N of N requirements met`, or
 `Partial:` with at most two unmet items and `+N more`, followed by the Brief or report path. A
 published `do` outcome also carries the run's saved captures, read from the ledger at settlement:
 `artifacts` (one generic artifact reference per file) and `captureSets` (one per `browser_capture`
@@ -3705,10 +3709,10 @@ labels in caption size.
 protocol types. FEAT-065 added the Bindu, and FEAT-066 adds the run-results set. Each takes data
 through props and fetches nothing itself.
 
-- `OutcomeBadge` prints the CLI's exact words by default: `${status} ${taskOutcome}`, as `yantra
-list` does, with `interrupted` as a separate chip and a `LedgerDisplayedState` label for active
-  runs. `wording="plain"` (the Ledger) says the outcome in one capitalized word, or the status word
-  when no outcome was recorded.
+- `OutcomeBadge` says the outcome in one word from `OUTCOME_LABELS`: Done, Partial, Needs you,
+  Failed or Stopped, the same words `yantra list` prints (a parity test keeps the UI copy equal to
+  the protocol's). An active run shows its `LedgerDisplayedState` label instead. Why a run is not
+  Done is the separate `outcome_reason` line the screens print beside it.
 - `SafeMarkdown` renders untrusted Markdown with `react-markdown` and `remark-gfm`. Raw HTML is
   skipped, links render only for absolute `http(s)` URLs as Drshya `Link`s, and images render as
   their alt text, so page-derived Markdown cannot trigger a request. Its `remarkCitations` plugin
@@ -4733,9 +4737,13 @@ artifact-URL signing key exist only in host memory and die with the host. `profi
 Run results (FEAT-066) add no run artifact and no table. History index schema v5 adds only
 `idx_history_started_run` on `history(started_at DESC, run_id DESC)`, so a Ledger page continues
 strictly after its cursor without a sort; it is additive and created `IF NOT EXISTS`.
-`HistoryStore.page` reads it with the Ledger filters, `unknown` matching a null `task_outcome`.
+`HistoryStore.page` reads it with the Ledger filters. History index schema v6 adds
+`history.outcome_reason`, a nullable `TEXT` of at most 240 characters (`describeOutcome` in
+protocol's `outcome-words.ts`), and every row gets a `task_outcome`: a run that recorded none is
+derived from its status. Opening an older index rebuilds history once from run directories
+(`HISTORY_OUTCOMES_VERSION`), so the outcome filter is a plain `task_outcome IN (...)`.
 The Ledger cursor is not stored anywhere: it is versioned base64url JSON (`v`, `started_at`,
-`run_id`, `source`) handed to the window. What a run directory exposes is a classification, not data:
+`run_id`) handed to the window. What a run directory exposes is a classification, not data:
 `RUN_ARTIFACT_REGISTRY` assigns every run-relative path one entry, and anything it does not name is
 never listed or served. The run-result view, Ledger pages, audit windows and JSONL windows are
 computed per request. The host's audit LRU and JSONL line index live only in host memory.
@@ -4792,7 +4800,7 @@ flowchart TD
 | Data `workflows/`              | Canonical saved workflow YAML plus optional locator sidecars; preserved as user-owned input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Data `templates/`              | Saved Markdown report templates.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Data `runs/<run-id>/`          | Canonical observability record: manifest, events, the ordered `run-events.jsonl` log, audit/report files, outputs, checkpoints, private `screenshots/*.png`, fetched sources, Brief/document artifacts, traces, and agent session metadata as applicable, plus the agentic operator log `runtime.jsonl` and the counts-only `run-health.json` where they exist. `tool-calls.jsonl` references screenshots by metadata only and is sanitized leaf by leaf, so every record re-parses; the raw provider session can contain image data; neither `runtime.jsonl` nor `run-health.json` is ever model input. The app lists and serves only files `RUN_ARTIFACT_REGISTRY` allows; leases, locks, decision claims, temp files, sockets and browser profiles never leave the host. |
-| Data `index.db`                | SQLite schema version 5: `history` (with the nullable `task_outcome` column and the `(started_at DESC, run_id DESC)` Ledger index), `preferences`, `rate_limits`, `schedules`, `domain_ranks`, and `meta`. History rows reference run IDs logically and can be rebuilt from run directories; the schema declares no foreign keys between these tables.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Data `index.db`                | SQLite schema version 6: `history` (with the `task_outcome` and `outcome_reason` columns and the `(started_at DESC, run_id DESC)` Ledger index), `preferences`, `rate_limits`, `schedules`, `domain_ranks`, and `meta`. History rows reference run IDs logically and can be rebuilt from run directories; the schema declares no foreign keys between these tables.                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Data `pi/`                     | Pi session staging, the default pinned auth store, and deterministic `models.json` derived from `config.yaml`. The explicit `agent.pi_auth_path` opt-in changes auth only; no ambient Pi settings, skills, prompts, or model file are loaded.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Data `browsers/`               | Managed browser tree: `ready.json` (the one selectable installation), `operation.json` (an exclusive owner/path claim, never a phase log), `coordination/` (mutex and shared use reservations), and one upstream cache in each `installation-<id>` child. Only the child the pointer names is selectable; every other child is an orphan collected by explicit install/update.                                                                                                                                                                                                                                                                                                                                                                                              |
 | Data `ui/`                     | App host state: `host.lock` (single-instance record, creation identity, port, control socket and token, build ID, versions), `slots.lock`, `invocations/` (one record per app submission plus its worker-written result), `launch/` (worker launch files), `host.log`, `host-start-failure.json`, and the app window's `chrome-profile/`. Owner-only; sessions, codes and signing keys are never written.                                                                                                                                                                                                                                                                                                                                                                   |

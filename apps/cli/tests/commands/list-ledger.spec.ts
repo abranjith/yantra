@@ -1,10 +1,11 @@
 // @no-llm
 /**
  * `yantra list` on the shared Ledger query (FEAT-066 TASK-002), as a
- * characterization test: the goldens under `__goldens__/list-ledger/` were
- * captured from the pre-FEAT-066 `list` implementation on this exact fixture
- * tree. Terminal output and stderr must stay byte-identical; `--json` output
- * must equal the golden plus only the additive optional keys.
+ * characterization test over one fixture tree: runs come from the history
+ * index only (recorded directly, or rebuilt from the run tree), every finished
+ * run reads as one outcome word with a reason when it did not simply finish,
+ * and `--status` takes those words. Without the index the command fails
+ * instead of reading run folders.
  *
  * Recapture deliberately with `YANTRA_CAPTURE_LIST_GOLDENS=1`.
  */
@@ -20,11 +21,12 @@ import { dataDir, resetPathCache, runsRoot, workflowsRoot, type HistoryEntry } f
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createTerminalContext } from '../../src/adapters/terminal/terminal-adapter.js';
+import type { CommandResult } from '../../src/context/command-context.js';
 import { executeCommand } from '../../src/execute.js';
 import type * as HistoryModule from '../../src/history.js';
 import { openHistory } from '../../src/history.js';
 
-/** When true, `openHistory` reports the index unavailable (the file-scan path). */
+/** When true, `openHistory` reports the index unavailable. */
 let indexOff = false;
 
 vi.mock('../../src/history.js', async (importActual) => {
@@ -50,7 +52,7 @@ vi.mock('@yantra/core', async (importActual) => ({
 
 const GOLDENS = join(import.meta.dirname, '__goldens__', 'list-ledger');
 const CAPTURE = process.env.YANTRA_CAPTURE_LIST_GOLDENS === '1';
-const ADDITIVE_KEYS = ['taskType', 'costUsd', 'hasDocument'] as const;
+const ADDITIVE_KEYS = ['taskType', 'costUsd', 'hasDocument', 'outcomeReason'] as const;
 /** Additive on workflow items (FEAT-073 TASK-009). */
 const WORKFLOW_ADDITIVE_KEYS = ['description'] as const;
 
@@ -117,13 +119,16 @@ function entry(id: string, second: number, overrides: Partial<HistoryEntry> = {}
     durationMs: 1000,
     costUsd: null,
     provider: null,
-    taskOutcome: null,
+    taskOutcome: 'fulfilled',
+    outcomeReason: null,
     ...overrides,
   };
 }
 
 /** How the history index is set up for a case. */
 type IndexMode = 'index' | 'rebuilt-index' | 'no-index';
+
+const PARTIAL_REASON = 'Only 2 sources were readable; the answer may be incomplete.';
 
 /** The fixture tree every case lists. */
 async function seed(mode: IndexMode): Promise<void> {
@@ -196,11 +201,18 @@ async function seed(mode: IndexMode): Promise<void> {
         intentText: 'deep question',
         costUsd: 0.12,
         taskOutcome: 'partial',
+        outcomeReason: PARTIAL_REASON,
         briefId: 'b1',
       }),
     );
-    await history.store.record(entry(runId(15, 'ask'), 15, { status: 'failed' }));
-    // The index row wins over the file row for a shared run.
+    await history.store.record(
+      entry(runId(15, 'ask'), 15, {
+        status: 'failed',
+        taskOutcome: 'failed',
+        outcomeReason: 'A page took too long to load.',
+      }),
+    );
+    // Only the index is read: the other run folders are not listed.
     await history.store.record(
       entry(runId(10, 'fixture'), 10, {
         taskType: 'run',
@@ -214,7 +226,9 @@ async function seed(mode: IndexMode): Promise<void> {
   }
 }
 
-async function cli(argv: readonly string[]): Promise<{ stdout: string; stderr: string }> {
+async function cliResult(
+  argv: readonly string[],
+): Promise<{ stdout: string; stderr: string; result: CommandResult }> {
   let stdout = '';
   let stderr = '';
   const sink = (append: (text: string) => void) =>
@@ -231,7 +245,12 @@ async function cli(argv: readonly string[]): Promise<{ stdout: string; stderr: s
     stdout: sink((text) => (stdout += text)),
     stderr: sink((text) => (stderr += text)),
   });
-  await executeCommand([...argv], context);
+  const result = await executeCommand([...argv], context);
+  return { stdout, stderr, result };
+}
+
+async function cli(argv: readonly string[]): Promise<{ stdout: string; stderr: string }> {
+  const { stdout, stderr } = await cliResult(argv);
   return { stdout, stderr };
 }
 
@@ -277,18 +296,19 @@ const CASES = [
   ['list-runs-limit-3', ['list', 'runs', '--limit', '3']],
   ['list-runs-workflow', ['list', 'runs', '--workflow', 'fixture']],
   ['list-runs-workflow-research', ['list', 'runs', '--workflow', 'research']],
-  ['list-runs-status-completed', ['list', 'runs', '--status', 'completed']],
-  ['list-runs-status-succeeded', ['list', 'runs', '--status', 'succeeded']],
+  ['list-runs-status-done', ['list', 'runs', '--status', 'done']],
+  ['list-runs-status-partial', ['list', 'runs', '--status', 'Partial']],
+  ['list-runs-status-needs-you', ['list', 'runs', '--status', 'needs-you']],
   ['list-runs-status-failed-limit-1', ['list', 'runs', '--status', 'failed', '--limit', '1']],
   ['list-workflows', ['list', 'workflows']],
 ] as const;
 
-describe.each(['index', 'rebuilt-index', 'no-index'] as const)('yantra list with %s', (label) => {
+describe.each(['index', 'rebuilt-index'] as const)('yantra list with %s', (label) => {
   beforeEach(async () => {
     await seed(label);
   });
 
-  it.each(CASES)('%s: terminal output and stderr are unchanged', async (name, argv) => {
+  it.each(CASES)('%s: terminal output and stderr match the golden', async (name, argv) => {
     const { stdout, stderr } = await cli(argv);
     expect(stdout).toBe(golden(`${label}.${name}.txt`, stdout));
     expect(stderr).toBe(golden(`${label}.${name}.stderr.txt`, stderr));
@@ -303,6 +323,86 @@ describe.each(['index', 'rebuilt-index', 'no-index'] as const)('yantra list with
 
     // Same keys in the same order, once the additive keys are removed.
     expect(JSON.stringify(stripAdditive(actual))).toBe(JSON.stringify(expected));
+  });
+});
+
+describe('without the history index', () => {
+  it.each([
+    ['list', ['list']],
+    ['list runs', ['list', 'runs']],
+    ['list runs --json', ['list', 'runs', '--json']],
+  ] as const)('%s fails with exit 3 instead of reading run folders', async (_label, argv) => {
+    await seed('no-index');
+
+    const { stdout, result } = await cliResult(argv);
+
+    expect(result.exitCode).toBe(3);
+    expect(result.failure).toMatchObject({ code: 'yantra.list.index-unavailable' });
+    expect(result.failure?.message).toContain('yantra doctor');
+    expect(stdout).not.toContain('fixture');
+  });
+
+  it('still lists workflows', async () => {
+    await seed('no-index');
+    const { stdout, result } = await cliResult(['list', 'workflows']);
+    expect(result.exitCode).toBe(0);
+    expect(stdout).toContain('fixture');
+  });
+});
+
+describe('status words', () => {
+  it.each(['succeeded', 'completed', 'fulfilled-ish', 'unknown'])(
+    'refuses --status %s and names the five words',
+    async (word) => {
+      await seed('index');
+      const { result } = await cliResult(['list', 'runs', '--status', word]);
+      expect(result.exitCode).toBe(1);
+      expect(result.failure).toMatchObject({ code: 'yantra.list.invalid-status' });
+      expect(result.failure?.message).toContain('done | partial | needs-you | failed | stopped');
+    },
+  );
+
+  it('accepts the protocol word too', async () => {
+    await seed('index');
+    const { stdout } = await cli(['list', 'runs', '--status', 'fulfilled', '--json']);
+    const items = (JSON.parse(stdout) as { items: Record<string, unknown>[] }).items;
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((item) => item.taskOutcome === 'fulfilled')).toBe(true);
+  });
+});
+
+describe('one status per run, with a reason', () => {
+  it('shows each run’s outcome word and why it did not simply finish', async () => {
+    await seed('index');
+    const { stdout } = await cli(['list', 'runs']);
+    const line = (id: string) => stdout.split('\n').find((row) => row.includes(id)) ?? '';
+
+    expect(line(runId(85, 'research'))).toContain('Partial');
+    expect(line(runId(85, 'research'))).toContain(PARTIAL_REASON);
+    expect(line(runId(15, 'ask'))).toContain('Failed');
+    expect(line(runId(15, 'ask'))).toContain('A page took too long to load.');
+    expect(line(runId(90, 'ask'))).toContain('Done');
+    for (const word of ['succeeded', 'completed', 'fulfilled']) expect(stdout).not.toContain(word);
+  });
+
+  it('derives the outcome and reason from the run tree when the index is rebuilt', async () => {
+    await seed('rebuilt-index');
+    const { stdout } = await cli(['list', 'runs', '--json']);
+    const items = (JSON.parse(stdout) as { items: Record<string, unknown>[] }).items;
+    const byId = new Map(items.map((item) => [item.runId, item]));
+
+    expect(byId.get(runId(40, 'fixture'))).toMatchObject({
+      taskOutcome: 'failed',
+      outcomeReason: 'Interrupted: Yantra stopped before the run finished.',
+    });
+    expect(byId.get(runId(30, 'other'))).toMatchObject({ taskOutcome: 'handoff' });
+    expect(byId.get(runId(80, 'pipeline'))).toMatchObject({
+      taskOutcome: 'fulfilled',
+      outcomeReason: null,
+    });
+    // A folder that is not a finished run never becomes a row.
+    expect(byId.has(runId(70, 'broken'))).toBe(false);
+    for (const item of items) expect(item.taskOutcome).toBeDefined();
   });
 });
 
@@ -328,16 +428,11 @@ describe('additive JSON fields', () => {
       costUsd: 0.12,
       hasDocument: true,
     });
-    expect(byId.get(runId(50, 'research'))).toMatchObject({
-      taskType: 'research',
-      costUsd: null,
-      hasDocument: true,
-    });
-    expect(byId.get(runId(20, 'fixture'))).toMatchObject({ taskType: 'run', hasDocument: false });
+    expect(byId.get(runId(10, 'fixture'))).toMatchObject({ taskType: 'run', hasDocument: false });
     for (const item of items) {
       const keys = Object.keys(item);
       // The additive keys always come after every pre-existing key.
-      expect(keys.slice(-3)).toEqual([...ADDITIVE_KEYS]);
+      expect(keys.slice(-ADDITIVE_KEYS.length)).toEqual([...ADDITIVE_KEYS]);
     }
   });
 });

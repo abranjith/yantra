@@ -6,8 +6,9 @@
  * `yantra list` uses, after the same FEAT-064 reconciliation. Target
  * `workflows` returns the `list workflows --json` document unchanged.
  *
- * The active region merges what the host knows (its own invocations and the
- * change feed's leased runs) with the ledger's manifest scan. A page never
+ * History rows come from the history index only; when it cannot be read the
+ * call fails (`index_unavailable`). The active region is what the host knows
+ * is running: its own invocations and the change feed's leased runs. A page never
  * exceeds {@link MAX_LEDGER_PAGE_BYTES}: an oversized page is shortened and
  * its cursor continues from the last row that fits.
  */
@@ -16,6 +17,7 @@ import {
   decodeLedgerCursor,
   encodeLedgerCursor,
   LedgerCursorError,
+  LedgerUnavailableError,
   queryRunLedger,
   reconcileAll,
   runsRoot,
@@ -145,7 +147,6 @@ export async function readLedgerPage(
     const page = await queryRunLedger(
       {
         limit: query.limit,
-        activeMode: 'split',
         ...(before === undefined ? {} : { before }),
         ...(query.outcome === undefined ? {} : { outcome: query.outcome }),
         ...(query.mode === undefined ? {} : { mode: query.mode }),
@@ -161,14 +162,22 @@ export async function readLedgerPage(
         reconcile: () => reconcile(store),
         ...(deps.activeRuns === undefined ? {} : { activeRuns: deps.activeRuns }),
       },
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof LedgerUnavailableError) {
+        throw new RpcError(
+          'internal_error',
+          'The run history index is unavailable.',
+          'Run `yantra doctor` to check it.',
+          'index_unavailable',
+        );
+      }
+      throw error;
+    });
     const build = (items: readonly ListRunItem[], next: LedgerKey | null): RunLedgerPage => ({
       schemaVersion: CLI_READ_SCHEMA_VERSION,
       kind: 'list',
       items: [...items],
-      next_cursor: next === null ? null : encodeLedgerCursor(next, page.source),
-      source: page.source,
-      ...(page.source === 'files' ? { scan_truncated: page.scanTruncated } : {}),
+      next_cursor: next === null ? null : encodeLedgerCursor(next),
       active: [...page.active],
     });
     let items = [...page.items];

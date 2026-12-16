@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import type { ExecutionClass, RunLease, RunLeaseOrigin, RunSocketAddress } from '@yantra/protocol';
 
@@ -68,6 +68,34 @@ export interface RunOwnershipSessionOptions {
   readonly clock?: () => Date;
   readonly recorder?: BrowserOwnershipRecorder;
   readonly drainMs?: number;
+}
+
+/** A finished run, as {@link RunFinishedHook} receives it. */
+export interface FinishedRun {
+  readonly runId: string;
+  readonly runDir: string;
+}
+
+/**
+ * Called once each run this process owned has ended: after its terminal event
+ * and manifest are flushed and its lease is released. The CLI records the run
+ * in the history index here, so every way a run ends (fulfilled, failed,
+ * handed off, stopped, resumed) reaches the Ledger.
+ */
+export type RunFinishedHook = (run: FinishedRun) => Promise<void>;
+
+let runFinishedHook: RunFinishedHook | null = null;
+
+/**
+ * Sets the process-wide {@link RunFinishedHook}, replacing any earlier one.
+ * Pass null to clear it.
+ *
+ * @returns the hook it replaced.
+ */
+export function setRunFinishedHook(hook: RunFinishedHook | null): RunFinishedHook | null {
+  const previous = runFinishedHook;
+  runFinishedHook = hook;
+  return previous;
 }
 
 const noopLogger: Logger = {
@@ -197,10 +225,11 @@ export class RunOwnershipSession {
 
   /**
    * Ends ownership: closes the run socket (draining connections so the
-   * terminal event reaches attached clients), then releases the lease.
-   * The caller has already flushed the terminal event and manifest. A lease
-   * release failure is logged, never thrown: the run's evidence is complete,
-   * and a later reconcile removes a lease whose owner is gone. Idempotent.
+   * terminal event reaches attached clients), releases the lease, then runs
+   * the {@link RunFinishedHook}. The caller has already flushed the terminal
+   * event and manifest. A lease release or hook failure is logged, never
+   * thrown: the run's evidence is complete, and a later reconcile removes a
+   * lease whose owner is gone. Idempotent.
    */
   public finish(): Promise<void> {
     this.finishing ??= this.doFinish();
@@ -226,6 +255,16 @@ export class RunOwnershipSession {
       this.logger.warn(
         { event: 'run_lease_release_failed', error_class: errorClass(error) },
         'run_lease_release_failed',
+      );
+    }
+    const hook = runFinishedHook;
+    if (hook === null) return;
+    try {
+      await hook({ runId: basename(this.runDir), runDir: this.runDir });
+    } catch (error) {
+      this.logger.warn(
+        { event: 'run_finished_hook_failed', error_class: errorClass(error) },
+        'run_finished_hook_failed',
       );
     }
   }

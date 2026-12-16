@@ -93,23 +93,25 @@ describe('@no-llm yantra list reconciles dead owners', () => {
 
   const DEAD = { pid: 0x3ffffff0, startToken: 'test:dead' };
 
-  it('shows a dead-owner run as interrupted, not running, in terminal and --json output', async () => {
+  it('shows a dead-owner run as Failed with an interrupted reason, not running', async () => {
     const runDir = await workflowRun('20261109T120000Z-fixture-dead0001', DEAD);
     const text = await run(['runs']);
-    expect(text).toContain('interrupted · failed');
+    expect(text).toMatch(/fixture-dead0001\s+Failed/u);
+    expect(text).toContain('Interrupted: Yantra stopped before the run finished.');
     expect(text).not.toMatch(/fixture-dead0001\s+running/u);
     const json = JSON.parse(await run(['runs', '--json'])) as {
       items: {
         runId: string;
         status: string;
-        executionState?: string;
         taskOutcome?: string;
+        outcomeReason?: string | null;
       }[];
     };
+    // The reconciler recorded the ended run in the history index, which list reads.
     expect(json.items.find((item) => item.runId.endsWith('dead0001'))).toMatchObject({
       status: 'failed',
       taskOutcome: 'failed',
-      executionState: 'interrupted',
+      outcomeReason: 'Interrupted: Yantra stopped before the run finished.',
     });
     const manifest = JSON.parse(await readFile(join(runDir, 'manifest.json'), 'utf8')) as {
       executionState?: string;
@@ -120,9 +122,12 @@ describe('@no-llm yantra list reconciles dead owners', () => {
   it('reconciles a legacy running manifest that has no lease', async () => {
     await workflowRun('20261109T120000Z-fixture-legacy01', null);
     const json = JSON.parse(await run(['runs', '--json'])) as {
-      items: { runId: string; executionState?: string }[];
+      items: { runId: string; taskOutcome?: string; outcomeReason?: string | null }[];
     };
-    expect(json.items[0]).toMatchObject({ executionState: 'interrupted' });
+    expect(json.items[0]).toMatchObject({
+      taskOutcome: 'failed',
+      outcomeReason: 'Interrupted: Yantra stopped before the run finished.',
+    });
   });
 
   it('leaves a run with a live owner running', async () => {

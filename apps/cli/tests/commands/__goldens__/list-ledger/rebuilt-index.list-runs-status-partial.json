@@ -6,7 +6,7 @@
       "kind": "run",
       "runId": "20261101T000050Z-research-0000abcd",
       "workflowName": "research",
-      "status": "completed",
+      "status": "succeeded",
       "startedAt": "2026-11-01T00:00:50.000Z",
       "durationMs": 2000,
       "taskOutcome": "partial"

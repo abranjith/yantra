@@ -14,6 +14,7 @@
  */
 
 import type { InvocationSummary } from '@yantra/protocol';
+import { OUTCOME_LABELS } from '@yantra/ui';
 
 import type { ConnectionState } from '../../host/connection-store.js';
 
@@ -236,12 +237,11 @@ function waitingForYou(cockpit: CockpitState): DisplayedState {
 
 function finished(cockpit: CockpitState): DisplayedState {
   const outcome = cockpit.outcome!;
-  const word =
-    outcome.executionState === 'interrupted' ? `interrupted · ${outcome.outcome}` : outcome.outcome;
+  const word = OUTCOME_LABELS[outcome.outcome];
   const detail =
     outcome.executionState === 'interrupted'
-      ? `The run ended ${word}: its process was lost and the run was reconciled.`
-      : `The run ended ${word}.`;
+      ? `The run ended: ${word}. Its process was lost and the run was reconciled.`
+      : `The run ended: ${word}.`;
   return {
     kind: 'finished',
     detail,

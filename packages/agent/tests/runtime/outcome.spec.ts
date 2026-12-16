@@ -225,13 +225,11 @@ describe('@no-llm outcomeFirstLine', () => {
       outcomeFirstLine(
         published('fulfilled', { met: 3, total: 3, unmet: [], contractDeclared: true }),
       ),
-    ).toBe('Fulfilled: 3 of 3 requirements met. Brief: /runs/r/brief.html');
+    ).toBe('Done: 3 of 3 requirements met. Brief: /runs/r/brief.html');
   });
 
   it('reads fulfilled without a count for ask and research', () => {
-    expect(outcomeFirstLine(published('fulfilled', null))).toBe(
-      'Fulfilled. Brief: /runs/r/brief.html',
-    );
+    expect(outcomeFirstLine(published('fulfilled', null))).toBe('Done. Brief: /runs/r/brief.html');
   });
 
   it('names at most two unmet items, then +N more', () => {
@@ -264,9 +262,9 @@ describe('@no-llm outcomeFirstLine', () => {
       ...published('fulfilled', null),
       brief: { ...brief, kind: 'templated_report' as const },
     };
-    expect(outcomeFirstLine(templated)).toBe('Fulfilled. report: /runs/r/brief.html');
+    expect(outcomeFirstLine(templated)).toBe('Done. report: /runs/r/brief.html');
     expect(outcomeFirstLine(published('fulfilled', null), 'brief.html')).toBe(
-      'Fulfilled. Brief: brief.html',
+      'Done. Brief: brief.html',
     );
   });
 

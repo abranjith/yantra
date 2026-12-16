@@ -15,7 +15,7 @@ import { EvidencePane, SourceEvidence } from '../instruments/EvidencePane.js';
 import { HealthCheck } from '../instruments/HealthCheck.js';
 import {
   DISPLAYED_STATE_LABELS,
-  OUTCOME_WORDS,
+  OUTCOME_ORDER,
   OutcomeBadge,
 } from '../instruments/OutcomeBadge.js';
 import { ProtectedValue } from '../instruments/ProtectedValue.js';
@@ -29,13 +29,12 @@ function OutcomeBadgeSheet(): ReactNode {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        {OUTCOME_WORDS.map((word) => (
-          <OutcomeBadge key={word} status="completed" taskOutcome={word} />
+        {OUTCOME_ORDER.map((word) => (
+          <OutcomeBadge key={word} taskOutcome={word} />
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <OutcomeBadge status="completed" />
-        <OutcomeBadge status="failed" taskOutcome="failed" executionState="interrupted" />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {Object.keys(DISPLAYED_STATE_LABELS).map((state) => (

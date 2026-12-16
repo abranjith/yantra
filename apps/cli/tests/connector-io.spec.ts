@@ -496,7 +496,7 @@ describe('@no-llm cli/connector-io task outcome lines (FEAT-054)', () => {
 
   it('prints the fulfilled first line and the run id on stdout', () => {
     expect(render(fulfilled)).toEqual({
-      stdout: '\nFulfilled: 3 of 3 requirements met. Brief: /runs/run-1/brief.html\nRun: run-1\n',
+      stdout: '\nDone: 3 of 3 requirements met. Brief: /runs/run-1/brief.html\nRun: run-1\n',
       stderr: '',
     });
   });
@@ -507,9 +507,9 @@ describe('@no-llm cli/connector-io task outcome lines (FEAT-054)', () => {
     );
   });
 
-  it('prints Fulfilled without a count for ask and research', () => {
+  it('prints Done without a count for ask and research', () => {
     expect(render({ ...fulfilled, requirements: null }).stdout).toBe(
-      '\nFulfilled. Brief: /runs/run-1/brief.html\nRun: run-1\n',
+      '\nDone. Brief: /runs/run-1/brief.html\nRun: run-1\n',
     );
   });
 
@@ -559,7 +559,7 @@ describe('@no-llm cli/connector-io task outcome lines (FEAT-054)', () => {
 
   it('prints one Screenshot line under the first line for a fulfilled capture', () => {
     expect(render(withSets([captureSet(1)])).stdout).toBe(
-      '\nFulfilled: 3 of 3 requirements met. Brief: /runs/run-1/brief.html\n' +
+      '\nDone: 3 of 3 requirements met. Brief: /runs/run-1/brief.html\n' +
         `Screenshot: ${shot(1)}\n` +
         'Run: run-1\n',
     );
@@ -612,7 +612,7 @@ describe('@no-llm cli/connector-io task outcome lines (FEAT-054)', () => {
       }),
     ).toEqual({
       stdout: '',
-      stderr: '\nHandoff: CAPTCHA\nSafest next action: Complete it manually.\n',
+      stderr: '\nNeeds you: CAPTCHA\nSafest next action: Complete it manually.\n',
     });
   });
 
@@ -666,7 +666,7 @@ describe('@no-llm cli/connector-io task outcome lines (FEAT-054)', () => {
         safestNextAction: 'Sign in',
         terminationReason: 'handoff',
       }),
-    ).toBe('Handoff: Sign-in needed: Sign in');
+    ).toBe('Needs you: Sign-in needed: Sign in');
     expect(
       agentFailureLine({
         kind: 'aborted',
@@ -675,7 +675,7 @@ describe('@no-llm cli/connector-io task outcome lines (FEAT-054)', () => {
         error: { code: 'AGENT_ABORTED', message: 'Interrupted.' },
         terminationReason: 'user_abort',
       }),
-    ).toBe('Aborted: AGENT_ABORTED: Interrupted.');
+    ).toBe('Stopped: AGENT_ABORTED: Interrupted.');
   });
 });
 

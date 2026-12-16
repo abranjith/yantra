@@ -30,7 +30,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Brief, BriefNotice, FailureClass, TaskEvent } from '@yantra/protocol';
-import { appendNotice, generateUlid } from '@yantra/protocol';
+import { appendNotice, generateUlid, isShortfallNotice } from '@yantra/protocol';
 
 import { writeBriefArtifacts, type BriefArtifactPaths } from '../brief/write-artifacts.js';
 import { dataDir } from '../browser/paths.js';
@@ -38,6 +38,7 @@ import { warmProcessIdentity } from '../browser/process-identity.js';
 import type { Logger } from '../browser/types.js';
 import type { AskEthicsGate } from '../extraction/ethics-adapter.js';
 import type { ContentFetcher } from '../extraction/fetcher.js';
+import { failureFields } from '../extraction/pipeline-failure.js';
 import type { Extractor } from '../extraction/readability.js';
 import { SearchProviderError } from '../extraction/search/errors.js';
 import type { SearchProvider } from '../extraction/search/registry.js';
@@ -231,7 +232,10 @@ export class ResearchLoop {
       }
     } catch (error) {
       // An unopenable log is an environment failure before the run proceeds.
-      await this.writeManifest(runDir, taskId, options, startedAt, 'failed');
+      await this.writeManifest(runDir, taskId, options, startedAt, 'failed', {
+        failureClass: 'unexpected',
+        error,
+      });
       await writeFile(join(runDir, 'report.md'), this.failureReport(options, error), 'utf8').catch(
         () => undefined,
       );
@@ -394,13 +398,14 @@ export class ResearchLoop {
         outputs_keys: ['brief'],
         at: this.clock().toISOString(),
       });
-      // A research run that saved a Brief exits 0: `fulfilled` with no
-      // notices, `partial` when the Brief carries notices. `stop_detail` says
-      // why the loop stopped (coverage_met, max_hops, a budget dimension).
+      // A research run that saved a Brief exits 0: `partial` only when the
+      // Brief fell short of what was asked (a shortfall notice), else
+      // `fulfilled`. `stop_detail` says why the loop stopped (coverage_met,
+      // max_hops, a budget dimension).
       runEvents.emit(
         runOutcomeEvent({
           runId,
-          taskOutcome: brief.brief.notices.length > 0 ? 'partial' : 'fulfilled',
+          taskOutcome: brief.brief.notices.some(isShortfallNotice) ? 'partial' : 'fulfilled',
           terminationReason: null,
           stopDetail: asToken(terminationReason, 64),
           exitCode: 0,
@@ -421,7 +426,10 @@ export class ResearchLoop {
         report_path: reportPath,
         at: this.clock().toISOString(),
       });
-      await this.writeManifest(runDir, taskId, options, startedAt, 'failed');
+      await this.writeManifest(runDir, taskId, options, startedAt, 'failed', {
+        failureClass,
+        error,
+      });
       await writeFile(reportPath, this.failureReport(options, error), 'utf8').catch(
         () => undefined,
       );
@@ -666,7 +674,8 @@ export class ResearchLoop {
       },
     });
 
-    const status: 'ok' | 'partial' = brief.notices.length > 0 ? 'partial' : 'ok';
+    // `partial` only when the answer fell short; a skipped source alone does not count.
+    const status: 'ok' | 'partial' = brief.notices.some(isShortfallNotice) ? 'partial' : 'ok';
     await this.writeManifest(runDir, taskId, options, startedAt, status);
     const written = await writeBriefArtifacts(runDir, brief);
     const artifacts = written.isOk ? written.value : null;
@@ -746,6 +755,7 @@ export class ResearchLoop {
     options: ResearchOptions,
     startedAt: string,
     status: 'ok' | 'partial' | 'failed',
+    failure?: { readonly failureClass: FailureClass; readonly error: unknown },
   ): Promise<void> {
     await writeFile(
       join(runDir, 'manifest.json'),
@@ -760,6 +770,7 @@ export class ResearchLoop {
           status,
           scope_summary: options.scope,
           outputs: status === 'failed' ? [] : ['brief.json', 'brief.md', 'brief.html'],
+          ...(failure === undefined ? {} : failureFields(failure)),
         },
         null,
         2,

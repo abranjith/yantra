@@ -142,6 +142,10 @@ export const RunResultView = z
     duration_ms: z.number().int().nonnegative().nullable(),
     status: z.string().describe('The manifest status as the CLI prints it.'),
     task_outcome: TaskOutcome.nullable(),
+    outcome_reason: z
+      .string()
+      .nullable()
+      .describe('Why the run ended as it did, in one sentence; null when it is simply done.'),
     termination_reason: TerminationReason.nullable(),
     execution_state: ExecutionState.nullable(),
     live: z

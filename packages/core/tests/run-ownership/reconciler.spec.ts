@@ -195,6 +195,27 @@ describe('@no-llm reconcileRun: a dead owner', () => {
     });
   });
 
+  it('keeps a pipeline manifest in its own status words, so partial stays partial', async () => {
+    const pipeline = {
+      workflowName: undefined,
+      runId: undefined,
+      startedAt: undefined,
+      type: 'research',
+      topic: 'grinders',
+      started_at: '2026-11-09T12:00:00.000Z',
+      status: 'running',
+    };
+    const saved = await deadOwnerRun({ manifest: pipeline });
+    writeFileSync(join(saved, 'brief.json'), '{"title":"x"}');
+    const nothing = await deadOwnerRun({ manifest: pipeline });
+
+    await reconcileRun(saved, deps());
+    await reconcileRun(nothing, deps());
+
+    expect(manifest(saved)).toMatchObject({ status: 'partial', taskOutcome: 'partial' });
+    expect(manifest(nothing)).toMatchObject({ status: 'failed', taskOutcome: 'failed' });
+  });
+
   it('writes a minimal manifest when the owner died before writing one', async () => {
     const runDir = makeTempDir();
     await claimLease(runDir, claimInit({ command: ['do'] }), { identity: OWNER });

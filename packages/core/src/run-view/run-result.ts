@@ -42,6 +42,7 @@ import {
 import { z } from 'zod';
 
 import { NodeProcessLivenessProbe } from '../browser/process-identity.js';
+import { readRunEntry } from '../index-db/history-store.js';
 import { ownerVerdict, readLease } from '../run-ownership/lease-store.js';
 
 import { NODE_BOUNDED_READ_FS, readCapped, type BoundedReadFs } from './bounded-read.js';
@@ -125,7 +126,7 @@ export function normalizeManifest(
     const endedAt = str(raw.finished_at);
     return {
       mode: type as LedgerMode,
-      intent: str(raw.query),
+      intent: str(raw.query) ?? str(raw.topic),
       workflowName: null,
       startedAt,
       endedAt,
@@ -366,6 +367,8 @@ export async function readRunResult(runId: string, deps: RunResultDeps): Promise
   const live = await (deps.live ?? leaseLiveState)(runDir, status).catch(
     () => 'unknown_owner' as const,
   );
+  // A finished run's outcome and reason, derived exactly as its Ledger row is.
+  const ended = live === null ? await readRunEntry(deps.runsDir, runId).catch(() => null) : null;
 
   const documentTitle =
     document.kind !== 'none' && document.slot.state === 'ok' ? document.slot.value.title : null;
@@ -386,7 +389,8 @@ export async function readRunResult(runId: string, deps: RunResultDeps): Promise
     ended_at: manifest?.endedAt ?? null,
     duration_ms: manifest?.durationMs ?? null,
     status,
-    task_outcome: manifest?.taskOutcome ?? null,
+    task_outcome: ended?.taskOutcome ?? manifest?.taskOutcome ?? null,
+    outcome_reason: ended?.outcomeReason ?? null,
     termination_reason: manifest?.terminationReason ?? null,
     execution_state: manifest?.executionState ?? null,
     live: live === null ? null : { state: live },

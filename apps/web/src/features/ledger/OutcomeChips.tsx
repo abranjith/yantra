@@ -2,8 +2,9 @@
  * The Ledger's outcome filter (FEAT-073 TASK-006, Interface Study 02
  * `Ledger`): one toggle chip per outcome, all on by default.
  *
+ * - Each chip is labelled with the outcome's one word (`OUTCOME_LABELS`).
  * - Each chip shows a dot whose shape differs per outcome (circle, half
- *   circle, diamond, square, ring, dash) as well as its signal color,
+ *   circle, diamond, square, ring) as well as its signal color,
  *   so the state is never color alone; `aria-pressed` says whether it is on.
  * - The chips write the Ledger's existing `outcome` search param: the list
  *   of outcomes included, or nothing when all are on. The last chip that is
@@ -11,7 +12,7 @@
  */
 
 import type { LedgerOutcomeFilter } from '@yantra/protocol';
-import { cn } from '@yantra/ui';
+import { cn, OUTCOME_LABELS } from '@yantra/ui';
 import type { ReactNode } from 'react';
 
 /** The chips, in order: protocol ids, plain labels, dot shape and signal. */
@@ -21,16 +22,23 @@ export const OUTCOME_CHIPS: readonly {
   /** The dot's shape, so each outcome reads without color. */
   readonly dot: string;
 }[] = [
-  { id: 'fulfilled', label: 'Fulfilled', dot: 'size-2 rounded-full bg-signal-fulfilled' },
+  {
+    id: 'fulfilled',
+    label: OUTCOME_LABELS.fulfilled,
+    dot: 'size-2 rounded-full bg-signal-fulfilled',
+  },
   {
     id: 'partial',
-    label: 'Partial',
+    label: OUTCOME_LABELS.partial,
     dot: 'h-2 w-1 rounded-s-full bg-signal-partial',
   },
-  { id: 'handoff', label: 'Handoff', dot: 'size-1.5 rotate-45 bg-signal-needs-you' },
-  { id: 'failed', label: 'Failed', dot: 'size-2 bg-signal-failed' },
-  { id: 'aborted', label: 'Aborted', dot: 'size-2 rounded-full border-2 border-ink-2' },
-  { id: 'unknown', label: 'Not recorded', dot: 'h-0.5 w-2 bg-ink-3' },
+  { id: 'handoff', label: OUTCOME_LABELS.handoff, dot: 'size-1.5 rotate-45 bg-signal-needs-you' },
+  { id: 'failed', label: OUTCOME_LABELS.failed, dot: 'size-2 bg-signal-failed' },
+  {
+    id: 'aborted',
+    label: OUTCOME_LABELS.aborted,
+    dot: 'size-2 rounded-full border-2 border-ink-2',
+  },
 ];
 
 const ALL: readonly LedgerOutcomeFilter[] = OUTCOME_CHIPS.map((chip) => chip.id);

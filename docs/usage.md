@@ -702,7 +702,7 @@ A `do` run that publishes prints its result line on stdout, followed by the run
 ID:
 
 ```text
-Fulfilled: 3 of 3 requirements met. Brief: <path>
+Done: 3 of 3 requirements met. Brief: <path>
 Partial: 1 of 3 requirements met; viewport screenshot not captured; fields 10 of 48 filled. Brief: <path>
 Partial: no task contract was declared. Brief: <path>
 ```
@@ -715,7 +715,7 @@ When the run saved screenshots, one line per capture follows the outcome line,
 before `Run:`, naming the capture's first file by absolute path:
 
 ```text
-Fulfilled: 2 of 2 requirements met. Brief: <path>
+Done: 2 of 2 requirements met. Brief: <path>
 Screenshot: <run-dir>/screenshots/capture-1-<sha256-prefix>.png
 Screenshot: <run-dir>/screenshots/capture-2-<sha256-prefix>-p1.png (part 1 of 6) (incomplete: truncated)
 Run: <run-id>
@@ -743,9 +743,9 @@ become fulfilled because recovery ended.
 
 When an agentic `ask` or `research` run publishes nothing, its stderr failure
 message leads with the outcome word, for example
-`ask failed: Handoff: <blocker>: <next action>`,
+`ask failed: Needs you: <blocker>: <next action>`,
 `research failed: Failed: <CODE>: <message>`, or
-`ask failed: Aborted: <CODE>: <message>`.
+`ask failed: Stopped: <CODE>: <message>`.
 
 `--save-as` saves only a `fulfilled` run. A `partial` run keeps its Brief and
 prints
@@ -920,9 +920,9 @@ yantra run order-status --params-file ./params.yaml
 yantra run order-status --params-file ./params.yaml --params order_id=A123 --json
 ```
 
-A replay reports its result with the same outcome words as the agentic
-commands, such as `✓ Run <run-id>: fulfilled`, `⤺ Run <run-id>: handoff`, or
-`✗ Run <run-id>: failed`; `--json` adds `task_outcome` to the outcome object.
+A replay reports its result with the same outcome words as `yantra list`,
+such as `✓ Run <run-id>: Done`, `⤺ Run <run-id>: Needs you`, or
+`✗ Run <run-id>: Failed`; `--json` adds `task_outcome` to the outcome object.
 `run` exit codes are unchanged.
 
 Explicit `--params` values override the parameter file. Parameters are not a
@@ -1122,9 +1122,18 @@ yantra show <run-id> --events 50
 yantra usage --type ask --since 7d
 ```
 
-`list runs` shows a run's outcome word beside its status, such as
-`failed partial`, when the run recorded one; `--json` carries it as
-`taskOutcome`. Runs recorded before outcome words existed show the status alone.
+`list runs` shows each run's outcome in one word: Done, Partial, Needs you,
+Failed or Stopped. A run that is not Done adds the reason in one line, for
+example `Partial … — Only 2 sources were readable; the answer may be incomplete.` Partial means the answer
+fell short (too little evidence, part of the contract missing, or the budget ran
+out); sources that were skipped or failed to load do not by themselves make a
+run Partial. `--status` takes the same words (`done`, `partial`, `needs-you`,
+`failed`, `stopped`). `--json` carries the outcome as `taskOutcome` and the
+reason as `outcomeReason`.
+
+`list runs` reads only the history index; every run is recorded there when it
+ends, whatever its outcome. If the index cannot be read, `list` exits `3`
+(`yantra.list.index-unavailable`); run `yantra doctor` to check it.
 
 Each run item in `list --json` also carries `costUsd` (metered cost in USD, or
 `null` when the run was not metered) and `hasDocument` (`true` when the run
@@ -1138,9 +1147,9 @@ read. A workflow whose file cannot be read is still listed. This field is
 additive too.
 
 Before listing, `list` ends every run whose process died without finishing it
-(a crash, a closed terminal, a killed process), so such a run shows
-`interrupted · failed` or `interrupted · partial` instead of staying `running`
-forever; `--json` adds `"executionState": "interrupted"`. A run whose process
+(a crash, a closed terminal, a killed process), so such a run shows Failed or
+Partial with the reason "Interrupted: Yantra stopped before the run finished."
+instead of staying `running` forever; `--json` adds `"executionState": "interrupted"`. A run whose process
 is still alive, or whose process cannot be verified, stays `running`. Commands
 that start a run do the same cleanup in the background, for at most five
 seconds. See [Interrupted runs](features/diagnostics-and-audit.md#interrupted-runs).

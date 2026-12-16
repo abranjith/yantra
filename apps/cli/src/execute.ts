@@ -9,6 +9,7 @@ import {
   type CommandResult,
   type ExitCode,
 } from './context/command-context.js';
+import { installRunHistoryRecording } from './history.js';
 import { startRunStartSweep, type RunStartSweep } from './ownership.js';
 import { buildProgram, type CliRunOptions } from './program.js';
 import type { HandlerTable } from './registry/build-command-tree.js';
@@ -27,6 +28,8 @@ export async function executeCommand(
     );
     return { exitCode: 0 };
   }
+  // Every run this process owns is recorded in the history index when it ends.
+  installRunHistoryRecording();
   let result: CommandResult = { exitCode: 0 };
   let activeKind = argv[0] ?? 'command';
   let json = argv.includes('--json');

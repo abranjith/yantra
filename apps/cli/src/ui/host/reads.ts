@@ -238,7 +238,7 @@ function ledgerDeps(deps: ReadDeps): LedgerReadDeps {
       const { listEnvelope } = await import('../../render/json.js');
       const listed = await buildList(
         { target: 'workflows', limit: WORKFLOW_LIST_LIMIT },
-        { logger: await quietLogger(), note: () => undefined },
+        { logger: await quietLogger() },
       );
       return listEnvelope(listed.items) as ListResult;
     },

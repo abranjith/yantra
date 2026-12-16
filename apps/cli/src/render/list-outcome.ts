@@ -1,25 +1,23 @@
 /**
- * The outcome segment of a `yantra list` run row (FEAT-054, FEAT-064).
+ * The status segment of a `yantra list` run row.
  *
- * Dependency-free on purpose: the app's OutcomeBadge parity test imports this
- * exact function (FEAT-066), so the terminal and the app cannot word an
- * outcome differently.
+ * A finished run has one status, its outcome, worded as the app's Ledger words
+ * it (`OUTCOME_LABELS`: Done, Partial, Needs you, Failed, Stopped). A run in
+ * progress has no outcome yet and shows its status word (`running`).
+ *
+ * The app's OutcomeBadge parity test imports this exact function (FEAT-066),
+ * so the terminal and the app cannot word a run differently.
  */
 
-/** The fields of a run row the outcome segment reads. */
+import { OUTCOME_LABELS, type TaskOutcome } from '@yantra/protocol';
+
+/** The fields of a run row the status segment reads. */
 export interface ListOutcomeFields {
   readonly status: string;
-  readonly taskOutcome?: string | undefined;
-  readonly executionState?: 'interrupted' | undefined;
+  readonly taskOutcome?: TaskOutcome | undefined;
 }
 
-/**
- * `status outcome` when the run recorded an outcome, else the status; a run
- * whose owner died reads `interrupted · <outcome>`.
- */
+/** The outcome's label, else (a run in progress) the status word. */
 export function listOutcomeSegment(item: ListOutcomeFields): string {
-  if (item.executionState === 'interrupted') {
-    return `interrupted · ${item.taskOutcome ?? item.status}`;
-  }
-  return item.taskOutcome === undefined ? item.status : `${item.status} ${item.taskOutcome}`;
+  return item.taskOutcome === undefined ? item.status : OUTCOME_LABELS[item.taskOutcome];
 }

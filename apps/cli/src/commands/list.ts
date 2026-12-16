@@ -13,6 +13,8 @@
 
 import {
   FileWorkflowStore,
+  LedgerUnavailableError,
+  leasedRunIds,
   queryRunLedger,
   reconcileAll,
   runsRoot,
@@ -20,7 +22,12 @@ import {
   type LedgerKey,
   type Logger,
 } from '@yantra/core';
-import { COMMAND_REGISTRY } from '@yantra/protocol';
+import {
+  COMMAND_REGISTRY,
+  OUTCOME_ORDER,
+  outcomeFlagWord,
+  outcomeFromWord,
+} from '@yantra/protocol';
 import type { Command } from 'commander';
 
 import { createTerminalContext } from '../adapters/terminal/terminal-adapter.js';
@@ -82,7 +89,7 @@ export async function listHandler(
         ...(options.workflow === undefined ? {} : { workflow: options.workflow }),
         ...(options.status === undefined ? {} : { status: options.status }),
       },
-      { logger, note: (text) => context.output.stderr.write(text) },
+      { logger },
     );
     connector.renderResult({ kind: 'list', items }, renderOpts);
     return;
@@ -119,12 +126,11 @@ export interface ListJson {
 /**
  * The one builder behind `yantra list --json`. Runs come from the shared
  * Ledger query (`queryRunLedger`, FEAT-066), the same function the app's
- * `read.list` pages with, so the two cannot drift. `note` receives the
- * index-unavailable hint the terminal prints on stderr.
+ * `read.list` pages with, so the two cannot drift.
  */
 export async function buildListJson(
   query: ListQuery,
-  deps: { readonly logger: Logger; readonly note: (text: string) => void },
+  deps: { readonly logger: Logger },
 ): Promise<ListJson> {
   if (query.target === 'workflows') {
     const store = new FileWorkflowStore(workflowsRoot());
@@ -139,36 +145,44 @@ export async function buildListJson(
     }));
     return { items, next: null };
   }
-  return listRuns(query, deps.logger, deps.note);
+  return listRuns(query, deps.logger);
 }
 
 /**
- * Lists runs through the Ledger query: the history index (which includes
- * `ask`/`research` tasks) merged with the run directories, de-duplicated by
- * run id with the index winning. When the index is unavailable it degrades to
- * the file scan alone, with a stderr hint (the "delete index.db, list still
- * works" fallback). Unfinished runs stay in the list (`activeMode: inline`).
+ * Lists runs through the Ledger query: finished runs from the history index
+ * only, and on the first page the runs still in progress (those holding a
+ * live lease) above them. The index is the one source; when it cannot be
+ * opened the command fails (exit 3) instead of reading run folders.
  */
-async function listRuns(
-  query: ListQuery,
-  logger: Logger,
-  note: (text: string) => void,
-): Promise<ListJson> {
+async function listRuns(query: ListQuery, logger: Logger): Promise<ListJson> {
+  const outcome = query.status === undefined ? undefined : outcomeFromWord(query.status);
+  if (outcome === null) {
+    throw new CommandFailure(
+      1,
+      'yantra.list.invalid-status',
+      `Unknown status "${query.status ?? ''}" (expected: ${OUTCOME_ORDER.map(outcomeFlagWord).join(' | ')})`,
+    );
+  }
   const history = await openHistory(logger);
   try {
+    const runsDir = runsRoot();
     const page = await queryRunLedger(
       {
         limit: query.limit,
-        activeMode: 'inline',
         ...(query.before === undefined ? {} : { before: query.before }),
         ...(query.workflow === undefined ? {} : { workflow: query.workflow }),
-        ...(query.status === undefined ? {} : { status: query.status }),
+        ...(outcome === undefined ? {} : { outcome: [outcome] }),
       },
       {
         historyStore: history?.store ?? null,
-        runsDir: runsRoot(),
+        runsDir,
+        activeRuns: async () =>
+          (await leasedRunIds(runsDir)).map((runId) => ({
+            runId,
+            displayedState: 'running' as const,
+          })),
         // FEAT-064: end every run whose owner died before reading, so a killed
-        // run reads `interrupted`, never `running`. Failures never fail list.
+        // run is recorded as finished, never left running. Failures never fail list.
         reconcile: async () => {
           await reconcileAll({
             trigger: 'list',
@@ -179,13 +193,18 @@ async function listRuns(
         },
       },
     );
-    if (history === null) {
-      note(
-        'note: history index unavailable — showing runs from files only ' +
-          '(run `yantra doctor` to rebuild the index)\n',
+    // Runs in progress have no place in history yet: they head the first page.
+    const active = page.active.map(({ displayedState: _state, ...item }) => item);
+    return { items: [...active, ...page.items], next: page.next };
+  } catch (error) {
+    if (error instanceof LedgerUnavailableError) {
+      throw new CommandFailure(
+        3,
+        'yantra.list.index-unavailable',
+        'The run history index is unavailable. Run `yantra doctor` to check it.',
       );
     }
-    return { items: [...page.items], next: page.next };
+    throw error;
   } finally {
     history?.close();
   }

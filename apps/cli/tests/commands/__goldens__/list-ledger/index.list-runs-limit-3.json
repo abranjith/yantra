@@ -22,11 +22,12 @@
     },
     {
       "kind": "run",
-      "runId": "20261101T000120Z-pipeline-0000abcd",
-      "workflowName": "pipeline only",
-      "status": "succeeded",
-      "startedAt": "2026-11-01T00:01:20.000Z",
-      "durationMs": null
+      "runId": "20261101T000015Z-ask-0000abcd",
+      "workflowName": "question 15",
+      "status": "failed",
+      "startedAt": "2026-11-01T00:00:15.000Z",
+      "durationMs": 1000,
+      "taskOutcome": "failed"
     }
   ]
 }

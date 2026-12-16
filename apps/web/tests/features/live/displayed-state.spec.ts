@@ -263,7 +263,7 @@ describe('@no-llm displayed state: each state', () => {
     });
 
     expect(deriveDisplayedState(draft).detail).toBe(
-      'The run ended interrupted · partial: its process was lost and the run was reconciled.',
+      'The run ended: Partial. Its process was lost and the run was reconciled.',
     );
   });
 

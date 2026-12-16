@@ -8,7 +8,8 @@
       "workflowName": "fixture",
       "status": "succeeded",
       "startedAt": "2026-11-01T00:01:00.000Z",
-      "durationMs": 2000
+      "durationMs": 2000,
+      "taskOutcome": "fulfilled"
     },
     {
       "kind": "run",
@@ -16,7 +17,8 @@
       "workflowName": "fixture",
       "status": "succeeded",
       "startedAt": "2026-11-01T00:01:00.000Z",
-      "durationMs": 2000
+      "durationMs": 2000,
+      "taskOutcome": "fulfilled"
     },
     {
       "kind": "run",
@@ -25,8 +27,7 @@
       "status": "failed",
       "startedAt": "2026-11-01T00:00:40.000Z",
       "durationMs": 2000,
-      "taskOutcome": "failed",
-      "executionState": "interrupted"
+      "taskOutcome": "failed"
     },
     {
       "kind": "run",
@@ -43,7 +44,8 @@
       "workflowName": "fixture",
       "status": "succeeded",
       "startedAt": "2026-11-01T00:00:10.000Z",
-      "durationMs": 2000
+      "durationMs": 2000,
+      "taskOutcome": "fulfilled"
     }
   ]
 }

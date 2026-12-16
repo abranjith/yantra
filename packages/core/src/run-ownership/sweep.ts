@@ -78,6 +78,15 @@ async function leasedRuns(root: string): Promise<LeasedRun[]> {
   return out;
 }
 
+/**
+ * The ids of runs that hold a readable lease: the runs in progress, once a
+ * sweep has ended those whose owner died. `yantra list` shows them above the
+ * history the index holds.
+ */
+export async function leasedRunIds(root: string = runsRoot()): Promise<string[]> {
+  return (await leasedRuns(root)).map((run) => run.runId);
+}
+
 async function verdicts(
   runs: readonly LeasedRun[],
   probe: ProcessLivenessProbe,

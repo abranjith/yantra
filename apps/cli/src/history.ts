@@ -7,7 +7,13 @@
  * pipeline just wrote, so the index stays a faithful mirror of the files.
  */
 
-import { SqliteHistoryStore, openIndexDb, type HistoryStore, type Logger } from '@yantra/core';
+import {
+  SqliteHistoryStore,
+  openIndexDb,
+  setRunFinishedHook,
+  type HistoryStore,
+  type Logger,
+} from '@yantra/core';
 
 /** An open history store plus a close handle. */
 export interface OpenHistory {
@@ -68,4 +74,14 @@ export async function recordTaskHistory(runId: string, logger?: Logger): Promise
   } finally {
     handle.close();
   }
+}
+
+/**
+ * Records every run this process owns in the history index when it ends,
+ * whatever its outcome (fulfilled, partial, failed, handed off or stopped):
+ * the Ledger and `yantra list` read finished runs from the index only.
+ * Idempotent; installed by every command the CLI runs.
+ */
+export function installRunHistoryRecording(logger?: Logger): void {
+  setRunFinishedHook(({ runId }) => recordTaskHistory(runId, logger));
 }
